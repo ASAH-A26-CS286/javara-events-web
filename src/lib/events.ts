@@ -1,0 +1,65 @@
+import axios from 'axios'
+import { api } from '@/lib/api'
+import { buka, bukaDaftar, eventDariBE, eventKeBE, type EventBE } from '@/lib/kontrak'
+import { dummyEvents } from '@/data/dummyEvents'
+import type { EventData } from '@/lib/types'
+
+// Selama VITE_USE_DUMMY tidak 'false', data diambil dari dummy (setelah jeda singkat agar status loading terlihat).
+const pakaiDummy = import.meta.env.VITE_USE_DUMMY !== 'false'
+// Penyimpanan dummy di memori (hilang saat halaman dimuat ulang). Draft tidak tampil ke peserta.
+let db: EventData[] = dummyEvents.map((e) => ({ ...e }))
+const tunda = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+export async function ambilEvents(): Promise<EventData[]> {
+  if (pakaiDummy) {
+    await tunda(600)
+    return db.filter((e) => e.status === 'aktif')
+  }
+  // status=published agar admin yang sedang login tidak melihat draft di halaman publik.
+  return bukaDaftar<EventBE>((await api.get('/events', { params: { status: 'published' } })).data).map(eventDariBE)
+}
+
+export async function ambilEvent(id: string): Promise<EventData | null> {
+  if (pakaiDummy) {
+    await tunda(400)
+    return db.find((e) => e.id === id && e.status === 'aktif') ?? null
+  }
+  try {
+    const e = eventDariBE(buka<EventBE>((await api.get(`/events/${id}`)).data))
+    return e.status === 'aktif' ? e : null
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 404) return null // 404 NOT_FOUND = event tidak ada
+    throw err
+  }
+}
+
+// ---- Admin (WBS 3.3.2) ----
+export async function adminDaftarEvents(): Promise<EventData[]> {
+  if (pakaiDummy) { await tunda(500); return db.map((e) => ({ ...e })) }
+  // ASUMSI: GET /events dengan token admin mengembalikan semua status (kontrak menulis "Publik / Admin").
+  return bukaDaftar<EventBE>((await api.get('/events')).data).map(eventDariBE)
+}
+
+export async function adminSimpanEvent(data: EventData, baru: boolean): Promise<EventData> {
+  if (pakaiDummy) {
+    await tunda(800)
+    if (db.some((e) => e.judul.toLowerCase() === data.judul.trim().toLowerCase() && e.id !== data.id)) throw new Error('Judul event sudah dipakai event lain.')
+    if (baru) db = [{ ...data }, ...db]
+    else db = db.map((e) => (e.id === data.id ? { ...data } : e))
+    return data
+  }
+  const body = eventKeBE(data)
+  const hasil = baru ? await api.post('/events', body) : await api.patch(`/events/${data.id}`, body)
+  return { ...data, ...eventDariBE(buka<EventBE>(hasil.data)) }
+}
+
+export async function adminHapusEvent(id: string): Promise<void> {
+  if (pakaiDummy) {
+    await tunda(500)
+    const e = db.find((x) => x.id === id)
+    if (e && e.terdaftar > 0) throw new Error('Event yang sudah punya pendaftar tidak bisa dihapus. Ubah statusnya menjadi Draft.')
+    db = db.filter((x) => x.id !== id)
+    return
+  }
+  await api.delete(`/events/${id}`)
+}

@@ -1,0 +1,318 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, BellRing, CalendarCheck, ChefHat, Handshake, Leaf, MapPin, MessageCircle, Quote, Sprout, Users } from 'lucide-react'
+import { ChatWidget } from '@/components/ChatWidget'
+import { EventCard, KerangkaKartuEvent } from '@/components/EventCard'
+import { Alert } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
+import { useAsync } from '@/hooks/useAsync'
+import { ambilEvents } from '@/lib/events'
+import { inisial, sisaKuota, temaEvent, warnaTema, type EventData } from '@/lib/types'
+import { cn, jeda } from '@/lib/utils'
+
+const lebar = 'mx-auto w-full max-w-[1200px] px-4 md:px-6'
+const judulBagian = 'font-heading text-3xl font-bold leading-tight md:text-5xl'
+const Label = ({ children }: { children: string }) => <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-accent">{children}</p>
+const BOT = import.meta.env.VITE_TELEGRAM_BOT ?? 'JavaraEventBot'
+
+/** Hero gambar penuh: foto rempah di belakang, lapisan gelap di kiri agar teks putih terbaca. Foto dekoratif (alt kosong). */
+function Hero({ events }: { events: EventData[] | null }) {
+  const kursi = events?.reduce((a, e) => a + sisaKuota(e), 0)
+  return (
+    <section data-hero className="relative isolate flex min-h-[36rem] items-center overflow-hidden bg-text-primary pt-[68px] text-text-on-primary md:min-h-[42rem]">
+      <img src="/hero-rempah.webp" alt="" width={1200} height={800} fetchPriority="high" className="absolute inset-0 -z-20 size-full object-cover" />
+      <div aria-hidden className="lapisan-hero absolute inset-0 -z-10" />
+      <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-text-primary/60 to-transparent" />
+      <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-text-primary/60 to-transparent" />
+      {/* Tepi bawah bergelombang berwarna latar halaman, agar hero menyatu dengan bagian Event tanpa garis lurus. */}
+      <svg aria-hidden viewBox="0 0 1440 72" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 -bottom-px h-12 w-full text-bg-page md:h-[72px]">
+        <path fill="currentColor" d="M0 72V34C180 8 360 0 560 14c200 14 360 40 560 36 130-3 230-16 320-36v58Z" />
+      </svg>
+      <div className={cn(lebar, 'pb-24 pt-14 md:pb-36 md:pt-28')}>
+        <div className="max-w-2xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-text-on-primary/30 bg-text-on-primary/10 px-3 py-1.5 text-xs font-medium backdrop-blur-sm"><Leaf className="size-3.5" aria-hidden />Javara Culture · Jakarta</span>
+          <h1 className="mt-6 font-heading text-5xl font-bold leading-[1.08] md:text-6xl xl:text-7xl">
+            Tempat pangan nusantara bertemu komunitas.
+          </h1>
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-text-on-primary/90 md:text-lg">
+            Kelas, workshop, dan pengalaman pangan dari Javara Culture. Temukan event, daftar dalam beberapa langkah, dan tanya apa saja ke asisten Tanya Javara.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button asChild size="lg" className="bg-bg-page text-primary hover:bg-bg-page/90"><Link to="/#event">Jelajahi Event<ArrowRight className="size-4 transition-transform duration-200 ease-lembut group-hover/btn:translate-x-1" aria-hidden /></Link></Button>
+            <Button asChild variant="secondary" size="lg" className="border-text-on-primary bg-transparent text-text-on-primary hover:bg-text-on-primary/10"><Link to="/#faq">Cara Mendaftar</Link></Button>
+          </div>
+          <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-text-on-primary/90" aria-label="Ringkasan">
+            {events ? (
+              <>
+                <li className="flex items-center gap-2"><CalendarCheck className="size-4" aria-hidden /><b className="text-text-on-primary">{events.length}</b> event terbuka</li>
+                <li className="flex items-center gap-2"><Users className="size-4" aria-hidden /><b className="text-text-on-primary">{kursi}</b> kursi tersedia</li>
+                <li className="flex items-center gap-2"><MapPin className="size-4" aria-hidden />Kemang &amp; lokasi mitra</li>
+              </>
+            ) : ['w-32', 'w-36', 'w-44'].map((w) => <li key={w} aria-hidden><Skeleton className={cn('h-5 rounded-full bg-text-on-primary/20', w)} /></li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** Tiga langkah bernomor di sisi kanan, judul dan ajakan di kiri: urutan yang jelas, bukan deretan kartu setara. */
+function Langkah() {
+  const langkah = [
+    { t: 'Pilih event', d: 'Jelajahi kelas dan workshop, lihat jadwal, lokasi, dan sisa kursi.' },
+    { t: 'Daftar tanpa akun', d: 'Isi nama dan nomor HP atau email. Kode pendaftaran langsung kamu terima.' },
+    { t: 'Datang dan ngobrol', d: 'Hadir di lokasi, bertemu pengisi acara, lalu tanya apa saja. Pengingat Telegram bersifat opsional.' },
+  ]
+  return (
+    <section className="py-20 md:py-28">
+      <div className={cn(lebar, 'grid items-start gap-12 md:grid-cols-[0.9fr_1.1fr] md:gap-16')}>
+        <div data-muncul>
+          <Label>Mudah diikuti</Label>
+          <h2 className={judulBagian}>Daftar. Datang. Ngobrol.<br /><span className="text-accent">Tanpa ribet.</span></h2>
+          <p className="mt-5 max-w-md text-text-secondary">Tidak perlu membuat akun. Cukup tiga langkah, dan kamu bisa bertanya ke Tanya Javara kapan saja.</p>
+          <Button asChild size="lg" className="mt-8"><Link to="/#event">Lihat Event Mendatang</Link></Button>
+        </div>
+        <ol className="relative space-y-8 before:absolute before:bottom-6 before:left-[1.4rem] before:top-6 before:w-px before:bg-border-default">
+          {langkah.map((l, n) => (
+            <li key={l.t} data-muncul style={jeda(n, 120)} className="relative flex gap-5">
+              <span aria-hidden className="relative grid size-11 shrink-0 place-items-center rounded-full bg-primary font-heading text-lg font-bold text-text-on-primary ring-8 ring-bg-page">{n + 1}</span>
+              <div className="pt-1.5">
+                <h3 className="font-heading text-xl font-bold">{l.t}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-text-secondary md:text-base">{l.d}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
+/** Satu manfaat utama yang besar dan dua pendukung, supaya ada hierarki. */
+function Fitur() {
+  return (
+    <section id="tentang" className="scroll-mt-20 bg-white/50 py-20 md:py-28">
+      <div className={lebar}>
+        <div data-muncul className="max-w-3xl">
+          <Label>Yang kamu dapat</Label>
+          <h2 className={judulBagian}>Belajar langsung dari bahan dan pembuatnya.</h2>
+        </div>
+        <div className="mt-12 grid gap-5 md:grid-cols-5">
+          <div data-muncul className="relative isolate overflow-hidden rounded-xl bg-primary p-7 text-text-on-primary md:col-span-3 md:row-span-2 md:p-10">
+            <svg aria-hidden className="absolute -bottom-16 -right-16 -z-10 size-72 opacity-20" viewBox="0 0 200 200" fill="none" stroke="#fcf9f4" strokeWidth="2">
+              {[90, 70, 50, 30, 12].map((r) => <circle key={r} cx="100" cy="100" r={r} />)}
+            </svg>
+            <span className="grid size-12 place-items-center rounded-xl bg-text-on-primary/15"><ChefHat className="size-6" aria-hidden /></span>
+            <h3 className="mt-8 font-heading text-2xl font-bold md:text-4xl">Kelas praktik</h3>
+            <p className="mt-4 max-w-md leading-relaxed text-text-on-primary/90 md:text-lg">Mengolah bahan pangan Nusantara langsung dengan tangan sendiri, dipandu pengisi acara yang berpengalaman. Pulang membawa keterampilan, bukan hanya cerita.</p>
+          </div>
+          {[
+            { i: Users, t: 'Bertemu kolaborator', d: 'Setiap event menghadirkan chef, komunitas, atau kedai mitra sehingga kamu bisa berdiskusi langsung.' },
+            { i: BellRing, t: 'Pengingat Telegram', d: 'Aktifkan pengingat H-1 lewat Telegram saat mendaftar. Opsional dan bisa dihentikan kapan saja.' },
+          ].map(({ i: Ikon, t, d }, n) => (
+            <div key={t} data-muncul style={jeda(n + 1, 120)} className="group kartu-sorot rounded-xl border border-border-default bg-bg-page p-6 md:col-span-2">
+              <span className="grid size-11 place-items-center rounded-xl bg-accent/10 text-accent transition-colors duration-300 ease-lembut group-hover:bg-accent group-hover:text-text-on-primary"><Ikon className="size-5" aria-hidden /></span>
+              <h3 className="mt-4 font-heading text-lg font-bold">{t}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-text-secondary">{d}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * Kolaborator di kanan dengan avatar berwarna tema; di kiri ajakan bagi pihak yang ingin berkolaborasi.
+ * Belum ada foto: avatar memakai gradien tema dan inisial sampai foto asli tersedia.
+ */
+function Kolaborator({ events }: { events: EventData[] }) {
+  const daftar = useMemo(() => {
+    const peta = new Map<string, { e: EventData; jumlah: number }>()
+    for (const e of events) peta.set(e.kolaborator, { e: peta.get(e.kolaborator)?.e ?? e, jumlah: (peta.get(e.kolaborator)?.jumlah ?? 0) + 1 })
+    return [...peta.values()]
+  }, [events])
+  if (daftar.length === 0) return null
+  return (
+    <section className="py-20 md:py-28">
+      <div className={cn(lebar, 'grid items-start gap-12 md:grid-cols-[0.8fr_1.2fr] md:gap-16')}>
+        <div data-muncul>
+          <Label>Kolaborator</Label>
+          <h2 className={judulBagian}>Kenali pengisi dan komunitas di balik event.</h2>
+          <div className="mt-8 rounded-xl border border-border-default bg-bg-card p-5">
+            <p className="flex items-center gap-2 font-heading text-lg font-bold"><Handshake className="size-5 text-accent" aria-hidden />Ingin berkolaborasi?</p>
+            <p className="mt-2 text-sm leading-relaxed text-text-secondary">Punya komunitas, kelas, atau kedai yang cocok dengan Javara Culture? Sampaikan lewat bot Telegram, admin akan membalas di sana.</p>
+            <Button asChild variant="secondary" className="mt-4"><a href={`https://t.me/${BOT}`} target="_blank" rel="noreferrer"><MessageCircle className="size-4" aria-hidden />Hubungi admin</a></Button>
+          </div>
+        </div>
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {daftar.map(({ e, jumlah }, n) => {
+            const tema = temaEvent(e)
+            const [a, b] = warnaTema[tema]
+            return (
+              <li key={e.kolaborator} data-muncul style={jeda(n)} className="group kartu-sorot flex items-center gap-4 rounded-xl border border-border-default bg-white/70 p-4">
+                <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-xl font-heading text-xl font-bold text-text-on-primary transition-[scale] duration-300 ease-lembut group-hover:scale-105" style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}>{inisial(e.kolaborator)}</span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold leading-snug">{e.kolaborator}</span>
+                  <span className="mt-1 block text-xs text-text-secondary">{tema} · {jumlah} event</span>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+// Contoh kutipan dari data feedback synthetic tim (lihat dashboard). Bukan ulasan nyata peserta.
+const kutipan = [
+  { k: 'Pengajarnya ramah, hasilnya bisa langsung dipraktikkan di rumah.', dari: 'Peserta Kelas Rempah Nusantara' },
+  { k: 'Pertama kali bikin tempe sendiri, mudah diikuti.', dari: 'Peserta Dasar Fermentasi Tempe' },
+  { k: 'Banyak variasi jamu dan boleh dicicipi semua.', dari: 'Peserta Festival Jamu Nusantara' },
+]
+
+function Kutipan() {
+  const [utama, ...lain] = kutipan
+  return (
+    <section className="bg-white/50 py-20 md:py-28">
+      <div className={lebar}>
+        <div data-muncul className="max-w-3xl">
+          <Label>Kata peserta</Label>
+          <h2 className={judulBagian}>Pulang dengan cerita dan keterampilan baru.</h2>
+        </div>
+        <div className="mt-12 grid gap-5 md:grid-cols-3">
+          <figure data-muncul className="rounded-xl border border-border-default bg-bg-page p-7 md:col-span-2 md:row-span-2 md:p-10">
+            <Quote className="size-8 text-accent" aria-hidden />
+            <blockquote className="mt-5 font-heading text-2xl font-bold leading-snug md:text-4xl">“{utama.k}”</blockquote>
+            <figcaption className="mt-6 text-sm text-text-secondary">{utama.dari}</figcaption>
+          </figure>
+          {lain.map((q, n) => (
+            <figure key={q.dari} data-muncul style={jeda(n + 1, 120)} className="kartu-sorot rounded-xl border border-border-default bg-bg-page p-6">
+              <blockquote className="font-heading text-lg font-bold leading-snug">“{q.k}”</blockquote>
+              <figcaption className="mt-4 text-xs text-text-secondary">{q.dari}</figcaption>
+            </figure>
+          ))}
+        </div>
+        <p className="mt-6 text-xs text-text-secondary">Contoh kutipan dari data feedback synthetic untuk prototipe ini, bukan ulasan peserta nyata.</p>
+      </div>
+    </section>
+  )
+}
+
+
+// Pertanyaan umum peserta. Dulu ada juga di halaman /bantuan; kini hanya di sini dan /bantuan dialihkan ke /#faq.
+const peserta: { t: string; j: React.ReactNode }[] = [
+  { t: 'Bagaimana cara mendaftar event?', j: <p>Buka bagian Event, pilih event, tekan Daftar Sekarang, isi nama dan nomor HP atau email, lalu kirim. Kamu akan mendapat kode pendaftaran di halaman konfirmasi.</p> },
+  { t: 'Apa gunanya menautkan Telegram?', j: <p>Telegram dipakai untuk pengingat event dan pesan feedback setelah acara. Menautkan Telegram bersifat opsional. Tanpa itu, kamu tetap terdaftar.</p> },
+  { t: 'Kuota event sudah penuh, apa yang bisa dilakukan?', j: <p>Pendaftaran ditutup otomatis saat kuota habis. Pantau bagian Event untuk melihat sesi lain yang masih dibuka.</p> },
+  { t: 'Siapa yang menjawab di Tanya Javara?', j: <p>Tanya Javara adalah asisten otomatis yang menjawab dari informasi event. Jawabannya bisa kurang tepat, jadi periksa detail penting seperti jam dan lokasi di halaman event.</p> },
+  { t: 'Data apa yang saya berikan, dan untuk apa?', j: <p>Nama dan kontak hanya dipakai untuk pendaftaran, pengingat, dan menghubungi kamu terkait event yang kamu ikuti.</p> },
+]
+
+function Faq() {
+  return (
+    <section id="faq" className="scroll-mt-20 py-20 md:py-28">
+      <div className={cn(lebar, 'max-w-3xl')}>
+        <div data-muncul className="text-center"><Label>FAQ</Label><h2 className={judulBagian}>Pertanyaan umum.</h2></div>
+        <div data-muncul style={jeda(1, 120)} className="mt-10 divide-y divide-border-default rounded-lg border border-border-default bg-white/70">
+          {peserta.map((b) => (
+            <details key={b.t} className="group p-5 md:px-6">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-4 text-[15px] font-semibold leading-snug tracking-[0.01em] marker:content-none md:text-base">{b.t}<span aria-hidden className="shrink-0 text-lg text-accent transition-transform group-open:rotate-45">+</span></summary>
+              <div className="mt-2.5 pr-6 text-sm leading-relaxed tracking-[0.015em] text-text-secondary md:text-[15px] group-open:animate-muncul-lembut">{b.j}</div>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Penutup() {
+  return (
+    <section className="bg-primary py-20 text-text-on-primary md:py-28">
+      <div data-muncul className={cn(lebar, 'text-center')}>
+        <Sprout className="mx-auto mb-4 size-8" aria-hidden />
+        <h2 className={judulBagian}>Siap ikut event berikutnya?</h2>
+        <p className="mx-auto mt-4 max-w-xl text-text-on-primary/85">Pilih event yang sesuai, daftar dalam beberapa langkah, dan tanya langsung ke Tanya Javara bila ada yang belum jelas.</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Button asChild size="lg" className="bg-bg-page text-primary hover:bg-bg-page/90"><Link to="/#event">Daftar Event</Link></Button>
+          <Button asChild variant="secondary" size="lg" className="border-text-on-primary text-text-on-primary hover:bg-text-on-primary/10"><Link to="/#faq"><MessageCircle className="size-4" aria-hidden />Lihat FAQ</Link></Button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export default function EventList() {
+  const { state, ulangi } = useAsync(ambilEvents, [])
+  const [aktif, setAktif] = useState('Semua')
+
+  const semua = state.status === 'success' ? state.data : null
+  const tema = useMemo(() => ['Semua', ...new Set((semua ?? []).map(temaEvent))], [semua])
+
+  return (
+    <>
+      <Hero events={semua} />
+
+      <section id="event" className="scroll-mt-20 py-16 md:py-24" aria-labelledby="judul-event">
+        <div className={lebar}>
+          <Label>Kegiatan &amp; workshop</Label>
+          <h2 id="judul-event" className={judulBagian}>Komunitas pangan yang bergerak bersama.</h2>
+          <p className="mt-3 max-w-2xl text-text-secondary">Pilih event dari Javara Store Kemang atau lokasi mitra, lalu daftar dalam beberapa langkah.</p>
+
+          <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter tema">
+            {tema.map((f) => (
+              <button key={f} type="button" aria-pressed={aktif === f} onClick={() => setAktif(f)}
+                className={cn('h-11 rounded-full px-5 text-sm font-medium transition-[color,background-color,scale] duration-200 ease-lembut active:scale-95', aktif === f ? 'bg-accent text-text-on-primary' : 'border border-border-default bg-white/70 hover:bg-bg-card')}>
+                {f === 'Semua' ? 'Semua Event' : f}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-8">
+            {state.status === 'loading' && (
+              <KerangkaMuat label="Memuat daftar event" className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {[0, 1, 2].map((i) => <KerangkaKartuEvent key={i} />)}
+              </KerangkaMuat>
+            )}
+            {state.status === 'error' && (
+              <div className="space-y-3">
+                <Alert gaya="error" judul="Daftar event belum bisa dimuat">{state.pesan}</Alert>
+                <Button variant="secondary" onClick={ulangi}>Coba lagi</Button>
+              </div>
+            )}
+            {state.status === 'success' && (() => {
+              const daftar = state.data.filter((e) => aktif === 'Semua' || temaEvent(e) === aktif)
+              if (daftar.length === 0) return (
+                <div className="animate-muncul-lembut space-y-3 rounded-lg border border-border-default bg-bg-card p-8 text-center">
+                  <h3 className="text-lg font-semibold">Belum ada event untuk tema ini</h3>
+                  <p className="text-text-secondary">Coba pilih tema lain, atau lihat jawaban di bagian FAQ.</p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button variant="secondary" onClick={() => setAktif('Semua')}>Lihat semua event</Button>
+                    <Button asChild variant="highlight"><Link to="/#faq">Lihat FAQ</Link></Button>
+                  </div>
+                </div>
+              )
+              // key = filter aktif, supaya kartu dirender ulang dan animasi muncul diputar lagi saat filter berganti
+              return (
+                <div key={aktif} className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                  {daftar.map((e, n) => <div key={e.id} data-muncul style={jeda(n % 3, 110)}><EventCard event={e} /></div>)}
+                </div>
+              )
+            })()}
+          </div>
+        </div>
+      </section>
+
+      <Langkah />
+      <Fitur />
+      {semua && <Kolaborator events={semua} />}
+      <Kutipan />
+      <Faq />
+      <Penutup />
+      <ChatWidget />
+    </>
+  )
+}
