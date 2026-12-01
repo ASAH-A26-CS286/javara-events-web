@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { pesanGalat } from '@/lib/api'
 
-export type AsyncState<T> =
-  | { status: 'loading' }
-  | { status: 'error'; pesan: string }
-  | { status: 'success'; data: T }
+export type AsyncState<T> = { status: 'loading' } | { status: 'error'; pesan: string } | { status: 'success'; data: T }
 
 // Status loading/sukses/gagal yang seragam untuk semua halaman (WBS 3.1.2).
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
@@ -17,10 +14,16 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
     let batal = false
     setState({ status: 'loading' })
     jalankan().then(
-      (data) => { if (!batal) setState({ status: 'success', data }) },
-      (e) => { if (!batal) setState({ status: 'error', pesan: pesanGalat(e) }) },
+      (data) => {
+        if (!batal) setState({ status: 'success', data })
+      },
+      (e) => {
+        if (!batal) setState({ status: 'error', pesan: pesanGalat(e) })
+      },
     )
-    return () => { batal = true }
+    return () => {
+      batal = true
+    }
   }, [jalankan, percobaan])
 
   return { state, ulangi: () => setPercobaan((n) => n + 1) }

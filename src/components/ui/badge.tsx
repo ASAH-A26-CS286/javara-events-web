@@ -14,6 +14,10 @@ const badgeVariants = cva('inline-flex items-center rounded-full px-3 py-1 text-
   defaultVariants: { gaya: 'neutral' },
 })
 
-export function Badge({ gaya, className, ...props }: React.HTMLAttributes<HTMLSpanElement> & VariantProps<typeof badgeVariants>) {
+export function Badge({
+  gaya,
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLSpanElement> & VariantProps<typeof badgeVariants>) {
   return <span className={cn(badgeVariants({ gaya }), className)} {...props} />
 }

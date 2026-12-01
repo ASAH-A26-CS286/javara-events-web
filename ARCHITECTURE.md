@@ -17,14 +17,14 @@ Browser
                                        Axios (src/lib/api.ts) ──► /api/v1/*
 ```
 
-| Lapisan | Folder | Tugas | Boleh bergantung pada |
-|---|---|---|---|
-| Halaman | `src/pages/` | Susun layar, atur state loading/error/sukses | components, hooks, lib |
-| Komponen | `src/components/` | Tampilan yang dipakai ulang | ui, lib/utils, lib/types |
-| Komponen dasar | `src/components/ui/` | Button, Badge, Alert, Field, Skeleton | lib/utils saja |
-| Hook | `src/hooks/` | Pola asinkron bersama | lib/api |
-| Akses data | `src/lib/*` | Pilih dummy atau API, ubah galat jadi pesan ramah | api, data, types |
-| Data dummy | `src/data/` | Data contoh di memori | types |
+| Lapisan        | Folder               | Tugas                                             | Boleh bergantung pada    |
+| -------------- | -------------------- | ------------------------------------------------- | ------------------------ |
+| Halaman        | `src/pages/`         | Susun layar, atur state loading/error/sukses      | components, hooks, lib   |
+| Komponen       | `src/components/`    | Tampilan yang dipakai ulang                       | ui, lib/utils, lib/types |
+| Komponen dasar | `src/components/ui/` | Button, Badge, Alert, Field, Skeleton             | lib/utils saja           |
+| Hook           | `src/hooks/`         | Pola asinkron bersama                             | lib/api                  |
+| Akses data     | `src/lib/*`          | Pilih dummy atau API, ubah galat jadi pesan ramah | api, data, types         |
+| Data dummy     | `src/data/`          | Data contoh di memori                             | types                    |
 
 Aturan arah: halaman tidak memanggil Axios langsung, dan `lib/` tidak mengimpor komponen. Alias impor `@/` mengarah ke `src/`.
 
@@ -49,20 +49,20 @@ Halaman ──useAsync(fn)──► lib/events.ts ──┬─ VITE_USE_DUMMY �
 
 ### Kontrak API yang dipanggil FE
 
-| Fitur | Metode dan alamat | File |
-|---|---|---|
-| Daftar event publik | `GET /events` | `lib/events.ts` |
-| Detail event | `GET /events/:id` | `lib/events.ts` |
-| Daftar event admin | `GET /admin/events` | `lib/events.ts` |
-| Buat / ubah event | `POST /events`, `PUT /events/:id` | `lib/events.ts` |
-| Hapus event | `DELETE /events/:id` | `lib/events.ts` |
-| Daftar pendaftar | `GET /events/:id/registrations` | `lib/pendaftar.ts` |
-| Tandai hadir | `PATCH /registrations/:id/attendance` | `lib/pendaftar.ts` |
-| Daftar ke event | `POST /events/:id/registrations` | `lib/registrasi.ts` |
-| Chat Tanya Javara | `POST /chat` (timeout 30 detik) | `lib/chat.ts` |
-| Generator promosi | `POST /events/:id/promo`, `POST /promo/:draftId/images` (timeout 60 detik) | `lib/promo.ts` |
-| Dashboard | `GET /dashboard/events`, `GET /dashboard/feedback` | `lib/dashboard.ts` |
-| Login admin | `POST /auth/login` | `lib/auth.tsx` |
+| Fitur               | Metode dan alamat                                                          | File                |
+| ------------------- | -------------------------------------------------------------------------- | ------------------- |
+| Daftar event publik | `GET /events`                                                              | `lib/events.ts`     |
+| Detail event        | `GET /events/:id`                                                          | `lib/events.ts`     |
+| Daftar event admin  | `GET /admin/events`                                                        | `lib/events.ts`     |
+| Buat / ubah event   | `POST /events`, `PUT /events/:id`                                          | `lib/events.ts`     |
+| Hapus event         | `DELETE /events/:id`                                                       | `lib/events.ts`     |
+| Daftar pendaftar    | `GET /events/:id/registrations`                                            | `lib/pendaftar.ts`  |
+| Tandai hadir        | `PATCH /registrations/:id/attendance`                                      | `lib/pendaftar.ts`  |
+| Daftar ke event     | `POST /events/:id/registrations`                                           | `lib/registrasi.ts` |
+| Chat Tanya Javara   | `POST /chat` (timeout 30 detik)                                            | `lib/chat.ts`       |
+| Generator promosi   | `POST /events/:id/promo`, `POST /promo/:draftId/images` (timeout 60 detik) | `lib/promo.ts`      |
+| Dashboard           | `GET /dashboard/events`, `GET /dashboard/feedback`                         | `lib/dashboard.ts`  |
+| Login admin         | `POST /auth/login`                                                         | `lib/auth.tsx`      |
 
 Semua alamat berada di bawah `VITE_API_URL` (contoh `http://localhost:3000/api/v1`). Bentuk request dan response lengkap serta aturan galat ada di [API.md](API.md). Mengganti ke API sungguhan berarti mengatur `VITE_USE_DUMMY=false` lalu mencocokkan bentuk data dengan tipe di tiap file `lib/`.
 
@@ -99,27 +99,27 @@ BrowserRouter
 
 ### Gerak dan transisi
 
-| Bagian | Berkas | Cara kerja |
-|---|---|---|
-| Gulir halus | `lib/gulir.ts` | Lenis dinyalakan sekali oleh `HalamanTransisi`; mati bila "kurangi gerakan" aktif. `gulirKe()` dipakai untuk semua gulir terprogram. |
-| Transisi halaman | `components/Transisi.tsx` | Pembungkus `key={pathname}` memutar `animate-halaman` tiap pindah rute, mereset posisi gulir ke atas, dan menggulir ke hash bila ada. |
-| Muncul saat digulir | `Transisi.tsx` + `index.css` | Elemen berisi `data-muncul` diberi `data-tampil` oleh IntersectionObserver; jeda bertingkat lewat `jeda(i)` di `lib/utils.ts`. |
-| Hover kartu | `index.css` | Utility `kartu-angkat` (kartu bisa diklik, naik 4 px) dan `kartu-sorot` (kartu informasi, hanya border dan bayangan). Hover hanya aktif di perangkat ber-hover. |
-| Skeleton | `index.css` (`.kerangka`) | Kilau `kilau` 1,4 detik; berhenti saat kurangi gerakan. |
+| Bagian              | Berkas                       | Cara kerja                                                                                                                                                      |
+| ------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gulir halus         | `lib/gulir.ts`               | Lenis dinyalakan sekali oleh `HalamanTransisi`; mati bila "kurangi gerakan" aktif. `gulirKe()` dipakai untuk semua gulir terprogram.                            |
+| Transisi halaman    | `components/Transisi.tsx`    | Pembungkus `key={pathname}` memutar `animate-halaman` tiap pindah rute, mereset posisi gulir ke atas, dan menggulir ke hash bila ada.                           |
+| Muncul saat digulir | `Transisi.tsx` + `index.css` | Elemen berisi `data-muncul` diberi `data-tampil` oleh IntersectionObserver; jeda bertingkat lewat `jeda(i)` di `lib/utils.ts`.                                  |
+| Hover kartu         | `index.css`                  | Utility `kartu-angkat` (kartu bisa diklik, naik 4 px) dan `kartu-sorot` (kartu informasi, hanya border dan bayangan). Hover hanya aktif di perangkat ber-hover. |
+| Skeleton            | `index.css` (`.kerangka`)    | Kilau `kilau` 1,4 detik; berhenti saat kurangi gerakan.                                                                                                         |
 
 Semua animasi memakai satu kurva `--ease-lembut` dan dimatikan lewat `prefers-reduced-motion`.
 
 ## Keputusan penting
 
-| Keputusan | Alasan | Konsekuensi |
-|---|---|---|
-| Dummy dan API di balik `lib/*` | FE bisa selesai sebelum BE siap | Bentuk data dummy harus mengikuti kontrak API |
-| Pola `useAsync` seragam | Syarat WBS 3.1.2: tiap aksi punya loading, sukses, gagal | Halaman baru wajib menangani tiga status |
-| Token di sessionStorage | Sederhana untuk prototipe, tidak bertahan antar sesi | Bukan pengaman produksi; ganti bila BE memakai cookie httpOnly |
-| Tema event diturunkan dari judul (`temaEvent`) | Admin tidak perlu mengisi kolom tema | Judul baru bisa jatuh ke tema "Pangan"; tambahkan aturan di `types.ts` bila perlu |
-| Beranda satu halaman | Pola situs event rujukan, navigasi tanpa pindah halaman | Hash dan tinggi halaman bisa berubah saat data dimuat, jadi `HalamanTransisi` mengoreksi gulir selama 1,5 detik |
-| Animasi masuk halaman memakai `top`, bukan transform | Transform pada pembungkus membuat elemen `fixed` (tombol chat, bilah Daftar) ikut bergeser | Jangan mengganti `halaman-masuk` dengan `translate` |
-| Poster event gradien buatan sendiri | Foto asli belum ada | Ganti `PosterEvent` saat foto tersedia |
+| Keputusan                                            | Alasan                                                                                     | Konsekuensi                                                                                                     |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Dummy dan API di balik `lib/*`                       | FE bisa selesai sebelum BE siap                                                            | Bentuk data dummy harus mengikuti kontrak API                                                                   |
+| Pola `useAsync` seragam                              | Syarat WBS 3.1.2: tiap aksi punya loading, sukses, gagal                                   | Halaman baru wajib menangani tiga status                                                                        |
+| Token di sessionStorage                              | Sederhana untuk prototipe, tidak bertahan antar sesi                                       | Bukan pengaman produksi; ganti bila BE memakai cookie httpOnly                                                  |
+| Tema event diturunkan dari judul (`temaEvent`)       | Admin tidak perlu mengisi kolom tema                                                       | Judul baru bisa jatuh ke tema "Pangan"; tambahkan aturan di `types.ts` bila perlu                               |
+| Beranda satu halaman                                 | Pola situs event rujukan, navigasi tanpa pindah halaman                                    | Hash dan tinggi halaman bisa berubah saat data dimuat, jadi `HalamanTransisi` mengoreksi gulir selama 1,5 detik |
+| Animasi masuk halaman memakai `top`, bukan transform | Transform pada pembungkus membuat elemen `fixed` (tombol chat, bilah Daftar) ikut bergeser | Jangan mengganti `halaman-masuk` dengan `translate`                                                             |
+| Poster event gradien buatan sendiri                  | Foto asli belum ada                                                                        | Ganti `PosterEvent` saat foto tersedia                                                                          |
 
 ## Menambah hal baru
 
