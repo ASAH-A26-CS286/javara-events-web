@@ -14,7 +14,9 @@ api.interceptors.request.use((cfg) => {
   try {
     const t = sessionStorage.getItem('javara_admin_token')
     if (t) cfg.headers.Authorization = `Bearer ${t}`
-  } catch { /* abaikan */ }
+  } catch {
+    /* abaikan */
+  }
   return cfg
 })
 
@@ -30,7 +32,9 @@ api.interceptors.response.use(
             sessionStorage.removeItem('javara_admin_token')
             window.dispatchEvent(new CustomEvent(EVENT_SESI_HABIS))
           }
-        } catch { /* abaikan */ }
+        } catch {
+          /* abaikan */
+        }
       }
     }
     return Promise.reject(error)

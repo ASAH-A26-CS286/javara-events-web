@@ -6,17 +6,17 @@ Dokumen ini menyatukan apa yang **dikirim dan diharapkan** front-end dari back-e
 
 Bentuk data di dokumen ini adalah bentuk **di dalam FE**. Saat `VITE_USE_DUMMY=false`, `src/lib/kontrak.ts` menerjemahkannya ke kontrak BE v1.1-draft (`docs/api-contract.md` di repo `javara-events-api`): nama field `snake_case`, bungkus `{ success, data }`, dan galat `{ error: { code, message } }`. Halaman tidak berubah. Pemetaan ini belum diuji terhadap BE sungguhan, karena `main` BE baru punya endpoint `health`.
 
-| Hal | Di FE | Di kontrak BE |
-|---|---|---|
-| Ubah event | `PUT /events/:id` | `PATCH /events/:eventId` |
-| Daftar event admin | `GET /admin/events` | `GET /events` dengan token (ASUMSI) |
-| Daftar event peserta | `GET /events` | `GET /events?status=published` |
-| Kehadiran | `PATCH /registrations/:id/attendance` | `PATCH /events/:eventId/attendances/:registrationId` |
-| Buat promosi | `POST /events/:id/promo` | `POST /events/:eventId/promo-drafts/generate` |
-| Ulang gambar | `POST /promo/:draftId/images` | `POST /promo-drafts/:draftId/retry-image` |
-| Dashboard | `GET /dashboard/events` dan `/dashboard/feedback` | `GET /dashboard/summary` (baris dari `data.events`) dan `GET /feedbacks` (semua halaman) |
-| Event 404 | `null` | `404 NOT_FOUND` dipetakan ke "Event tidak ditemukan" |
-| Timeout chat | 30 detik | 35 detik, karena BE menunggu AI sampai 30 detik |
+| Hal                  | Di FE                                             | Di kontrak BE                                                                            |
+| -------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Ubah event           | `PUT /events/:id`                                 | `PATCH /events/:eventId`                                                                 |
+| Daftar event admin   | `GET /admin/events`                               | `GET /events` dengan token (ASUMSI)                                                      |
+| Daftar event peserta | `GET /events`                                     | `GET /events?status=published`                                                           |
+| Kehadiran            | `PATCH /registrations/:id/attendance`             | `PATCH /events/:eventId/attendances/:registrationId`                                     |
+| Buat promosi         | `POST /events/:id/promo`                          | `POST /events/:eventId/promo-drafts/generate`                                            |
+| Ulang gambar         | `POST /promo/:draftId/images`                     | `POST /promo-drafts/:draftId/retry-image`                                                |
+| Dashboard            | `GET /dashboard/events` dan `/dashboard/feedback` | `GET /dashboard/summary` (baris dari `data.events`) dan `GET /feedbacks` (semua halaman) |
+| Event 404            | `null`                                            | `404 NOT_FOUND` dipetakan ke "Event tidak ditemukan"                                     |
+| Timeout chat         | 30 detik                                          | 35 detik, karena BE menunggu AI sampai 30 detik                                          |
 
 Status event: `published` dan `ongoing` tampil sebagai `aktif`; `draft`, `completed`, dan `cancelled` tampil sebagai `draft`. Menyimpan event yang `completed` dari panel admin akan mengubahnya menjadi `draft`; perlu keputusan sebelum dipakai sungguhan. Feedback yang `sentiment`-nya `null` dibuang dari dashboard.
 
@@ -32,16 +32,16 @@ Status event: `published` dan `ongoing` tampil sebagai `aktif`; `draft`, `comple
 
 ## Aturan umum
 
-| Hal | Aturan |
-|---|---|
-| Base URL | `VITE_API_URL`, contoh `http://localhost:3000/api/v1`. Semua alamat di bawah relatif terhadap ini. |
-| Format | JSON untuk request dan response. |
-| Autentikasi | Token admin dikirim sebagai `Authorization: Bearer <token>` pada setiap request bila ada (diambil dari `sessionStorage`, kunci `javara_admin_token`). Peserta tidak login. |
-| Timeout | 15 detik, kecuali `POST /chat` 30 detik serta `POST /events/:id/promo` dan `POST /promo/:draftId/images` 60 detik. |
-| Format galat | Body `{ "message": "teks ramah dalam Bahasa Indonesia" }`. FE menampilkan `message` apa adanya, jadi tulis untuk pengguna akhir, bukan pesan teknis. Tanpa `message`, FE menampilkan "Terjadi kesalahan. Silakan coba lagi." |
-| Status khusus | Hanya `401` pada login yang dibedakan FE ("Email atau kata sandi salah."). Status lain diperlakukan sebagai galat umum. |
-| Tanggal | `tanggal` event berupa string ISO 8601; FE menampilkannya di zona Asia/Jakarta. `jam` berupa teks bebas, misalnya `"10:00 WIB"`. |
-| Bahasa | Nama field memakai Bahasa Indonesia untuk domain (`judul`, `kuota`, `terdaftar`) dan harus sama persis dengan yang tertulis di bawah. |
+| Hal           | Aturan                                                                                                                                                                                                                       |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Base URL      | `VITE_API_URL`, contoh `http://localhost:3000/api/v1`. Semua alamat di bawah relatif terhadap ini.                                                                                                                           |
+| Format        | JSON untuk request dan response.                                                                                                                                                                                             |
+| Autentikasi   | Token admin dikirim sebagai `Authorization: Bearer <token>` pada setiap request bila ada (diambil dari `sessionStorage`, kunci `javara_admin_token`). Peserta tidak login.                                                   |
+| Timeout       | 15 detik, kecuali `POST /chat` 30 detik serta `POST /events/:id/promo` dan `POST /promo/:draftId/images` 60 detik.                                                                                                           |
+| Format galat  | Body `{ "message": "teks ramah dalam Bahasa Indonesia" }`. FE menampilkan `message` apa adanya, jadi tulis untuk pengguna akhir, bukan pesan teknis. Tanpa `message`, FE menampilkan "Terjadi kesalahan. Silakan coba lagi." |
+| Status khusus | Hanya `401` pada login yang dibedakan FE ("Email atau kata sandi salah."). Status lain diperlakukan sebagai galat umum.                                                                                                      |
+| Tanggal       | `tanggal` event berupa string ISO 8601; FE menampilkannya di zona Asia/Jakarta. `jam` berupa teks bebas, misalnya `"10:00 WIB"`.                                                                                             |
+| Bahasa        | Nama field memakai Bahasa Indonesia untuk domain (`judul`, `kuota`, `terdaftar`) dan harus sama persis dengan yang tertulis di bawah.                                                                                        |
 
 ## Tipe bersama
 
@@ -52,14 +52,14 @@ interface EventData {
   id: string
   judul: string
   deskripsi: string
-  tanggal: string      // ISO 8601
-  jam: string          // contoh "10:00 WIB"
-  tempatNama: string   // contoh "Javara Store Kemang, Jakarta Selatan"
+  tanggal: string // ISO 8601
+  jam: string // contoh "10:00 WIB"
+  tempatNama: string // contoh "Javara Store Kemang, Jakarta Selatan"
   lokasi: Lokasi
   kolaborator: string
-  agenda: string[]     // satu item per sesi
+  agenda: string[] // satu item per sesi
   kuota: number
-  terdaftar: number    // jumlah pendaftar saat ini
+  terdaftar: number // jumlah pendaftar saat ini
   status: 'aktif' | 'draft'
 }
 ```
@@ -138,28 +138,32 @@ Request:
 { "nama": "Siti Rahmawati", "kontak": "081234567890", "telegram": true }
 ```
 
-| Field | Aturan (FE memvalidasi lebih dulu; BE wajib memvalidasi ulang) |
-|---|---|
-| `nama` | Wajib, 3 sampai 80 karakter setelah dipangkas |
-| `kontak` | Wajib, nomor HP Indonesia (diawali `08`, `628`, atau `+628`, lalu 7 sampai 11 digit lagi) **atau** email valid. FE membuang spasi dan tanda hubung sebelum mencocokkan |
-| `telegram` | Boolean, `true` bila peserta ingin pengingat lewat Telegram |
+| Field      | Aturan (FE memvalidasi lebih dulu; BE wajib memvalidasi ulang)                                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nama`     | Wajib, 3 sampai 80 karakter setelah dipangkas                                                                                                                          |
+| `kontak`   | Wajib, nomor HP Indonesia (diawali `08`, `628`, atau `+628`, lalu 7 sampai 11 digit lagi) **atau** email valid. FE membuang spasi dan tanda hubung sebelum mencocokkan |
+| `telegram` | Boolean, `true` bila peserta ingin pengingat lewat Telegram                                                                                                            |
 
 Response `200` atau `201`:
 
 ```json
-{ "kode": "JVR-AB12CD", "eventId": "kelas-rempah-nusantara", "telegramLink": "https://t.me/JavaraEventBot?start=JVR-AB12CD" }
+{
+  "kode": "JVR-AB12CD",
+  "eventId": "kelas-rempah-nusantara",
+  "telegramLink": "https://t.me/JavaraEventBot?start=JVR-AB12CD"
+}
 ```
 
 `telegramLink` berisi `null` bila `telegram` bernilai `false`. Kode pendaftaran ditampilkan di halaman sukses dan dipakai pada tautan penautan Telegram.
 
 Galat yang FE tampilkan lewat `message`, semuanya di banner "Pendaftaran gagal":
 
-| Kondisi | Contoh `message` | Status disarankan |
-|---|---|---|
-| Event tidak ada atau draft | Event tidak ditemukan. | `404` |
-| Kuota penuh | Maaf, kuota event ini sudah penuh. | `409` |
-| Kontak sudah terdaftar di event yang sama | Kontak ini sudah terdaftar di event tersebut. | `409` |
-| Validasi gagal | pesan per kolom atau umum | `400` atau `422` |
+| Kondisi                                   | Contoh `message`                              | Status disarankan |
+| ----------------------------------------- | --------------------------------------------- | ----------------- |
+| Event tidak ada atau draft                | Event tidak ditemukan.                        | `404`             |
+| Kuota penuh                               | Maaf, kuota event ini sudah penuh.            | `409`             |
+| Kontak sudah terdaftar di event yang sama | Kontak ini sudah terdaftar di event tersebut. | `409`             |
+| Validasi gagal                            | pesan per kolom atau umum                     | `400` atau `422`  |
 
 ## Pendaftar (admin)
 
@@ -174,7 +178,7 @@ interface Pendaftar {
   id: string
   nama: string
   kontak: string
-  telegram: 'tertaut' | 'menunggu' | 'tidak'   // tampil sebagai "Tertaut", "Menunggu penautan", "Tidak opt-in"
+  telegram: 'tertaut' | 'menunggu' | 'tidak' // tampil sebagai "Tertaut", "Menunggu penautan", "Tidak opt-in"
   hadir: boolean
 }
 // Pendaftar[]
@@ -198,11 +202,11 @@ Request:
 { "pesan": "Cara daftar?", "sesiId": "uuid-dari-browser", "eventId": "kelas-rempah-nusantara" }
 ```
 
-| Field | Aturan |
-|---|---|
-| `pesan` | Wajib, maksimal 500 karakter (`MAKS_PESAN`) |
-| `sesiId` | UUID acak per tab, disimpan di sessionStorage (`javara_chat_sesi`), tanpa login |
-| `eventId` | Opsional; ada bila widget dibuka di halaman detail event, sebagai konteks |
+| Field     | Aturan                                                                          |
+| --------- | ------------------------------------------------------------------------------- |
+| `pesan`   | Wajib, maksimal 500 karakter (`MAKS_PESAN`)                                     |
+| `sesiId`  | UUID acak per tab, disimpan di sessionStorage (`javara_chat_sesi`), tanpa login |
+| `eventId` | Opsional; ada bila widget dibuka di halaman detail event, sebagai konteks       |
 
 Response `200`:
 
@@ -224,9 +228,9 @@ Response `200`:
 interface DraftPromo {
   draftId: string
   caption: string
-  model: string                 // contoh "Gemini" atau "Claude (cadangan)"
-  gambar: { r45: string | null; r916: string | null }   // rasio 4:5 dan 9:16
-  berlakuMenit: number          // umur tautan gambar, contoh 15
+  model: string // contoh "Gemini" atau "Claude (cadangan)"
+  gambar: { r45: string | null; r916: string | null } // rasio 4:5 dan 9:16
+  berlakuMenit: number // umur tautan gambar, contoh 15
 }
 ```
 
@@ -252,12 +256,12 @@ Butuh token. Response `200`:
 interface BarisEvent {
   id: string
   judul: string
-  tema: string          // contoh "Rempah", "Kopi", "Fermentasi", "Jamu"
+  tema: string // contoh "Rempah", "Kopi", "Fermentasi", "Jamu"
   lokasi: Lokasi
-  bulan: string         // "YYYY-MM", contoh "2026-11"
-  target: number        // kuota
+  bulan: string // "YYYY-MM", contoh "2026-11"
+  target: number // kuota
   pendaftar: number
-  hadir: number         // dari tanda hadir
+  hadir: number // dari tanda hadir
 }
 // BarisEvent[]
 ```
@@ -271,11 +275,11 @@ Butuh token. Response `200`:
 ```ts
 interface Feedback {
   id: string
-  eventId: string       // merujuk BarisEvent.id
+  eventId: string // merujuk BarisEvent.id
   sentimen: 'positif' | 'negatif'
-  confidence: number    // 0 sampai 1, keyakinan model
-  teks: string          // teks asli peserta
-  sumber: string        // contoh "H+1 Telegram"
+  confidence: number // 0 sampai 1, keyakinan model
+  teks: string // teks asli peserta
+  sumber: string // contoh "H+1 Telegram"
 }
 // Feedback[]
 ```
@@ -284,23 +288,23 @@ Angka pada dashboard prototipe berasal dari data synthetic tim, dan UI menandain
 
 ## Ringkasan endpoint
 
-| Metode | Alamat | Token | Dipakai di |
-|---|---|---|---|
-| POST | `/auth/login` | Tidak | Login admin |
-| GET | `/events` | Tidak | Beranda |
-| GET | `/events/:id` | Tidak | Detail event, form pendaftaran |
-| GET | `/admin/events` | Ya | Kelola event, pendaftar, promosi |
-| POST | `/events` | Ya | Kelola event |
-| PUT | `/events/:id` | Ya | Kelola event |
-| DELETE | `/events/:id` | Ya | Kelola event |
-| POST | `/events/:id/registrations` | Tidak | Form pendaftaran |
-| GET | `/events/:id/registrations` | Ya | Pendaftar |
-| PATCH | `/registrations/:id/attendance` | Ya | Pendaftar |
-| POST | `/chat` | Tidak | Widget Tanya Javara |
-| POST | `/events/:id/promo` | Ya | Generator promosi |
-| POST | `/promo/:draftId/images` | Ya | Generator promosi |
-| GET | `/dashboard/events` | Ya | Dashboard |
-| GET | `/dashboard/feedback` | Ya | Dashboard |
+| Metode | Alamat                          | Token | Dipakai di                       |
+| ------ | ------------------------------- | ----- | -------------------------------- |
+| POST   | `/auth/login`                   | Tidak | Login admin                      |
+| GET    | `/events`                       | Tidak | Beranda                          |
+| GET    | `/events/:id`                   | Tidak | Detail event, form pendaftaran   |
+| GET    | `/admin/events`                 | Ya    | Kelola event, pendaftar, promosi |
+| POST   | `/events`                       | Ya    | Kelola event                     |
+| PUT    | `/events/:id`                   | Ya    | Kelola event                     |
+| DELETE | `/events/:id`                   | Ya    | Kelola event                     |
+| POST   | `/events/:id/registrations`     | Tidak | Form pendaftaran                 |
+| GET    | `/events/:id/registrations`     | Ya    | Pendaftar                        |
+| PATCH  | `/registrations/:id/attendance` | Ya    | Pendaftar                        |
+| POST   | `/chat`                         | Tidak | Widget Tanya Javara              |
+| POST   | `/events/:id/promo`             | Ya    | Generator promosi                |
+| POST   | `/promo/:draftId/images`        | Ya    | Generator promosi                |
+| GET    | `/dashboard/events`             | Ya    | Dashboard                        |
+| GET    | `/dashboard/feedback`           | Ya    | Dashboard                        |
 
 Kolom "Token" menunjukkan yang seharusnya, berdasarkan halaman yang memanggilnya. FE mengirim token di semua request bila ada, tetapi hanya halaman admin yang dilindungi, jadi BE perlu menolak sendiri request tanpa token ke endpoint admin.
 

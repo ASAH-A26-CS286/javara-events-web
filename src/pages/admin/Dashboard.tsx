@@ -5,7 +5,14 @@ import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from '@/components/ui/chart'
 import { Progress } from '@/components/ui/progress'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
@@ -14,8 +21,21 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAsync } from '@/hooks/useAsync'
 import {
-  DEFINISI, ambilDashboard, jumlahkan, labelBulan, opsiPeriode, persen, positifPerEvent, rasio, terapkanFilter, tren,
-  type BarisEvent, type DataDashboard, type Feedback, type Filter, type Lokasi,
+  DEFINISI,
+  ambilDashboard,
+  jumlahkan,
+  labelBulan,
+  opsiPeriode,
+  persen,
+  positifPerEvent,
+  rasio,
+  terapkanFilter,
+  tren,
+  type BarisEvent,
+  type DataDashboard,
+  type Feedback,
+  type Filter,
+  type Lokasi,
 } from '@/lib/dashboard'
 
 const FILTER_AWAL: Filter = { lokasi: 'semua', periode: 'semua', tema: 'semua' }
@@ -45,13 +65,15 @@ function Definisi({ kunci }: { kunci: keyof typeof DEFINISI }) {
           type="button"
           aria-label={`Arti ${d.nama}`}
           onClick={() => setBuka((v) => !v)}
-          className="-mr-2 -mt-2 flex size-11 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-bg-page/70 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary"
+          className="-mt-2 -mr-2 flex size-11 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-bg-page/70 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary"
         >
           <Info className="size-4" aria-hidden />
         </button>
       </TooltipTrigger>
       <TooltipContent align="end">
-        <p className="font-semibold text-text-primary">{d.nama} = {d.rumus}</p>
+        <p className="font-semibold text-text-primary">
+          {d.nama} = {d.rumus}
+        </p>
         <p className="mt-1 text-text-secondary">{d.arti}</p>
       </TooltipContent>
     </Tooltip>
@@ -59,7 +81,10 @@ function Definisi({ kunci }: { kunci: keyof typeof DEFINISI }) {
 }
 
 function KartuMetrik({
-  kunci, nilai, rincian, gaya,
+  kunci,
+  nilai,
+  rincian,
+  gaya,
 }: {
   kunci: keyof typeof DEFINISI
   nilai: string
@@ -69,14 +94,16 @@ function KartuMetrik({
   const d = DEFINISI[kunci]
   return (
     <li>
-      <Card className="kartu-sorot h-full bg-bg-card/85">
+      <Card className="h-full kartu-sorot bg-bg-card/85">
         <CardHeader className="pb-2">
           <CardDescription className="text-sm font-medium text-text-secondary">{d.nama}</CardDescription>
-          <CardAction><Definisi kunci={kunci} /></CardAction>
+          <CardAction>
+            <Definisi kunci={kunci} />
+          </CardAction>
         </CardHeader>
         <CardContent className="flex flex-1 flex-col justify-between pt-0">
           <div>
-            <p className="font-heading text-3xl font-bold tracking-tight tabular-nums text-text-primary">{nilai}</p>
+            <p className="font-heading text-3xl font-bold tracking-tight text-text-primary tabular-nums">{nilai}</p>
             <p className="mt-1 text-xs text-text-secondary">{rincian}</p>
           </div>
           <div className="mt-3">
@@ -89,7 +116,11 @@ function KartuMetrik({
 }
 
 function FilterSelect({
-  label, bantuan, value, onValueChange, children,
+  label,
+  bantuan,
+  value,
+  onValueChange,
+  children,
 }: {
   label: string
   bantuan: string
@@ -100,14 +131,18 @@ function FilterSelect({
   const id = useId()
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-text-primary">{label}</label>
+      <label htmlFor={id} className="block text-sm font-medium text-text-primary">
+        {label}
+      </label>
       <Select value={value} onValueChange={onValueChange}>
         <SelectTrigger id={id} aria-describedby={`${id}-bantuan`}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>{children}</SelectContent>
       </Select>
-      <p id={`${id}-bantuan`} className="text-xs text-text-secondary">{bantuan}</p>
+      <p id={`${id}-bantuan`} className="text-xs text-text-secondary">
+        {bantuan}
+      </p>
     </div>
   )
 }
@@ -127,14 +162,20 @@ function GrafikLokasi({ events }: { events: BarisEvent[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle><h2 id="gr-lokasi">Target vs Pendaftar vs Hadir</h2></CardTitle>
+        <CardTitle>
+          <h2 id="gr-lokasi">Target vs Pendaftar vs Hadir</h2>
+        </CardTitle>
         <CardDescription>Perbandingan performa peserta antara Javara Store Kemang dan Lokasi Mitra.</CardDescription>
       </CardHeader>
       <CardContent>
         {!adaData ? (
           <p className="text-sm text-text-secondary">Belum ada event pada filter ini.</p>
         ) : (
-          <ChartContainer config={configLokasi} className="h-[250px]" aria-label="Grafik perbandingan Target, Pendaftar, dan Hadir per lokasi">
+          <ChartContainer
+            config={configLokasi}
+            className="h-[250px]"
+            aria-label="Grafik perbandingan Target, Pendaftar, dan Hadir per lokasi"
+          >
             <BarChart data={ringkas} margin={{ top: 8, right: 8, left: -12, bottom: 0 }} barGap={6}>
               <CartesianGrid vertical={false} />
               <XAxis dataKey="singkat" tickLine={false} axisLine={false} tickMargin={8} />
@@ -149,9 +190,27 @@ function GrafikLokasi({ events }: { events: BarisEvent[] }) {
                 }
               />
               <ChartLegend content={<ChartLegendContent />} />
-              <Bar dataKey="target" fill="var(--color-target)" radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={animasi} />
-              <Bar dataKey="pendaftar" fill="var(--color-pendaftar)" radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={animasi} />
-              <Bar dataKey="hadir" fill="var(--color-hadir)" radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={animasi} />
+              <Bar
+                dataKey="target"
+                fill="var(--color-target)"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={36}
+                isAnimationActive={animasi}
+              />
+              <Bar
+                dataKey="pendaftar"
+                fill="var(--color-pendaftar)"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={36}
+                isAnimationActive={animasi}
+              />
+              <Bar
+                dataKey="hadir"
+                fill="var(--color-hadir)"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={36}
+                isAnimationActive={animasi}
+              />
             </BarChart>
           </ChartContainer>
         )}
@@ -160,7 +219,8 @@ function GrafikLokasi({ events }: { events: BarisEvent[] }) {
       <CardFooter className="flex flex-wrap justify-between gap-2 pt-3 text-xs text-text-secondary">
         {ringkas.map((r) => (
           <span key={r.lokasi}>
-            <strong className="font-semibold text-text-primary">{r.singkat}:</strong> {r.jumlah} event ({r.hadir}/{r.target} hadir dari target)
+            <strong className="font-semibold text-text-primary">{r.singkat}:</strong> {r.jumlah} event ({r.hadir}/
+            {r.target} hadir dari target)
           </span>
         ))}
       </CardFooter>
@@ -187,7 +247,9 @@ function GrafikTren({ events }: { events: BarisEvent[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle><h2 id="gr-tren">Tren Bulanan</h2></CardTitle>
+        <CardTitle>
+          <h2 id="gr-tren">Tren Bulanan</h2>
+        </CardTitle>
         <CardDescription>Pergerakan Fill Rate dan Attendance Rate tiap bulan (dalam persen).</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -203,7 +265,13 @@ function GrafikTren({ events }: { events: BarisEvent[] }) {
               <LineChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
-                <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
+                <YAxis
+                  domain={[0, 100]}
+                  ticks={[0, 25, 50, 75, 100]}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v) => `${v}%`}
+                />
                 <ChartTooltip
                   content={
                     <ChartTooltipContent
@@ -243,7 +311,7 @@ function GrafikTren({ events }: { events: BarisEvent[] }) {
               <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary">
                 Lihat angka per bulan
               </summary>
-              <div className="pb-3 pt-1">
+              <div className="pt-1 pb-3">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -256,7 +324,9 @@ function GrafikTren({ events }: { events: BarisEvent[] }) {
                   <TableBody>
                     {data.map((d) => (
                       <TableRow key={d.bulan}>
-                        <TableCell className="font-medium">{d.label} {d.bulan.slice(0, 4)}</TableCell>
+                        <TableCell className="font-medium">
+                          {d.label} {d.bulan.slice(0, 4)}
+                        </TableCell>
                         <TableCell className="text-right">{persen(d.fillRasio)}</TableCell>
                         <TableCell className="text-right">{persen(d.attendanceRasio)}</TableCell>
                         <TableCell className="text-right">{d.jumlahEvent}</TableCell>
@@ -279,14 +349,19 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
   const judulDari = new Map(events.map((e) => [e.id, e.judul]))
   const negatif = feedback
     .filter((f) => f.sentimen === 'negatif')
-    .sort((a, b) => (bulanDari.get(b.eventId) ?? '').localeCompare(bulanDari.get(a.eventId) ?? '') || b.confidence - a.confidence)
+    .sort(
+      (a, b) =>
+        (bulanDari.get(b.eventId) ?? '').localeCompare(bulanDari.get(a.eventId) ?? '') || b.confidence - a.confidence,
+    )
     .slice(0, 3)
 
   return (
     <Card className="bg-bg-card/75">
       <CardHeader className="space-y-1.5">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <CardTitle><h2 id="fb">Panel Feedback Peserta</h2></CardTitle>
+          <CardTitle>
+            <h2 id="fb">Panel Feedback Peserta</h2>
+          </CardTitle>
           <Badge gaya="info">Hasil klasifikasi model AI</Badge>
         </div>
         <CardDescription>Ringkasan sentimen pesan peserta yang masuk lewat Telegram H+1.</CardDescription>
@@ -296,7 +371,9 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
         <div>
           <h3 className="font-sans text-sm font-semibold text-text-primary">% Feedback Positif per Event</h3>
           {perEvent.length === 0 ? (
-            <p className="mt-2 text-sm text-text-secondary">Belum ada feedback pada filter ini. Feedback masuk lewat Telegram H+1 setelah event.</p>
+            <p className="mt-2 text-sm text-text-secondary">
+              Belum ada feedback pada filter ini. Feedback masuk lewat Telegram H+1 setelah event.
+            </p>
           ) : (
             <ul className="mt-3 space-y-3">
               {perEvent.map((p) => {
@@ -305,7 +382,7 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
                   <li key={p.id} className="space-y-1.5 text-sm">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="truncate font-medium text-text-primary">{p.judul}</span>
-                      <span className="shrink-0 font-semibold tabular-nums text-success">
+                      <span className="shrink-0 font-semibold text-success tabular-nums">
                         {persen(rasio(p.positif, p.total))}{' '}
                         <span className="font-normal text-text-secondary">({p.total})</span>
                       </span>
@@ -330,7 +407,7 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
                 <li key={f.id} className="rounded-lg border border-error/50 bg-error-bg p-3.5 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Badge gaya="error">Negatif</Badge>
-                    <span className="text-xs font-medium tabular-nums text-error">
+                    <span className="text-xs font-medium text-error tabular-nums">
                       Konf. {f.confidence.toFixed(2).replace('.', ',')}
                     </span>
                   </div>
@@ -374,7 +451,8 @@ function Isi({ data }: { data: DataDashboard }) {
           {adaFilterAktif && (
             <CardAction>
               <Button variant="secondary" onClick={() => setFilter(FILTER_AWAL)}>
-                <RotateCcw className="size-4" aria-hidden />Reset
+                <RotateCcw className="size-4" aria-hidden />
+                Reset
               </Button>
             </CardAction>
           )}
@@ -399,7 +477,9 @@ function Isi({ data }: { data: DataDashboard }) {
               onValueChange={(v) => setFilter((f) => ({ ...f, periode: v }))}
             >
               {daftarPeriode.map((p) => (
-                <SelectItem key={p.nilai} value={p.nilai}>{p.label}</SelectItem>
+                <SelectItem key={p.nilai} value={p.nilai}>
+                  {p.label}
+                </SelectItem>
               ))}
             </FilterSelect>
 
@@ -411,7 +491,9 @@ function Isi({ data }: { data: DataDashboard }) {
             >
               <SelectItem value="semua">Semua Tema</SelectItem>
               {tema.map((t) => (
-                <SelectItem key={t} value={t}>{t}</SelectItem>
+                <SelectItem key={t} value={t}>
+                  {t}
+                </SelectItem>
               ))}
             </FilterSelect>
           </div>
@@ -422,8 +504,12 @@ function Isi({ data }: { data: DataDashboard }) {
         <Card className="bg-bg-card/80 text-center" role="status">
           <CardContent className="space-y-3 py-8">
             <h2 className="font-heading text-lg font-bold">Tidak ada event pada filter ini</h2>
-            <p className="text-sm text-text-secondary">Coba ganti lokasi, periode, atau tema agar data muncul kembali.</p>
-            <Button variant="secondary" onClick={() => setFilter(FILTER_AWAL)}>Reset filter</Button>
+            <p className="text-sm text-text-secondary">
+              Coba ganti lokasi, periode, atau tema agar data muncul kembali.
+            </p>
+            <Button variant="secondary" onClick={() => setFilter(FILTER_AWAL)}>
+              Reset filter
+            </Button>
           </CardContent>
         </Card>
       ) : (
@@ -480,12 +566,15 @@ export default function Dashboard() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-[28px] font-bold md:text-4xl">Dashboard Performa Event &amp; Feedback</h1>
-          <p className="text-sm text-text-secondary">Pantau tingkat keterisian, kehadiran peserta, dan sentimen ulasan event Javara.</p>
+          <p className="text-sm text-text-secondary">
+            Pantau tingkat keterisian, kehadiran peserta, dan sentimen ulasan event Javara.
+          </p>
         </div>
         <Badge gaya="info">Data synthetic</Badge>
       </div>
       <Alert gaya="info" judul="Data synthetic">
-        Seluruh angka event, pendaftar, kehadiran, dan feedback pada prototipe ini berasal dari data synthetic tim, bukan data transaksi nyata.
+        Seluruh angka event, pendaftar, kehadiran, dan feedback pada prototipe ini berasal dari data synthetic tim,
+        bukan data transaksi nyata.
       </Alert>
 
       {data.state.status === 'loading' && (
@@ -506,7 +595,10 @@ export default function Dashboard() {
             {[0, 1, 2, 3].map((i) => (
               <Card key={i} className="bg-bg-card/85">
                 <CardContent className="space-y-3 pt-5">
-                  <div className="flex justify-between gap-2"><Skeleton className="h-3.5 w-24" /><Skeleton className="size-5 rounded-full" /></div>
+                  <div className="flex justify-between gap-2">
+                    <Skeleton className="h-3.5 w-24" />
+                    <Skeleton className="size-5 rounded-full" />
+                  </div>
                   <Skeleton className="h-8 w-20" />
                   <Skeleton className="h-3 w-28" />
                   <Skeleton className="h-6 w-32 max-w-full rounded-full" />
@@ -519,20 +611,36 @@ export default function Dashboard() {
               <Card>
                 <CardContent className="space-y-4 pt-5">
                   <Skeleton className="h-5 w-48" />
-                  <div className="flex h-48 items-end gap-4">{['h-2/3', 'h-full', 'h-3/4', 'h-1/2', 'h-5/6', 'h-3/5'].map((h) => <Skeleton key={h} className={'flex-1 rounded-t-md rounded-b-none ' + h} />)}</div>
+                  <div className="flex h-48 items-end gap-4">
+                    {['h-2/3', 'h-full', 'h-3/4', 'h-1/2', 'h-5/6', 'h-3/5'].map((h) => (
+                      <Skeleton key={h} className={'flex-1 rounded-t-md rounded-b-none ' + h} />
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
               <Card>
                 <CardContent className="space-y-4 pt-5">
                   <Skeleton className="h-5 w-40" />
-                  <div className="flex h-44 items-end gap-3">{['h-1/3', 'h-2/3', 'h-1/2', 'h-full', 'h-3/4'].map((h) => <Skeleton key={h} className={'flex-1 rounded-t-md rounded-b-none ' + h} />)}</div>
+                  <div className="flex h-44 items-end gap-3">
+                    {['h-1/3', 'h-2/3', 'h-1/2', 'h-full', 'h-3/4'].map((h) => (
+                      <Skeleton key={h} className={'flex-1 rounded-t-md rounded-b-none ' + h} />
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
             </div>
             <Card className="bg-bg-card/75">
               <CardContent className="space-y-4 pt-5">
                 <Skeleton className="h-5 w-44" />
-                {[0, 1, 2].map((i) => <div key={i} className="space-y-2 rounded-lg border border-border-default p-3"><div className="flex gap-2"><Skeleton className="h-6 w-20 rounded-full" /><Skeleton className="h-6 w-28 rounded-full" /></div><KerangkaBaris baris={2} /></div>)}
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="space-y-2 rounded-lg border border-border-default p-3">
+                    <div className="flex gap-2">
+                      <Skeleton className="h-6 w-20 rounded-full" />
+                      <Skeleton className="h-6 w-28 rounded-full" />
+                    </div>
+                    <KerangkaBaris baris={2} />
+                  </div>
+                ))}
               </CardContent>
             </Card>
           </div>
@@ -540,8 +648,12 @@ export default function Dashboard() {
       )}
       {data.state.status === 'error' && (
         <>
-          <Alert gaya="error" judul="Dashboard belum bisa dimuat">{data.state.pesan}</Alert>
-          <Button variant="secondary" onClick={data.ulangi}>Coba lagi</Button>
+          <Alert gaya="error" judul="Dashboard belum bisa dimuat">
+            {data.state.pesan}
+          </Alert>
+          <Button variant="secondary" onClick={data.ulangi}>
+            Coba lagi
+          </Button>
         </>
       )}
       {data.state.status === 'success' && <Isi data={data.state.data} />}

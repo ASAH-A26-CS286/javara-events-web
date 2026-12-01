@@ -12,13 +12,23 @@ export function Skeleton({ className }: { className?: string }) {
 export function KerangkaBaris({ baris = 3, className }: { baris?: number; className?: string }) {
   return (
     <div aria-hidden className={cn('space-y-2', className)}>
-      {Array.from({ length: baris }, (_, i) => <Skeleton key={i} className={cn('h-3.5', i === baris - 1 && baris > 1 ? 'w-2/3' : 'w-full')} />)}
+      {Array.from({ length: baris }, (_, i) => (
+        <Skeleton key={i} className={cn('h-3.5', i === baris - 1 && baris > 1 ? 'w-2/3' : 'w-full')} />
+      ))}
     </div>
   )
 }
 
 /** Pembungkus status memuat: satu pengumuman untuk pembaca layar, isi kerangka disembunyikan darinya. */
-export function KerangkaMuat({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+export function KerangkaMuat({
+  label,
+  className,
+  children,
+}: {
+  label: string
+  className?: string
+  children: React.ReactNode
+}) {
   return (
     <div role="status" aria-busy className={className}>
       <span className="sr-only">{label}</span>

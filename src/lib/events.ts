@@ -35,7 +35,10 @@ export async function ambilEvent(id: string): Promise<EventData | null> {
 
 // ---- Admin (WBS 3.3.2) ----
 export async function adminDaftarEvents(): Promise<EventData[]> {
-  if (pakaiDummy) { await tunda(500); return db.map((e) => ({ ...e })) }
+  if (pakaiDummy) {
+    await tunda(500)
+    return db.map((e) => ({ ...e }))
+  }
   // ASUMSI: GET /events dengan token admin mengembalikan semua status (kontrak menulis "Publik / Admin").
   return bukaDaftar<EventBE>((await api.get('/events')).data).map(eventDariBE)
 }
@@ -43,7 +46,8 @@ export async function adminDaftarEvents(): Promise<EventData[]> {
 export async function adminSimpanEvent(data: EventData, baru: boolean): Promise<EventData> {
   if (pakaiDummy) {
     await tunda(800)
-    if (db.some((e) => e.judul.toLowerCase() === data.judul.trim().toLowerCase() && e.id !== data.id)) throw new Error('Judul event sudah dipakai event lain.')
+    if (db.some((e) => e.judul.toLowerCase() === data.judul.trim().toLowerCase() && e.id !== data.id))
+      throw new Error('Judul event sudah dipakai event lain.')
     if (baru) db = [{ ...data }, ...db]
     else db = db.map((e) => (e.id === data.id ? { ...data } : e))
     return data
@@ -57,7 +61,8 @@ export async function adminHapusEvent(id: string): Promise<void> {
   if (pakaiDummy) {
     await tunda(500)
     const e = db.find((x) => x.id === id)
-    if (e && e.terdaftar > 0) throw new Error('Event yang sudah punya pendaftar tidak bisa dihapus. Ubah statusnya menjadi Draft.')
+    if (e && e.terdaftar > 0)
+      throw new Error('Event yang sudah punya pendaftar tidak bisa dihapus. Ubah statusnya menjadi Draft.')
     db = db.filter((x) => x.id !== id)
     return
   }

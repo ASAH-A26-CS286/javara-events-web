@@ -12,8 +12,28 @@ export interface Pendaftar {
 const pakaiDummy = import.meta.env.VITE_USE_DUMMY !== 'false'
 const tunda = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-const nama = ['Siti Rahmawati', 'Budi Santoso', 'Rina Kusuma', 'Andi Pratama', 'Dewi Lestari', 'Agus Salim', 'Maya Putri', 'Hendra Wijaya', 'Lina Marlina', 'Fajar Nugroho',
-  'Nur Aini', 'Rizky Ramadhan', 'Tati Suryani', 'Eko Prasetyo', 'Wulan Sari', 'Yoga Permana', 'Citra Dewanti', 'Bagas Saputra', 'Intan Permata', 'Joko Susilo']
+const nama = [
+  'Siti Rahmawati',
+  'Budi Santoso',
+  'Rina Kusuma',
+  'Andi Pratama',
+  'Dewi Lestari',
+  'Agus Salim',
+  'Maya Putri',
+  'Hendra Wijaya',
+  'Lina Marlina',
+  'Fajar Nugroho',
+  'Nur Aini',
+  'Rizky Ramadhan',
+  'Tati Suryani',
+  'Eko Prasetyo',
+  'Wulan Sari',
+  'Yoga Permana',
+  'Citra Dewanti',
+  'Bagas Saputra',
+  'Intan Permata',
+  'Joko Susilo',
+]
 
 // Data dummy per event: jumlahnya mengikuti `terdaftar` pada event, disimpan di memori agar status hadir bisa diubah.
 const toko = new Map<string, Pendaftar[]>()
@@ -21,7 +41,10 @@ function buat(eventId: string, jumlah: number): Pendaftar[] {
   return Array.from({ length: jumlah }, (_, i) => ({
     id: `${eventId}-${i + 1}`,
     nama: nama[i % nama.length] + (i >= nama.length ? ` ${Math.floor(i / nama.length) + 1}` : ''),
-    kontak: i % 3 === 2 ? `${nama[i % nama.length].split(' ')[0].toLowerCase()}@kuliner.id` : `08${(57 + (i % 5)) * 1000 + 2231}${String(9045 + i).slice(-4)}`.slice(0, 13),
+    kontak:
+      i % 3 === 2
+        ? `${nama[i % nama.length].split(' ')[0].toLowerCase()}@kuliner.id`
+        : `08${(57 + (i % 5)) * 1000 + 2231}${String(9045 + i).slice(-4)}`.slice(0, 13),
     telegram: i % 3 === 2 ? 'tidak' : i % 4 === 0 ? 'menunggu' : 'tertaut',
     hadir: i % 4 === 1,
   }))
