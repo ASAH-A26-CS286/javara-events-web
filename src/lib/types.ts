@@ -27,7 +27,13 @@ export function labelKuota(e: EventData): { teks: string; gaya: 'success' | 'war
 }
 
 export const formatTanggal = (iso: string) =>
-  new Date(iso).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })
+  new Date(iso).toLocaleDateString('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  })
 
 export type Tema = 'Rempah' | 'Fermentasi' | 'Kopi' | 'Jamu' | 'Pangan'
 
@@ -50,4 +56,10 @@ export function temaEvent(e: Pick<EventData, 'judul'>): Tema {
   return 'Pangan'
 }
 
-export const inisial = (nama: string) => nama.split(/[\s&]+/).filter(Boolean).slice(0, 2).map((k) => k[0].toUpperCase()).join('')
+export const inisial = (nama: string) =>
+  nama
+    .split(/[\s&]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((k) => k[0].toUpperCase())
+    .join('')

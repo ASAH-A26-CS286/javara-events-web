@@ -31,7 +31,7 @@ export function CardTitle({ className, ...props }: React.ComponentProps<'div'>) 
   return (
     <div
       data-slot="card-title"
-      className={cn('font-heading text-lg font-bold leading-snug text-text-primary', className)}
+      className={cn('font-heading text-lg leading-snug font-bold text-text-primary', className)}
       {...props}
     />
   )
@@ -58,21 +58,9 @@ export function CardAction({ className, ...props }: React.ComponentProps<'div'>)
 }
 
 export function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="card-content"
-      className={cn('px-5 pb-5 pt-4', className)}
-      {...props}
-    />
-  )
+  return <div data-slot="card-content" className={cn('px-5 pt-4 pb-5', className)} {...props} />
 }
 
 export function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="card-footer"
-      className={cn('flex items-center px-5 pb-5 pt-0', className)}
-      {...props}
-    />
-  )
+  return <div data-slot="card-footer" className={cn('flex items-center px-5 pt-0 pb-5', className)} {...props} />
 }

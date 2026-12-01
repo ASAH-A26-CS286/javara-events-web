@@ -14,7 +14,17 @@ const alertVariants = cva('flex animate-muncul-lembut gap-3 rounded-lg border p-
 })
 const ikon = { success: CheckCircle2, warning: TriangleAlert, error: XCircle, info: Info }
 
-export function Alert({ gaya, judul, children, className }: { gaya: 'success' | 'warning' | 'error' | 'info'; judul: string; children?: React.ReactNode; className?: string }) {
+export function Alert({
+  gaya,
+  judul,
+  children,
+  className,
+}: {
+  gaya: 'success' | 'warning' | 'error' | 'info'
+  judul: string
+  children?: React.ReactNode
+  className?: string
+}) {
   const Ikon = ikon[gaya]
   return (
     <div role={gaya === 'error' ? 'alert' : 'status'} className={cn(alertVariants({ gaya }), className)}>

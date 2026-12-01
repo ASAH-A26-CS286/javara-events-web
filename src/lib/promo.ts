@@ -20,7 +20,8 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 let ukurCtx: CanvasRenderingContext2D | null | undefined
 function ukurLebar(teks: string, font: string, ukuran: number): number {
-  if (ukurCtx === undefined) ukurCtx = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
+  if (ukurCtx === undefined)
+    ukurCtx = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
   if (ukurCtx) {
     ukurCtx.font = font
     // Faktor aman 1,06 mengantisipasi perbedaan kerning kecil antara Canvas2D dan rendering SVG.
@@ -45,8 +46,10 @@ function bungkusLebar(teks: string, font: string, ukuran: number, lebarMaks: num
     if (ukurLebar(k, font, ukuran) > lebarMaks) {
       let potong = ''
       for (const h of k) {
-        if (potong && ukurLebar(potong + h, font, ukuran) > lebarMaks) { baris.push(potong); potong = h }
-        else potong += h
+        if (potong && ukurLebar(potong + h, font, ukuran) > lebarMaks) {
+          baris.push(potong)
+          potong = h
+        } else potong += h
       }
       kini = potong
     } else {
@@ -86,11 +89,17 @@ function poster(e: EventData, w: number, h: number, warna: string): string {
   const awalPita = Math.min(Math.round(h * 0.45), Math.max(Math.round(h * 0.25), yJudul - ukuran - 48))
 
   const teksJudul = judul
-    .map((b, i) => `<text x="${pad}" y="${yJudul + i * jarakJudul}" font-family="Georgia,serif" font-weight="700" font-size="${ukuran}" fill="#FCF9F4">${esc(b)}</text>`)
+    .map(
+      (b, i) =>
+        `<text x="${pad}" y="${yJudul + i * jarakJudul}" font-family="Georgia,serif" font-weight="700" font-size="${ukuran}" fill="#FCF9F4">${esc(b)}</text>`,
+    )
     .join('')
   const ySubAwal = yJudul + (judul.length - 1) * jarakJudul + celah + ukuranSub
   const teksSub = sub
-    .map((b, i) => `<text x="${pad}" y="${ySubAwal + i * jarakSub}" font-family="sans-serif" font-size="${ukuranSub}" fill="#FCF9F4">${esc(b)}</text>`)
+    .map(
+      (b, i) =>
+        `<text x="${pad}" y="${ySubAwal + i * jarakSub}" font-family="sans-serif" font-size="${ukuranSub}" fill="#FCF9F4">${esc(b)}</text>`,
+    )
     .join('')
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${warna}"/><rect y="${awalPita}" width="${w}" height="${h - awalPita}" fill="#231C18" opacity=".45"/>${teksJudul}${teksSub}</svg>`
@@ -98,9 +107,12 @@ function poster(e: EventData, w: number, h: number, warna: string): string {
 }
 
 const templat = [
-  (e: EventData) => `Bawa pulang keharuman rempah Nusantara! Ikuti ${e.judul} bersama ${e.kolaborator} di ${e.tempatNama.split(',')[0]}, ${formatTanggal(e.tanggal)} pukul ${e.jam}. Daftar sekarang, kursi terbatas!`,
-  (e: EventData) => `Cerita rasa dari dapur Nusantara menantimu. ${e.judul} hadir ${formatTanggal(e.tanggal)} di ${e.tempatNama.split(',')[0]}, dipandu ${e.kolaborator}. Amankan kursimu hari ini.`,
-  (e: EventData) => `Siap mencicipi dan belajar langsung? Bergabunglah di ${e.judul}, ${formatTanggal(e.tanggal)} pukul ${e.jam}. Bersama ${e.kolaborator}. Daftar gratis lewat tautan di bio.`,
+  (e: EventData) =>
+    `Bawa pulang keharuman rempah Nusantara! Ikuti ${e.judul} bersama ${e.kolaborator} di ${e.tempatNama.split(',')[0]}, ${formatTanggal(e.tanggal)} pukul ${e.jam}. Daftar sekarang, kursi terbatas!`,
+  (e: EventData) =>
+    `Cerita rasa dari dapur Nusantara menantimu. ${e.judul} hadir ${formatTanggal(e.tanggal)} di ${e.tempatNama.split(',')[0]}, dipandu ${e.kolaborator}. Amankan kursimu hari ini.`,
+  (e: EventData) =>
+    `Siap mencicipi dan belajar langsung? Bergabunglah di ${e.judul}, ${formatTanggal(e.tanggal)} pukul ${e.jam}. Bersama ${e.kolaborator}. Daftar gratis lewat tautan di bio.`,
 ]
 
 export async function generatePromo(e: EventData): Promise<DraftPromo> {
@@ -111,17 +123,29 @@ export async function generatePromo(e: EventData): Promise<DraftPromo> {
     const gagalGambar = e.id === 'workshop-kluwek-tempe' && !sudahGagal.has(e.id)
     if (gagalGambar) sudahGagal.add(e.id)
     return {
-      draftId: `draft-${n + 1}`, caption: templat[n % templat.length](e), model: n % 4 === 3 ? 'Claude (cadangan)' : 'Gemini', berlakuMenit: 15,
-      gambar: gagalGambar ? { r45: null, r916: null } : { r45: poster(e, 800, 1000, '#6B3E26'), r916: poster(e, 720, 1280, '#4A6132') },
+      draftId: `draft-${n + 1}`,
+      caption: templat[n % templat.length](e),
+      model: n % 4 === 3 ? 'Claude (cadangan)' : 'Gemini',
+      berlakuMenit: 15,
+      gambar: gagalGambar
+        ? { r45: null, r916: null }
+        : { r45: poster(e, 800, 1000, '#6B3E26'), r916: poster(e, 720, 1280, '#4A6132') },
     }
   }
-  return draftDariBE(buka<DraftBE>((await api.post(`/events/${e.id}/promo-drafts/generate`, {}, { timeout: 60000 })).data))
+  return draftDariBE(
+    buka<DraftBE>((await api.post(`/events/${e.id}/promo-drafts/generate`, {}, { timeout: 60000 })).data),
+  )
 }
 
 export async function ulangiGambar(e: EventData, draftId: string): Promise<DraftPromo['gambar']> {
-  if (pakaiDummy) { await tunda(1200); return { r45: poster(e, 800, 1000, '#6B3E26'), r916: poster(e, 720, 1280, '#4A6132') } }
+  if (pakaiDummy) {
+    await tunda(1200)
+    return { r45: poster(e, 800, 1000, '#6B3E26'), r916: poster(e, 720, 1280, '#4A6132') }
+  }
   // Respons berisi seluruh draf; yang dipakai hanya gambarnya.
-  return draftDariBE(buka<DraftBE>((await api.post(`/promo-drafts/${draftId}/retry-image`, {}, { timeout: 60000 })).data)).gambar
+  return draftDariBE(
+    buka<DraftBE>((await api.post(`/promo-drafts/${draftId}/retry-image`, {}, { timeout: 60000 })).data),
+  ).gambar
 }
 
 // Unduh gambar sebagai PNG. Data URL (SVG dummy) dirender ke canvas; URL asli diunduh sebagai blob.
@@ -129,16 +153,26 @@ export async function unduhPng(url: string, nama: string) {
   let blob: Blob
   if (url.startsWith('data:')) {
     const img = new Image()
-    await new Promise<void>((ok, gagal) => { img.onload = () => ok(); img.onerror = () => gagal(new Error('Gambar tidak bisa dimuat.')); img.src = url })
-    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight
+    await new Promise<void>((ok, gagal) => {
+      img.onload = () => ok()
+      img.onerror = () => gagal(new Error('Gambar tidak bisa dimuat.'))
+      img.src = url
+    })
+    const c = document.createElement('canvas')
+    c.width = img.naturalWidth
+    c.height = img.naturalHeight
     c.getContext('2d')!.drawImage(img, 0, 0)
-    blob = await new Promise<Blob>((ok, gagal) => c.toBlob((b) => (b ? ok(b) : gagal(new Error('Gagal membuat PNG.'))), 'image/png'))
+    blob = await new Promise<Blob>((ok, gagal) =>
+      c.toBlob((b) => (b ? ok(b) : gagal(new Error('Gagal membuat PNG.'))), 'image/png'),
+    )
   } else {
     const r = await fetch(url)
     if (!r.ok) throw new Error('Tautan gambar sudah kedaluwarsa. Generate ulang atau muat ulang gambar.')
     blob = await r.blob()
   }
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob); a.download = nama; a.click()
+  a.href = URL.createObjectURL(blob)
+  a.download = nama
+  a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
