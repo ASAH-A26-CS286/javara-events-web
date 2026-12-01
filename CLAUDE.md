@@ -6,12 +6,12 @@ Front-end **Javara Event Hub** (capstone Asah 2026, Dicoding x GoTo, use case Ja
 
 Baca ini sebelum mengubah kode; jangan menduplikasi isinya di sini.
 
-| Berkas | Isi |
-|---|---|
-| `README.md` | Menjalankan, `.env`, akun admin dummy, daftar halaman |
+| Berkas            | Isi                                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `README.md`       | Menjalankan, `.env`, akun admin dummy, daftar halaman                                                                |
 | `ARCHITECTURE.md` | Lapisan kode, aliran data dummy/API, rute, sistem desain, gerak, keputusan penting, cara menambah halaman atau fitur |
-| `API.md` | Kontrak request/response 15 endpoint, aturan galat, dan pertanyaan terbuka untuk back-end |
-| `QA-CHECKLIST.md` | Daftar kasus uji manual UI untuk Zaky (WBS 11.1.2) |
+| `API.md`          | Kontrak request/response 15 endpoint, aturan galat, dan pertanyaan terbuka untuk back-end                            |
+| `QA-CHECKLIST.md` | Daftar kasus uji manual UI untuk Zaky (WBS 11.1.2)                                                                   |
 
 Bila mengubah bentuk data atau memanggil endpoint baru, ubah `API.md` dan file `src/lib/` yang bersangkutan sekaligus.
 
@@ -94,12 +94,12 @@ Commit dalam Bahasa Indonesia, singkat, menjelaskan perubahan yang terlihat. Jal
 
 Papan Notion "Pengerjaan Capstone Project" (tab Team Sprint) memuat tugas WBS tiap anggota. Per 22 Nov 2026, status tugas Farrel tertinggal dari kondisi sebenarnya dan perlu diperbarui secara manual:
 
-| Tugas | Kondisi sebenarnya |
-|---|---|
-| 2.2.1 Mockup halaman peserta, 2.2.2 Mockup halaman admin | Selesai, ada di page Final UI |
-| 3.1.1 Setup Vite, React, Router, Tailwind, shadcn/ui, Axios | Selesai |
-| 3.1.2 Layout responsif, routing, status loading/sukses/gagal | Selesai |
-| 3.2.1 Daftar dan detail event | Selesai dengan data dummy; integrasi API belum |
+| Tugas                                                        | Kondisi sebenarnya                             |
+| ------------------------------------------------------------ | ---------------------------------------------- |
+| 2.2.1 Mockup halaman peserta, 2.2.2 Mockup halaman admin     | Selesai, ada di page Final UI                  |
+| 3.1.1 Setup Vite, React, Router, Tailwind, shadcn/ui, Axios  | Selesai                                        |
+| 3.1.2 Layout responsif, routing, status loading/sukses/gagal | Selesai                                        |
+| 3.2.1 Daftar dan detail event                                | Selesai dengan data dummy; integrasi API belum |
 
 Tugas FE lain (form pendaftaran, chat, kelola event, pendaftar, promosi, dashboard) juga sudah ada di kode dengan data dummy. Lampirkan tautan Figma, dokumen desain, dan commit di halaman tugas sebagai bukti.
 

@@ -15,11 +15,7 @@ export function SelectValue(props: React.ComponentProps<typeof SelectPrimitive.V
   return <SelectPrimitive.Value data-slot="select-value" {...props} />
 }
 
-export function SelectTrigger({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Trigger>) {
+export function SelectTrigger({ className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Trigger>) {
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
@@ -79,7 +75,7 @@ export function SelectContent({
         data-slot="select-content"
         position={position}
         className={cn(
-          'relative z-50 max-h-80 min-w-[8rem] overflow-hidden rounded-lg border border-border-default bg-bg-page text-text-primary shadow-lg animate-muncul-lembut',
+          'relative z-50 max-h-80 min-w-[8rem] animate-muncul-lembut overflow-hidden rounded-lg border border-border-default bg-bg-page text-text-primary shadow-lg',
           position === 'popper' && 'data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1',
           className,
         )}
@@ -88,10 +84,7 @@ export function SelectContent({
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport
           data-lenis-prevent
-          className={cn(
-            'p-1',
-            position === 'popper' && 'w-full min-w-[var(--radix-select-trigger-width)]',
-          )}
+          className={cn('p-1', position === 'popper' && 'w-full min-w-[var(--radix-select-trigger-width)]')}
         >
           {children}
         </SelectPrimitive.Viewport>
@@ -101,10 +94,7 @@ export function SelectContent({
   )
 }
 
-export function SelectLabel({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Label>) {
+export function SelectLabel({ className, ...props }: React.ComponentProps<typeof SelectPrimitive.Label>) {
   return (
     <SelectPrimitive.Label
       data-slot="select-label"
@@ -114,16 +104,12 @@ export function SelectLabel({
   )
 }
 
-export function SelectItem({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Item>) {
+export function SelectItem({ className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Item>) {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        'relative flex min-h-10 w-full cursor-pointer select-none items-center rounded-md py-2 pl-3 pr-8 text-sm text-text-primary outline-none transition-colors focus:bg-bg-card focus:text-text-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        'relative flex min-h-10 w-full cursor-pointer items-center rounded-md py-2 pr-8 pl-3 text-sm text-text-primary transition-colors outline-none select-none focus:bg-bg-card focus:text-text-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className,
       )}
       {...props}
@@ -138,10 +124,7 @@ export function SelectItem({
   )
 }
 
-export function SelectSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Separator>) {
+export function SelectSeparator({ className, ...props }: React.ComponentProps<typeof SelectPrimitive.Separator>) {
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"

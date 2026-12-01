@@ -41,7 +41,7 @@ export function ChartContainer({
         data-slot="chart"
         data-chart={chartId}
         className={cn(
-          'flex w-full justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-text-secondary [&_.recharts-cartesian-grid_line]:stroke-border-default/60 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border-default [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-bg-card/70 [&_.recharts-layer]:outline-none [&_.recharts-surface]:outline-none',
+          'flex w-full justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-text-secondary [&_.recharts-cartesian-grid_line]:stroke-border-default/60 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border-default [&_.recharts-layer]:outline-none [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-bg-card/70 [&_.recharts-surface]:outline-none',
           className,
         )}
         {...props}
@@ -93,9 +93,7 @@ export function ChartTooltipContent({
   const { config } = useChart()
   if (!active || !payload?.length) return null
 
-  const judul = label !== undefined && label !== null
-    ? (labelFormatter ? labelFormatter(label) : label)
-    : null
+  const judul = label !== undefined && label !== null ? (labelFormatter ? labelFormatter(label) : label) : null
 
   return (
     <div
@@ -104,9 +102,7 @@ export function ChartTooltipContent({
         className,
       )}
     >
-      {!hideLabel && judul !== null && (
-        <p className="font-heading text-sm font-bold text-text-primary">{judul}</p>
-      )}
+      {!hideLabel && judul !== null && <p className="font-heading text-sm font-bold text-text-primary">{judul}</p>}
       <div className="grid gap-1">
         {payload.map((item, idx) => {
           const key = String(item.dataKey ?? item.name ?? idx)
@@ -128,10 +124,8 @@ export function ChartTooltipContent({
                 )}
                 <span>{itemConfig?.label ?? item.name ?? key}</span>
               </span>
-              <span className="font-semibold tabular-nums text-text-primary">
-                {nilai === null || nilai === undefined
-                  ? '–'
-                  : (valueFormatter ? valueFormatter(nilai, key) : nilai)}
+              <span className="font-semibold text-text-primary tabular-nums">
+                {nilai === null || nilai === undefined ? '–' : valueFormatter ? valueFormatter(nilai, key) : nilai}
               </span>
             </div>
           )
@@ -149,13 +143,7 @@ interface LegendPayloadItem {
   color?: string
 }
 
-export function ChartLegendContent({
-  payload,
-  className,
-}: {
-  payload?: LegendPayloadItem[]
-  className?: string
-}) {
+export function ChartLegendContent({ payload, className }: { payload?: LegendPayloadItem[]; className?: string }) {
   const { config } = useChart()
   if (!payload?.length) return null
 

@@ -3,7 +3,10 @@ import { buka, chatDariBE, type ChatBE } from '@/lib/kontrak'
 import { ambilEvents } from '@/lib/events'
 import { formatTanggal } from '@/lib/types'
 
-export interface BalasanChat { balasan: string; sumber: string }
+export interface BalasanChat {
+  balasan: string
+  sumber: string
+}
 
 const pakaiDummy = import.meta.env.VITE_USE_DUMMY !== 'false'
 const BOT = import.meta.env.VITE_TELEGRAM_BOT ?? 'JavaraEventBot'
@@ -13,25 +16,54 @@ export const MAKS_PESAN = 500
 export function sesiId(): string {
   try {
     let s = sessionStorage.getItem('javara_chat_sesi')
-    if (!s) { s = crypto.randomUUID(); sessionStorage.setItem('javara_chat_sesi', s) }
+    if (!s) {
+      s = crypto.randomUUID()
+      sessionStorage.setItem('javara_chat_sesi', s)
+    }
     return s
-  } catch { return 'anon-' + Math.random().toString(36).slice(2) }
+  } catch {
+    return 'anon-' + Math.random().toString(36).slice(2)
+  }
 }
 
 // Jawaban dummy berbasis kata kunci, meniru routing intent (WBS 6.2.1) sampai /chat asli tersedia.
 async function jawabDummy(pesan: string, eventId?: string): Promise<BalasanChat> {
   await new Promise((r) => setTimeout(r, 900))
   const t = pesan.toLowerCase()
-  if (/(admin|hubungi|keluhan|komplain)/.test(t)) return { balasan: `Untuk bicara dengan admin, silakan lanjutkan lewat bot Telegram Javara: https://t.me/${BOT}. Admin akan membalas di sana.`, sumber: 'Arahan ke bot Telegram' }
-  if (/(daftar|mendaftar|registrasi|cara ikut)/.test(t)) return { balasan: 'Cara daftar: 1) buka halaman detail event, 2) tekan "Daftar Sekarang", 3) isi nama dan nomor HP atau email, 4) kirim. Anda akan mendapat kode pendaftaran. Pendaftaran gratis.', sumber: 'Panduan pendaftaran Javara' }
+  if (/(admin|hubungi|keluhan|komplain)/.test(t))
+    return {
+      balasan: `Untuk bicara dengan admin, silakan lanjutkan lewat bot Telegram Javara: https://t.me/${BOT}. Admin akan membalas di sana.`,
+      sumber: 'Arahan ke bot Telegram',
+    }
+  if (/(daftar|mendaftar|registrasi|cara ikut)/.test(t))
+    return {
+      balasan:
+        'Cara daftar: 1) buka halaman detail event, 2) tekan "Daftar Sekarang", 3) isi nama dan nomor HP atau email, 4) kirim. Anda akan mendapat kode pendaftaran. Pendaftaran gratis.',
+      sumber: 'Panduan pendaftaran Javara',
+    }
   if (/(event|jadwal|kelas|workshop|kapan|tanggal|kuota)/.test(t)) {
     const semua = await ambilEvents()
-    const daftar = semua.slice(0, 3).map((e) => `• ${e.judul}, ${formatTanggal(e.tanggal)} (sisa ${Math.max(e.kuota - e.terdaftar, 0)} kursi)`).join('\n')
+    const daftar = semua
+      .slice(0, 3)
+      .map((e) => `• ${e.judul}, ${formatTanggal(e.tanggal)} (sisa ${Math.max(e.kuota - e.terdaftar, 0)} kursi)`)
+      .join('\n')
     const ini = eventId ? semua.find((e) => e.id === eventId) : undefined
-    return { balasan: `${ini ? `Event yang sedang Anda buka: ${ini.judul}, ${formatTanggal(ini.tanggal)} pukul ${ini.jam}.\n\n` : ''}Event mendatang:\n${daftar}`, sumber: 'Data event Javara' }
+    return {
+      balasan: `${ini ? `Event yang sedang Anda buka: ${ini.judul}, ${formatTanggal(ini.tanggal)} pukul ${ini.jam}.\n\n` : ''}Event mendatang:\n${daftar}`,
+      sumber: 'Data event Javara',
+    }
   }
-  if (/(kemang|lokasi|alamat|toko|store|javara)/.test(t)) return { balasan: 'Javara Store Kemang berada di Jakarta Selatan dan menjadi lokasi utama kelas serta workshop Javara Culture. Sebagian event diadakan di lokasi mitra, alamat lengkap ada di halaman detail event.', sumber: 'Info publik Javara' }
-  return { balasan: 'Maaf, saya hanya bisa membantu seputar event dan pendaftaran Javara. Coba tanyakan jadwal event, cara daftar, atau lokasi Javara Store Kemang.', sumber: 'Di luar konteks' }
+  if (/(kemang|lokasi|alamat|toko|store|javara)/.test(t))
+    return {
+      balasan:
+        'Javara Store Kemang berada di Jakarta Selatan dan menjadi lokasi utama kelas serta workshop Javara Culture. Sebagian event diadakan di lokasi mitra, alamat lengkap ada di halaman detail event.',
+      sumber: 'Info publik Javara',
+    }
+  return {
+    balasan:
+      'Maaf, saya hanya bisa membantu seputar event dan pendaftaran Javara. Coba tanyakan jadwal event, cara daftar, atau lokasi Javara Store Kemang.',
+    sumber: 'Di luar konteks',
+  }
 }
 
 export async function kirimPesan(pesan: string, eventId?: string): Promise<BalasanChat> {

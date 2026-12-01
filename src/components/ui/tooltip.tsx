@@ -29,7 +29,7 @@ export function TooltipContent({
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          'z-50 max-w-64 rounded-lg border border-border-default bg-bg-page px-3 py-2.5 text-left text-xs leading-relaxed text-text-primary shadow-lg animate-muncul-lembut',
+          'z-50 max-w-64 animate-muncul-lembut rounded-lg border border-border-default bg-bg-page px-3 py-2.5 text-left text-xs leading-relaxed text-text-primary shadow-lg',
           className,
         )}
         {...props}

@@ -14,7 +14,11 @@ const pakaiDummy = import.meta.env.VITE_USE_DUMMY !== 'false'
 const Ctx = createContext<AuthCtx | null>(null)
 
 function bacaToken() {
-  try { return sessionStorage.getItem(KUNCI) } catch { return null }
+  try {
+    return sessionStorage.getItem(KUNCI)
+  } catch {
+    return null
+  }
 }
 
 export class GalatLogin extends Error {}
@@ -32,33 +36,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener(EVENT_SESI_HABIS, tangani)
   }, [])
 
-  const nilai = useMemo<AuthCtx>(() => ({
-    token,
-    sesiHabis,
-    async masuk(email, sandi) {
-      let t: string
-      if (pakaiDummy) {
-        await new Promise((r) => setTimeout(r, 700))
-        // Akun dummy untuk pengembangan; autentikasi asli ada di BE (WBS 4.3.1).
-        if (email !== 'admin@javara.co.id' || sandi !== 'javara2026') throw new GalatLogin('Email atau kata sandi salah.')
-        t = 'dummy-token'
-      } else {
-        try { t = buka<{ token: string }>((await api.post('/auth/login', { email, password: sandi })).data).token }
-        catch (e) {
-          if ((e as { response?: { status?: number } }).response?.status === 401) throw new GalatLogin('Email atau kata sandi salah.')
-          throw e
+  const nilai = useMemo<AuthCtx>(
+    () => ({
+      token,
+      sesiHabis,
+      async masuk(email, sandi) {
+        let t: string
+        if (pakaiDummy) {
+          await new Promise((r) => setTimeout(r, 700))
+          // Akun dummy untuk pengembangan; autentikasi asli ada di BE (WBS 4.3.1).
+          if (email !== 'admin@javara.co.id' || sandi !== 'javara2026')
+            throw new GalatLogin('Email atau kata sandi salah.')
+          t = 'dummy-token'
+        } else {
+          try {
+            t = buka<{ token: string }>((await api.post('/auth/login', { email, password: sandi })).data).token
+          } catch (e) {
+            if ((e as { response?: { status?: number } }).response?.status === 401)
+              throw new GalatLogin('Email atau kata sandi salah.')
+            throw e
+          }
         }
-      }
-      try { sessionStorage.setItem(KUNCI, t) } catch { /* penyimpanan diblokir: sesi hanya di memori */ }
-      setSesiHabis(false)
-      setToken(t)
-    },
-    keluar() {
-      try { sessionStorage.removeItem(KUNCI) } catch { /* abaikan */ }
-      setSesiHabis(false)
-      setToken(null)
-    },
-  }), [token, sesiHabis])
+        try {
+          sessionStorage.setItem(KUNCI, t)
+        } catch {
+          /* penyimpanan diblokir: sesi hanya di memori */
+        }
+        setSesiHabis(false)
+        setToken(t)
+      },
+      keluar() {
+        try {
+          sessionStorage.removeItem(KUNCI)
+        } catch {
+          /* abaikan */
+        }
+        setSesiHabis(false)
+        setToken(null)
+      },
+    }),
+    [token, sesiHabis],
+  )
 
   return <Ctx.Provider value={nilai}>{children}</Ctx.Provider>
 }
