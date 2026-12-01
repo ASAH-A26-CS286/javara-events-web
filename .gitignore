@@ -30,3 +30,8 @@ dist-ssr
 # Firebase & Vite cache
 .firebase/
 .vite/
+
+# File skill agen lokal
+.agents/
+.claude/
+skills-lock.json
