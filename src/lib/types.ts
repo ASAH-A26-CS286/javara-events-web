@@ -1,3 +1,5 @@
+import type { Bahasa } from '@/lib/bahasa'
+
 export type Lokasi = 'Javara Store Kemang' | 'Lokasi Mitra'
 
 export interface EventData {
@@ -19,15 +21,23 @@ export function sisaKuota(e: EventData) {
   return Math.max(e.kuota - e.terdaftar, 0)
 }
 
-export function labelKuota(e: EventData): { teks: string; gaya: 'success' | 'warning' | 'error' } {
+export function labelKuota(
+  e: EventData,
+  bahasa: Bahasa = 'id',
+): { teks: string; gaya: 'success' | 'warning' | 'error' } {
   const sisa = sisaKuota(e)
+  if (bahasa === 'en') {
+    if (sisa === 0) return { teks: 'Sold Out', gaya: 'error' }
+    if (sisa <= 5) return { teks: `Almost Full · ${sisa} ${sisa === 1 ? 'seat' : 'seats'} left`, gaya: 'warning' }
+    return { teks: `Open · ${sisa} of ${e.kuota} seats`, gaya: 'success' }
+  }
   if (sisa === 0) return { teks: 'Kuota Penuh', gaya: 'error' }
   if (sisa <= 5) return { teks: `Hampir Penuh · ${sisa} kursi`, gaya: 'warning' }
   return { teks: `Kuota Tersedia · ${sisa} dari ${e.kuota} kursi`, gaya: 'success' }
 }
 
-export const formatTanggal = (iso: string) =>
-  new Date(iso).toLocaleDateString('id-ID', {
+export const formatTanggal = (iso: string, bahasa: Bahasa = 'id') =>
+  new Date(iso).toLocaleDateString(bahasa === 'en' ? 'en-US' : 'id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -36,6 +46,16 @@ export const formatTanggal = (iso: string) =>
   })
 
 export type Tema = 'Rempah' | 'Fermentasi' | 'Kopi' | 'Jamu' | 'Pangan'
+
+const namaTemaEn: Record<Tema, string> = {
+  Rempah: 'Spices',
+  Fermentasi: 'Fermentation',
+  Kopi: 'Coffee',
+  Jamu: 'Jamu',
+  Pangan: 'Food',
+}
+
+export const labelTema = (t: Tema, bahasa: Bahasa = 'id') => (bahasa === 'en' ? namaTemaEn[t] : t)
 
 // Warna dekoratif per tema (dipakai poster dan avatar kolaborator). Teks putih besar di atasnya memenuhi kontras teks besar (≥3:1).
 export const warnaTema: Record<Tema, [string, string]> = {

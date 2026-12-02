@@ -21,8 +21,9 @@ import { Button } from '@/components/ui/button'
 import { KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { useAsync } from '@/hooks/useAsync'
 import { useParallax } from '@/hooks/useParallax'
+import { useBahasa, type Bahasa } from '@/lib/bahasa'
 import { ambilEvents } from '@/lib/events'
-import { sisaKuota, temaEvent, type EventData } from '@/lib/types'
+import { labelTema, sisaKuota, temaEvent, type EventData, type Tema } from '@/lib/types'
 import { cn, gerakMiring, gerakSorot, jeda, lepasMiring } from '@/lib/utils'
 
 const lebar = 'mx-auto w-full max-w-[1200px] px-4 md:px-6'
@@ -64,7 +65,8 @@ function JudulTirai({
 }
 
 /** Hero gambar penuh: foto rempah di belakang, lapisan gelap di kiri agar teks putih terbaca. Foto dekoratif (alt kosong). */
-function Hero({ events }: { events: EventData[] | null }) {
+function Hero({ events, bahasa }: { events: EventData[] | null; bahasa: Bahasa }) {
+  const en = bahasa === 'en'
   const kursi = events?.reduce((a, e) => a + sisaKuota(e), 0)
   return (
     <section
@@ -106,19 +108,25 @@ function Hero({ events }: { events: EventData[] | null }) {
             Javara Culture · Jakarta
           </span>
           <JudulTirai
+            key={bahasa}
             as="h1"
             hero
-            baris={['Tempat pangan', 'nusantara bertemu', 'komunitas.']}
+            baris={
+              en
+                ? ['Where Indonesian', 'culinary heritage', 'meets community.']
+                : ['Tempat pangan', 'nusantara bertemu', 'komunitas.']
+            }
             className="mt-6 font-heading text-[2.5rem] leading-[1.08] font-bold md:text-6xl xl:text-7xl sm:text-5xl"
           />
           <p className="mt-6 max-w-xl text-base leading-relaxed text-text-on-primary/90 md:text-lg">
-            Kelas, workshop, dan pengalaman pangan dari Javara Culture. Temukan event, daftar dalam beberapa langkah,
-            dan tanya apa saja ke asisten Tanya Javara.
+            {en
+              ? 'Hands-on classes, workshops, and authentic food experiences by Javara Culture. Browse upcoming sessions, register in minutes, and ask Tanya Javara anytime.'
+              : 'Kelas, workshop, dan pengalaman pangan dari Javara Culture. Temukan event, daftar dalam beberapa langkah, dan tanya apa saja ke asisten Tanya Javara.'}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg" className="bg-bg-page text-primary hover:bg-bg-page/90">
               <Link to="/#event">
-                Jelajahi Event
+                {en ? 'Explore Events' : 'Jelajahi Event'}
                 <ArrowRight
                   className="size-4 transition-transform duration-200 ease-lembut group-hover/btn:translate-x-1"
                   aria-hidden
@@ -131,23 +139,26 @@ function Hero({ events }: { events: EventData[] | null }) {
               size="lg"
               className="border-text-on-primary bg-transparent text-text-on-primary hover:bg-text-on-primary/10"
             >
-              <Link to="/#faq">Cara Mendaftar</Link>
+              <Link to="/#faq">{en ? 'How to Register' : 'Cara Mendaftar'}</Link>
             </Button>
           </div>
-          <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-text-on-primary/90" aria-label="Ringkasan">
+          <ul
+            className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-text-on-primary/90"
+            aria-label={en ? 'Summary' : 'Ringkasan'}
+          >
             {events ? (
               <>
                 <li className="flex items-center gap-2">
                   <CalendarCheck className="size-4" aria-hidden />
-                  <b className="text-text-on-primary">{events.length}</b> event terbuka
+                  <b className="text-text-on-primary">{events.length}</b> {en ? 'open events' : 'event terbuka'}
                 </li>
                 <li className="flex items-center gap-2">
                   <Users className="size-4" aria-hidden />
-                  <b className="text-text-on-primary">{kursi}</b> kursi tersedia
+                  <b className="text-text-on-primary">{kursi}</b> {en ? 'seats available' : 'kursi tersedia'}
                 </li>
                 <li className="flex items-center gap-2">
                   <MapPin className="size-4" aria-hidden />
-                  Kemang &amp; lokasi mitra
+                  {en ? 'Kemang & partner venues' : 'Kemang & lokasi mitra'}
                 </li>
               </>
             ) : (
@@ -164,7 +175,7 @@ function Hero({ events }: { events: EventData[] | null }) {
   )
 }
 
-const warisan = [
+const warisanId = [
   'Rempah Endemik Nusantara',
   'Fermentasi Tradisional',
   'Jamu & Herbal Artisan',
@@ -172,19 +183,28 @@ const warisan = [
   'Javara Culture Kemang',
   'Komunitas Pangan Lokal',
 ]
+const warisanEn = [
+  'Endemic Indonesian Spices',
+  'Traditional Fermentation',
+  'Artisan Jamu & Botanicals',
+  'Organic Palm Sugar & Coffee',
+  'Javara Culture Kemang',
+  'Local Food Community',
+]
 
 /** Pita teks warisan pangan berjalan pelan; berhenti saat di-hover dan diam saat kurangi gerakan aktif. */
-function PitaWarisan() {
+function PitaWarisan({ bahasa }: { bahasa: Bahasa }) {
+  const daftar = bahasa === 'en' ? warisanEn : warisanId
   return (
     <div
-      aria-label="Tema pangan Javara"
+      aria-label={bahasa === 'en' ? 'Javara food heritage themes' : 'Tema pangan Javara'}
       className="pita-wadah overflow-hidden border-y border-border-default/80 bg-bg-card/65 py-4"
     >
       <div className="pita-topeng overflow-hidden">
         <div className="pita-jalur items-center">
           {[0, 1].map((salinan) => (
             <ul key={salinan} aria-hidden={salinan === 1} className="flex shrink-0 items-center">
-              {warisan.map((teks) => (
+              {daftar.map((teks) => (
                 <li
                   key={teks}
                   className="flex shrink-0 items-center gap-7 pr-7 font-heading text-sm font-medium tracking-wide text-primary/90 md:text-base"
@@ -202,34 +222,58 @@ function PitaWarisan() {
 }
 
 /** Tiga langkah bernomor di sisi kanan, judul dan ajakan di kiri: urutan yang jelas, bukan deretan kartu setara. */
-function Langkah() {
-  const langkah = [
-    { t: 'Pilih event', d: 'Jelajahi kelas dan workshop, lihat jadwal, lokasi, dan sisa kursi.' },
-    { t: 'Daftar tanpa akun', d: 'Isi nama dan nomor HP atau email. Kode pendaftaran langsung kamu terima.' },
-    {
-      t: 'Datang dan ngobrol',
-      d: 'Hadir di lokasi, bertemu pengisi acara, lalu tanya apa saja. Pengingat Telegram bersifat opsional.',
-    },
-  ]
+function Langkah({ bahasa }: { bahasa: Bahasa }) {
+  const en = bahasa === 'en'
+  const langkah = en
+    ? [
+        { t: 'Pick an event', d: 'Browse classes and workshops, check schedules, venues, and live seat availability.' },
+        {
+          t: 'Register without an account',
+          d: 'Enter your name and phone number or email. You will receive your registration code right away.',
+        },
+        {
+          t: 'Show up & connect',
+          d: 'Join the session in person, meet our culinary hosts, and ask anything. Telegram reminders are optional.',
+        },
+      ]
+    : [
+        { t: 'Pilih event', d: 'Jelajahi kelas dan workshop, lihat jadwal, lokasi, dan sisa kursi.' },
+        { t: 'Daftar tanpa akun', d: 'Isi nama dan nomor HP atau email. Kode pendaftaran langsung kamu terima.' },
+        {
+          t: 'Datang dan ngobrol',
+          d: 'Hadir di lokasi, bertemu pengisi acara, lalu tanya apa saja. Pengingat Telegram bersifat opsional.',
+        },
+      ]
   return (
     <section id="langkah" className="scroll-mt-24 py-20 md:py-28">
       <div className={cn(lebar, 'grid items-start gap-12 md:grid-cols-[0.9fr_1.1fr] md:gap-16')}>
         <div data-parallax="18" data-parallax-desktop>
-          <Label>Mudah diikuti</Label>
+          <Label>{en ? 'Easy to join' : 'Mudah diikuti'}</Label>
           <JudulTirai
-            baris={[
-              'Daftar. Datang. Ngobrol.',
-              <span key="accent" className="text-accent">
-                Tanpa ribet.
-              </span>,
-            ]}
+            baris={
+              en
+                ? [
+                    'Register. Come. Connect.',
+                    <span key="accent" className="text-accent">
+                      Zero hassle.
+                    </span>,
+                  ]
+                : [
+                    'Daftar. Datang. Ngobrol.',
+                    <span key="accent" className="text-accent">
+                      Tanpa ribet.
+                    </span>,
+                  ]
+            }
             className={judulBagian}
           />
           <p data-muncul className="mt-5 max-w-md text-text-secondary">
-            Tidak perlu membuat akun. Cukup tiga langkah, dan kamu bisa bertanya ke Tanya Javara kapan saja.
+            {en
+              ? 'No sign-up or password needed. Just three simple steps, and you can chat with Tanya Javara anytime.'
+              : 'Tidak perlu membuat akun. Cukup tiga langkah, dan kamu bisa bertanya ke Tanya Javara kapan saja.'}
           </p>
           <Button asChild size="lg" className="mt-8">
-            <Link to="/#event">Lihat Event Mendatang</Link>
+            <Link to="/#event">{en ? 'View Upcoming Events' : 'Lihat Event Mendatang'}</Link>
           </Button>
         </div>
         <ol
@@ -258,13 +302,46 @@ function Langkah() {
 }
 
 /** Satu manfaat utama yang besar dan dua pendukung, supaya ada hierarki. */
-function Fitur() {
+function Fitur({ bahasa }: { bahasa: Bahasa }) {
+  const en = bahasa === 'en'
+  const pendukung = en
+    ? [
+        {
+          i: Users,
+          t: 'Meet our collaborators',
+          d: 'Each session brings together chefs, artisans, and local communities for direct conversation.',
+        },
+        {
+          i: BellRing,
+          t: 'Telegram reminders',
+          d: 'Turn on optional H-1 reminders via Telegram when registering. You can opt out anytime.',
+        },
+      ]
+    : [
+        {
+          i: Users,
+          t: 'Bertemu kolaborator',
+          d: 'Setiap event menghadirkan chef, komunitas, atau kedai mitra sehingga kamu bisa berdiskusi langsung.',
+        },
+        {
+          i: BellRing,
+          t: 'Pengingat Telegram',
+          d: 'Aktifkan pengingat H-1 lewat Telegram saat mendaftar. Opsional dan bisa dihentikan kapan saja.',
+        },
+      ]
   return (
     <section id="tentang" className="scroll-mt-20 bg-white/50 py-20 md:py-28">
       <div className={lebar}>
         <div className="max-w-3xl">
-          <Label>Yang kamu dapat</Label>
-          <JudulTirai baris={['Belajar langsung dari', 'bahan dan pembuatnya.']} className={judulBagian} />
+          <Label>{en ? 'What you get' : 'Yang kamu dapat'}</Label>
+          <JudulTirai
+            baris={
+              en
+                ? ['Learn directly from the', 'ingredients and makers.']
+                : ['Belajar langsung dari', 'bahan dan pembuatnya.']
+            }
+            className={judulBagian}
+          />
         </div>
         <div className="mt-12 grid gap-5 md:grid-cols-5">
           <div
@@ -288,24 +365,16 @@ function Fitur() {
             <span className="grid size-12 place-items-center rounded-xl bg-text-on-primary/15">
               <ChefHat className="size-6" aria-hidden />
             </span>
-            <h3 className="mt-8 font-heading text-2xl font-bold md:text-4xl">Kelas praktik</h3>
+            <h3 className="mt-8 font-heading text-2xl font-bold md:text-4xl">
+              {en ? 'Hands-on workshops' : 'Kelas praktik'}
+            </h3>
             <p className="mt-4 max-w-md leading-relaxed text-text-on-primary/90 md:text-lg">
-              Mengolah bahan pangan Nusantara langsung dengan tangan sendiri, dipandu pengisi acara yang berpengalaman.
-              Pulang membawa keterampilan, bukan hanya cerita.
+              {en
+                ? 'Craft authentic Indonesian heritage ingredients by hand, guided by experienced culinary hosts. Leave with real skills, not just notes.'
+                : 'Mengolah bahan pangan Nusantara langsung dengan tangan sendiri, dipandu pengisi acara yang berpengalaman. Pulang membawa keterampilan, bukan hanya cerita.'}
             </p>
           </div>
-          {[
-            {
-              i: Users,
-              t: 'Bertemu kolaborator',
-              d: 'Setiap event menghadirkan chef, komunitas, atau kedai mitra sehingga kamu bisa berdiskusi langsung.',
-            },
-            {
-              i: BellRing,
-              t: 'Pengingat Telegram',
-              d: 'Aktifkan pengingat H-1 lewat Telegram saat mendaftar. Opsional dan bisa dihentikan kapan saja.',
-            },
-          ].map(({ i: Ikon, t, d }, n) => (
+          {pendukung.map(({ i: Ikon, t, d }, n) => (
             <div
               key={t}
               data-muncul
@@ -339,36 +408,45 @@ const mitraTerdahulu: { nama: string; logo: string; latar?: string; pad?: string
 ]
 
 /**
- * Kolaborator menampilkan galeri 8 logo mitra & komunitas nyata Javara di kanan
+ * Opsi B: Kolaborator menampilkan galeri 8 logo mitra & komunitas nyata Javara di kanan
  * (monokrom halus saat diam di desktop, berwarna penuh saat di-hover); di kiri ajakan berkolaborasi.
  */
-function Kolaborator() {
+function Kolaborator({ bahasa }: { bahasa: Bahasa }) {
+  const en = bahasa === 'en'
   return (
     <section id="kolaborator" className="scroll-mt-24 py-20 md:py-28">
       <div className={cn(lebar, 'grid items-center gap-12 md:grid-cols-[0.8fr_1.2fr] md:gap-16')}>
         <div data-parallax="18" data-parallax-desktop>
-          <Label>Kolaborator</Label>
-          <JudulTirai baris={['Kenali mitra dan', 'komunitas kolaborasi kami.']} className={judulBagian} />
+          <Label>{en ? 'Collaborators' : 'Kolaborator'}</Label>
+          <JudulTirai
+            baris={
+              en
+                ? ['Meet the partners and', 'communities we work with.']
+                : ['Kenali mitra dan', 'komunitas kolaborasi kami.']
+            }
+            className={judulBagian}
+          />
           <div data-muncul className="mt-8 rounded-xl border border-border-default bg-bg-card p-5">
             <p className="flex items-center gap-2 font-heading text-lg font-bold">
               <Handshake className="size-5 text-accent" aria-hidden />
-              Ingin berkolaborasi?
+              {en ? 'Want to collaborate?' : 'Ingin berkolaborasi?'}
             </p>
             <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-              Punya komunitas, kelas, atau kedai yang cocok dengan Javara Culture? Sampaikan lewat bot Telegram, admin
-              akan membalas di sana.
+              {en
+                ? 'Have a community, workshop, or partner venue that fits Javara Culture? Reach out via our Telegram bot and our admin will follow up.'
+                : 'Punya komunitas, kelas, atau kedai yang cocok dengan Javara Culture? Sampaikan lewat bot Telegram, admin akan membalas di sana.'}
             </p>
             <Button asChild variant="secondary" className="mt-4">
               <a href={`https://t.me/${BOT}`} target="_blank" rel="noreferrer">
                 <MessageCircle className="size-4" aria-hidden />
-                Hubungi admin
+                {en ? 'Contact admin' : 'Hubungi admin'}
               </a>
             </Button>
           </div>
         </div>
         <div data-parallax="-12" data-parallax-desktop>
           <p className="text-xs font-bold tracking-[0.14em] text-text-secondary uppercase">
-            Brand &amp; komunitas yang pernah berkolaborasi
+            {en ? 'Brands & communities we have collaborated with' : 'Brand & komunitas yang pernah berkolaborasi'}
           </p>
           <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {mitraTerdahulu.map((m, n) => (
@@ -408,20 +486,42 @@ function Kolaborator() {
 }
 
 // Contoh kutipan dari data feedback synthetic tim (lihat dashboard). Bukan ulasan nyata peserta.
-const kutipan = [
+const kutipanId = [
   { k: 'Pengajarnya ramah, hasilnya bisa langsung dipraktikkan di rumah.', dari: 'Peserta Kelas Rempah Nusantara' },
   { k: 'Pertama kali bikin tempe sendiri, mudah diikuti.', dari: 'Peserta Dasar Fermentasi Tempe' },
   { k: 'Banyak variasi jamu dan boleh dicicipi semua.', dari: 'Peserta Festival Jamu Nusantara' },
 ]
+const kutipanEn = [
+  {
+    k: 'The instructor was warm and welcoming, and I could immediately recreate the dishes at home.',
+    dari: 'Indonesian Spice Cooking Class Participant',
+  },
+  {
+    k: 'My first time making tempe from scratch—super clear and easy to follow.',
+    dari: 'Tempe Fermentation Basics Participant',
+  },
+  {
+    k: 'So many herbal jamu varieties and we got to taste every single one.',
+    dari: 'Nusantara Jamu Festival Participant',
+  },
+]
 
-function Kutipan() {
-  const [utama, ...lain] = kutipan
+function Kutipan({ bahasa }: { bahasa: Bahasa }) {
+  const en = bahasa === 'en'
+  const [utama, ...lain] = en ? kutipanEn : kutipanId
   return (
     <section className="bg-white/50 py-20 md:py-28">
       <div className={lebar}>
         <div className="max-w-3xl">
-          <Label>Kata peserta</Label>
-          <JudulTirai baris={['Pulang dengan cerita dan', 'keterampilan baru.']} className={judulBagian} />
+          <Label>{en ? 'Participant voices' : 'Kata peserta'}</Label>
+          <JudulTirai
+            baris={
+              en
+                ? ['Leave with stories and', 'hands-on new skills.']
+                : ['Pulang dengan cerita dan', 'keterampilan baru.']
+            }
+            className={judulBagian}
+          />
         </div>
         <div className="mt-12 grid gap-5 md:grid-cols-3">
           <figure
@@ -448,7 +548,9 @@ function Kutipan() {
           ))}
         </div>
         <p className="mt-6 text-xs text-text-secondary">
-          Contoh kutipan dari data feedback synthetic untuk prototipe ini, bukan ulasan peserta nyata.
+          {en
+            ? 'Sample quotes sourced from our team synthetic feedback dataset for this prototype, not real participant reviews.'
+            : 'Contoh kutipan dari data feedback synthetic untuk prototipe ini, bukan ulasan peserta nyata.'}
         </p>
       </div>
     </section>
@@ -456,7 +558,7 @@ function Kutipan() {
 }
 
 // Pertanyaan umum peserta. Dulu ada juga di halaman /bantuan; kini hanya di sini dan /bantuan dialihkan ke /#faq.
-const peserta: ButirAkordeon[] = [
+const pesertaId: ButirAkordeon[] = [
   {
     t: 'Bagaimana cara mendaftar event?',
     j: (
@@ -501,34 +603,93 @@ const peserta: ButirAkordeon[] = [
     ),
   },
 ]
+const pesertaEn: ButirAkordeon[] = [
+  {
+    t: 'How do I register for an event?',
+    j: (
+      <p>
+        Go to the Events section, pick a session, click Register Now, enter your name and phone number or email, then
+        submit. You will receive your registration code on the confirmation page.
+      </p>
+    ),
+  },
+  {
+    t: 'Why link my Telegram account?',
+    j: (
+      <p>
+        Telegram is used for event reminders (D-1) and post-event feedback messages. Linking Telegram is completely
+        optional—you are still registered without it.
+      </p>
+    ),
+  },
+  {
+    t: 'The event is sold out—what can I do?',
+    j: (
+      <p>
+        Registration closes automatically once seats are full. Keep an eye on the Events section for other open
+        workshops and upcoming sessions.
+      </p>
+    ),
+  },
+  {
+    t: 'Who answers in Tanya Javara?',
+    j: (
+      <p>
+        Tanya Javara is an automated assistant powered by Javara event data. Answers may occasionally be imprecise, so
+        please verify key details like time and venue on the event page.
+      </p>
+    ),
+  },
+  {
+    t: 'What personal data do I provide, and how is it used?',
+    j: (
+      <p>
+        Your name and contact details are only used for registration, check-in, optional reminders, and updates about
+        the event you joined.
+      </p>
+    ),
+  },
+]
 
-function Faq() {
+function Faq({ bahasa }: { bahasa: Bahasa }) {
+  const en = bahasa === 'en'
   return (
     <section id="faq" className="scroll-mt-20 py-20 md:py-28">
       <div className={cn(lebar, 'max-w-3xl')}>
         <div className="text-center">
           <Label>FAQ</Label>
-          <JudulTirai baris={['Pertanyaan umum.']} className={judulBagian} />
+          <JudulTirai baris={[en ? 'Frequently asked questions.' : 'Pertanyaan umum.']} className={judulBagian} />
         </div>
-        <Akordeon butir={peserta} className="mt-10" />
+        <div data-muncul style={jeda(1, 120)} className="mt-10">
+          <Akordeon
+            key={bahasa}
+            butir={en ? pesertaEn : pesertaId}
+            className="rounded-lg border border-border-default bg-white/70"
+          />
+        </div>
       </div>
     </section>
   )
 }
 
-function Penutup() {
+function Penutup({ bahasa }: { bahasa: Bahasa }) {
+  const en = bahasa === 'en'
   return (
     <section className="bg-primary py-20 text-text-on-primary md:py-28">
-      <div data-muncul className={cn(lebar, 'text-center')}>
+      <div className={cn(lebar, 'text-center')}>
         <Sprout className="mx-auto mb-4 size-8" aria-hidden />
-        <JudulTirai baris={['Siap ikut event berikutnya?']} className={judulBagian} />
-        <p className="mx-auto mt-4 max-w-xl text-text-on-primary/85">
-          Pilih event yang sesuai, daftar dalam beberapa langkah, dan tanya langsung ke Tanya Javara bila ada yang belum
-          jelas.
+        <JudulTirai
+          baris={[en ? 'Ready for the next session?' : 'Siap ikut event berikutnya?']}
+          className={judulBagian}
+        />
+        <p data-muncul className="mx-auto mt-4 max-w-xl text-text-on-primary/85">
+          {en
+            ? 'Pick a workshop that sparks your curiosity, register in minutes, and chat with Tanya Javara whenever you have questions.'
+            : 'Pilih event yang sesuai, daftar dalam beberapa langkah, dan tanya langsung ke Tanya Javara bila ada yang belum jelas.'}
         </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div data-muncul style={jeda(1, 100)} className="mt-8 flex flex-wrap justify-center gap-3">
           <Button asChild size="lg" className="bg-bg-page text-primary hover:bg-bg-page/90">
-            <Link to="/#event">Daftar Event</Link>
+            <Link to="/#event">{en ? 'Register Event' : 'Daftar Event'}</Link>
           </Button>
           <Button
             asChild
@@ -538,7 +699,7 @@ function Penutup() {
           >
             <Link to="/#faq">
               <MessageCircle className="size-4" aria-hidden />
-              Lihat FAQ
+              {en ? 'View FAQ' : 'Lihat FAQ'}
             </Link>
           </Button>
         </div>
@@ -548,22 +709,23 @@ function Penutup() {
 }
 
 export default function EventList() {
+  const { bahasa } = useBahasa()
+  const en = bahasa === 'en'
   const { state, ulangi } = useAsync(ambilEvents, [])
-  const [aktif, setAktif] = useState('Semua')
+  const [aktif, setAktif] = useState<'Semua' | Tema>('Semua')
+  const filterWrapRef = useRef<HTMLDivElement>(null)
   const pilRef = useRef<HTMLSpanElement>(null)
-  const tombolFilterRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const chipRefs = useRef<Record<string, HTMLButtonElement | null>>({})
 
   const semua = state.status === 'success' ? state.data : null
-  const tema = useMemo(() => ['Semua', ...new Set((semua ?? []).map(temaEvent))], [semua])
+  const tema = useMemo<('Semua' | Tema)[]>(() => ['Semua', ...new Set((semua ?? []).map(temaEvent))], [semua])
+  useParallax([Boolean(semua)])
 
-  // Aktifkan parallax halus berbasis scroll untuk foto Hero, ring dekoratif Bento, dan kolom Langkah/Kolaborator.
-  useParallax([state.status])
-
-  // Geser pil latar aktif pada chip filter kategori tanpa memicu re-render React.
+  // Posisikan indikator pil aktif di chip filter tema (menyesuaikan ulang juga saat bahasa berganti).
   useEffect(() => {
     const posisikan = () => {
       const pil = pilRef.current
-      const tombol = tombolFilterRefs.current[aktif]
+      const tombol = chipRefs.current[aktif]
       if (!pil || !tombol) return
       pil.style.opacity = '1'
       pil.style.width = `${tombol.offsetWidth}px`
@@ -571,52 +733,71 @@ export default function EventList() {
       pil.style.transform = `translate3d(${tombol.offsetLeft}px, ${tombol.offsetTop}px, 0)`
     }
     posisikan()
+    const ro = filterWrapRef.current ? new ResizeObserver(posisikan) : null
+    if (filterWrapRef.current && ro) ro.observe(filterWrapRef.current)
     window.addEventListener('resize', posisikan)
-    return () => window.removeEventListener('resize', posisikan)
-  }, [aktif, tema])
+    return () => {
+      ro?.disconnect()
+      window.removeEventListener('resize', posisikan)
+    }
+  }, [aktif, tema, bahasa])
 
   return (
     <>
-      <Hero events={semua} />
+      <Hero events={semua} bahasa={bahasa} />
 
       <section id="event" className="scroll-mt-20 py-16 md:py-24" aria-labelledby="judul-event">
         <div className={lebar}>
-          <Label>Kegiatan &amp; workshop</Label>
-          <JudulTirai id="judul-event" baris={['Komunitas pangan', 'yang bergerak bersama.']} className={judulBagian} />
+          <Label>{en ? 'Events & workshops' : 'Kegiatan & workshop'}</Label>
+          <JudulTirai
+            id="judul-event"
+            baris={en ? ['A food community', 'moving together.'] : ['Komunitas pangan', 'yang bergerak bersama.']}
+            className={judulBagian}
+          />
           <p className="mt-3 max-w-2xl text-text-secondary">
-            Pilih event dari Javara Store Kemang atau lokasi mitra, lalu daftar dalam beberapa langkah.
+            {en
+              ? 'Choose a session at Javara Store Kemang or our partner venues, and register in just a few steps.'
+              : 'Pilih event dari Javara Store Kemang atau lokasi mitra, lalu daftar dalam beberapa langkah.'}
           </p>
 
-          <div className="relative mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter tema">
+          <div
+            ref={filterWrapRef}
+            className="relative mt-8 flex flex-wrap gap-2"
+            role="group"
+            aria-label={en ? 'Filter by theme' : 'Filter tema'}
+          >
             <span
               ref={pilRef}
               aria-hidden
-              className="pointer-events-none absolute top-0 left-0 rounded-full bg-accent opacity-0 shadow-xs transition-[transform,width,height,opacity] duration-300 ease-lembut"
+              className="pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-accent opacity-0 shadow-xs transition-[transform,width,height,opacity] duration-300 ease-lembut"
             />
             {tema.map((f) => (
               <button
                 key={f}
                 ref={(el) => {
-                  tombolFilterRefs.current[f] = el
+                  chipRefs.current[f] = el
                 }}
                 type="button"
                 aria-pressed={aktif === f}
                 onClick={() => setAktif(f)}
                 className={cn(
-                  'relative z-10 h-11 cursor-pointer rounded-full px-5 text-sm font-medium transition-[color,background-color,border-color,scale] duration-200 ease-lembut active:scale-95',
+                  'relative z-10 h-11 cursor-pointer rounded-full border px-5 text-sm font-medium transition-[color,background-color,border-color,scale] duration-200 ease-lembut active:scale-95',
                   aktif === f
-                    ? 'border border-transparent text-text-on-primary'
-                    : 'border border-border-default bg-white/70 hover:bg-bg-card',
+                    ? 'border-transparent bg-transparent text-text-on-primary'
+                    : 'border-border-default bg-white/70 text-text-primary hover:bg-bg-card',
                 )}
               >
-                {f === 'Semua' ? 'Semua Event' : f}
+                {f === 'Semua' ? (en ? 'All Events' : 'Semua Event') : labelTema(f, bahasa)}
               </button>
             ))}
           </div>
 
           <div className="mt-8">
             {state.status === 'loading' && (
-              <KerangkaMuat label="Memuat daftar event" className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+              <KerangkaMuat
+                label={en ? 'Loading events' : 'Memuat daftar event'}
+                className="grid gap-5 md:grid-cols-2 xl:grid-cols-3"
+              >
                 {[0, 1, 2].map((i) => (
                   <KerangkaKartuEvent key={i} />
                 ))}
@@ -624,11 +805,11 @@ export default function EventList() {
             )}
             {state.status === 'error' && (
               <div className="space-y-3">
-                <Alert gaya="error" judul="Daftar event belum bisa dimuat">
+                <Alert gaya="error" judul={en ? 'Unable to load events' : 'Daftar event belum bisa dimuat'}>
                   {state.pesan}
                 </Alert>
                 <Button variant="secondary" onClick={ulangi}>
-                  Coba lagi
+                  {en ? 'Try again' : 'Coba lagi'}
                 </Button>
               </div>
             )}
@@ -638,14 +819,20 @@ export default function EventList() {
                 if (daftar.length === 0)
                   return (
                     <div className="animate-muncul-lembut space-y-3 rounded-lg border border-border-default bg-bg-card p-8 text-center">
-                      <h3 className="text-lg font-semibold">Belum ada event untuk tema ini</h3>
-                      <p className="text-text-secondary">Coba pilih tema lain, atau lihat jawaban di bagian FAQ.</p>
+                      <h3 className="text-lg font-semibold">
+                        {en ? 'No events for this theme yet' : 'Belum ada event untuk tema ini'}
+                      </h3>
+                      <p className="text-text-secondary">
+                        {en
+                          ? 'Try picking another theme, or check our FAQ section.'
+                          : 'Coba pilih tema lain, atau lihat jawaban di bagian FAQ.'}
+                      </p>
                       <div className="flex flex-wrap justify-center gap-2">
                         <Button variant="secondary" onClick={() => setAktif('Semua')}>
-                          Lihat semua event
+                          {en ? 'View all events' : 'Lihat semua event'}
                         </Button>
                         <Button asChild variant="highlight">
-                          <Link to="/#faq">Lihat FAQ</Link>
+                          <Link to="/#faq">{en ? 'View FAQ' : 'Lihat FAQ'}</Link>
                         </Button>
                       </div>
                     </div>
@@ -665,13 +852,13 @@ export default function EventList() {
         </div>
       </section>
 
-      <PitaWarisan />
-      <Langkah />
-      <Fitur />
-      <Kolaborator />
-      <Kutipan />
-      <Faq />
-      <Penutup />
+      <PitaWarisan bahasa={bahasa} />
+      <Langkah bahasa={bahasa} />
+      <Fitur bahasa={bahasa} />
+      <Kolaborator bahasa={bahasa} />
+      <Kutipan bahasa={bahasa} />
+      <Faq bahasa={bahasa} />
+      <Penutup bahasa={bahasa} />
       <ChatWidget />
     </>
   )
