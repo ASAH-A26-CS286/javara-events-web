@@ -343,6 +343,28 @@ html.lenis.lenis-smooth {
   }
 }
 
+/* Logo mitra kolaborasi: monokrom halus saat diam di desktop, berwarna penuh saat di-hover (layar sentuh langsung berwarna). */
+.logo-mitra {
+  transition:
+    filter 320ms var(--ease-lembut),
+    opacity 320ms var(--ease-lembut),
+    scale 320ms var(--ease-lembut);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .logo-mitra {
+    filter: grayscale(100%) contrast(0.95);
+    opacity: 0.72;
+  }
+
+  .group:hover .logo-mitra,
+  .group:focus-within .logo-mitra {
+    filter: grayscale(0%) contrast(1);
+    opacity: 1;
+    scale: 1.04;
+  }
+}
+
 /*
   Micro interaction kartu.
   - kartu-angkat: kartu yang bisa diklik (EventCard). Terangkat 4px, bayangan hangat, border kecoklatan.
@@ -405,6 +427,30 @@ html.lenis.lenis-smooth {
   }
 }
 
+@utility kartu-mitra {
+  box-shadow:
+    0 1px 2px rgb(35 28 24 / 0.04),
+    0 6px 18px -6px rgb(107 62 38 / 0.11),
+    0 16px 34px -20px rgb(35 28 24 / 0.14);
+  transition: box-shadow 300ms var(--ease-lembut);
+
+  @media (hover: hover) {
+    &:hover {
+      box-shadow:
+        0 2px 6px rgb(35 28 24 / 0.05),
+        0 14px 30px -10px rgb(107 62 38 / 0.2),
+        0 24px 48px -22px rgb(35 28 24 / 0.18);
+    }
+  }
+
+  &:focus-within {
+    box-shadow:
+      0 2px 6px rgb(35 28 24 / 0.05),
+      0 14px 30px -10px rgb(107 62 38 / 0.2),
+      0 24px 48px -22px rgb(35 28 24 / 0.18);
+  }
+}
+
 /*
   Skeleton shimmer: dasar krem kecoklatan (campuran bg-card dan border-default) dengan kilau terang
   yang menyapu dari kiri ke kanan setiap 1,4 detik. Saat "kurangi gerakan" aktif, kilau berhenti.
@@ -464,6 +510,9 @@ html.lenis.lenis-smooth {
     animation: none !important;
   }
 
+  .logo-mitra {
+    scale: 1 !important;
+  }
   .kartu-miring {
     transform: none !important;
     will-change: auto;

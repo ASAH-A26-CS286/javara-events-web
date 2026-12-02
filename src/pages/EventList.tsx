@@ -22,8 +22,8 @@ import { KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { useAsync } from '@/hooks/useAsync'
 import { useParallax } from '@/hooks/useParallax'
 import { ambilEvents } from '@/lib/events'
-import { inisial, sisaKuota, temaEvent, warnaTema, type EventData } from '@/lib/types'
-import { cn, gerakSorot, jeda } from '@/lib/utils'
+import { sisaKuota, temaEvent, type EventData } from '@/lib/types'
+import { cn, gerakMiring, gerakSorot, jeda, lepasMiring } from '@/lib/utils'
 
 const lebar = 'mx-auto w-full max-w-[1200px] px-4 md:px-6'
 const judulBagian = 'font-heading text-3xl font-bold leading-tight md:text-5xl'
@@ -326,27 +326,29 @@ function Fitur() {
   )
 }
 
+// Brand & komunitas nyata yang pernah berkolaborasi bersama Javara Culture.
+const mitraTerdahulu: { nama: string; logo: string; latar?: string; pad?: string }[] = [
+  { nama: 'Seniman Pangan', logo: '/mitra/seniman-pangan.jpg' },
+  { nama: 'Gandeng Pangan', logo: '/mitra/gandeng-pangan.jpeg' },
+  { nama: 'Masak.tv', logo: '/mitra/masak-tv.jpg' },
+  { nama: 'Tastemade Indonesia', logo: '/mitra/tastemade-indonesia.png' },
+  { nama: 'Gastronusa', logo: '/mitra/gastronusa.jpg' },
+  { nama: 'Chatime Atealier', logo: '/mitra/chatime-atealier.jpeg' },
+  { nama: 'Eco Tourism Bali', logo: '/mitra/eco-tourism-bali.jpeg', latar: 'bg-white', pad: 'p-1' },
+  { nama: 'Asa Rén', logo: '/mitra/asa-ren.jpeg', latar: 'bg-[#f8f8f8]', pad: 'p-1.5' },
+]
+
 /**
- * Kolaborator di kanan dengan avatar berwarna tema; di kiri ajakan bagi pihak yang ingin berkolaborasi.
- * Belum ada foto: avatar memakai gradien tema dan inisial sampai foto asli tersedia.
+ * Kolaborator menampilkan galeri 8 logo mitra & komunitas nyata Javara di kanan
+ * (monokrom halus saat diam di desktop, berwarna penuh saat di-hover); di kiri ajakan berkolaborasi.
  */
-function Kolaborator({ events }: { events: EventData[] }) {
-  const daftar = useMemo(() => {
-    const peta = new Map<string, { e: EventData; jumlah: number }>()
-    for (const e of events)
-      peta.set(e.kolaborator, {
-        e: peta.get(e.kolaborator)?.e ?? e,
-        jumlah: (peta.get(e.kolaborator)?.jumlah ?? 0) + 1,
-      })
-    return [...peta.values()]
-  }, [events])
-  if (daftar.length === 0) return null
+function Kolaborator() {
   return (
     <section id="kolaborator" className="scroll-mt-24 py-20 md:py-28">
-      <div className={cn(lebar, 'grid items-start gap-12 md:grid-cols-[0.8fr_1.2fr] md:gap-16')}>
+      <div className={cn(lebar, 'grid items-center gap-12 md:grid-cols-[0.8fr_1.2fr] md:gap-16')}>
         <div data-parallax="18" data-parallax-desktop>
           <Label>Kolaborator</Label>
-          <JudulTirai baris={['Kenali pengisi dan', 'komunitas di balik event.']} className={judulBagian} />
+          <JudulTirai baris={['Kenali mitra dan', 'komunitas kolaborasi kami.']} className={judulBagian} />
           <div data-muncul className="mt-8 rounded-xl border border-border-default bg-bg-card p-5">
             <p className="flex items-center gap-2 font-heading text-lg font-bold">
               <Handshake className="size-5 text-accent" aria-hidden />
@@ -364,34 +366,42 @@ function Kolaborator({ events }: { events: EventData[] }) {
             </Button>
           </div>
         </div>
-        <ul data-parallax="-12" data-parallax-desktop className="grid gap-4 sm:grid-cols-2">
-          {daftar.map(({ e, jumlah }, n) => {
-            const tema = temaEvent(e)
-            const [a, b] = warnaTema[tema]
-            return (
+        <div data-parallax="-12" data-parallax-desktop>
+          <p className="text-xs font-bold tracking-[0.14em] text-text-secondary uppercase">
+            Brand &amp; komunitas yang pernah berkolaborasi
+          </p>
+          <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {mitraTerdahulu.map((m, n) => (
               <li
-                key={e.kolaborator}
+                key={m.nama}
                 data-muncul
-                style={jeda(n)}
-                className="group flex items-center gap-4 rounded-xl border kartu-sorot border-border-default bg-white/70 p-4"
+                style={jeda(n, 60)}
+                onMouseMove={(e) => gerakMiring(e, 7)}
+                onMouseLeave={lepasMiring}
+                className="group sorot-hangat kartu-miring flex flex-col items-center gap-3 overflow-hidden rounded-xl bg-white px-3.5 py-5 text-center kartu-mitra"
               >
                 <span
-                  aria-hidden
-                  className="grid size-16 shrink-0 place-items-center rounded-xl font-heading text-xl font-bold text-text-on-primary transition-[scale] duration-300 ease-lembut group-hover:scale-105"
-                  style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}
+                  className={cn(
+                    'grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl sm:size-24',
+                    m.latar ?? 'bg-white',
+                  )}
                 >
-                  {inisial(e.kolaborator)}
+                  <img
+                    src={m.logo}
+                    alt={m.nama}
+                    width={96}
+                    height={96}
+                    loading="lazy"
+                    className={cn('logo-mitra size-full', m.pad ? cn('object-contain', m.pad) : 'object-cover')}
+                  />
                 </span>
-                <span className="min-w-0">
-                  <span className="block text-sm leading-snug font-semibold">{e.kolaborator}</span>
-                  <span className="mt-1 block text-xs text-text-secondary">
-                    {tema} · {jumlah} event
-                  </span>
+                <span className="text-xs leading-snug font-medium text-text-secondary transition-colors duration-300 ease-lembut group-hover:text-text-primary">
+                  {m.nama}
                 </span>
               </li>
-            )
-          })}
-        </ul>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   )
@@ -658,7 +668,7 @@ export default function EventList() {
       <PitaWarisan />
       <Langkah />
       <Fitur />
-      {semua && <Kolaborator events={semua} />}
+      <Kolaborator />
       <Kutipan />
       <Faq />
       <Penutup />
