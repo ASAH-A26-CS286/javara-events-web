@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { KerangkaBaris, Skeleton } from '@/components/ui/skeleton'
 import { labelKuota, sisaKuota, temaEvent, type EventData } from '@/lib/types'
+import { gerakMiring, lepasMiring } from '@/lib/utils'
 
 const tglPendek = (iso: string) =>
   new Date(iso).toLocaleDateString('id-ID', {
@@ -20,7 +21,11 @@ export function EventCard({ event }: { event: EventData }) {
   const penuh = sisaKuota(event) === 0
   const tema = temaEvent(event)
   return (
-    <article className="group flex h-full kartu-angkat flex-col gap-4 rounded-lg border border-border-default bg-white/70 p-3 shadow-[0_1px_2px_rgba(35,28,24,0.04)]">
+    <article
+      onMouseMove={gerakMiring}
+      onMouseLeave={lepasMiring}
+      className="group sorot-hangat kartu-miring flex h-full kartu-angkat flex-col gap-4 overflow-hidden rounded-lg border border-border-default bg-white/70 p-3 shadow-[0_1px_2px_rgba(35,28,24,0.04)]"
+    >
       <Link to={`/event/${event.id}`} tabIndex={-1} aria-hidden className="relative block overflow-hidden rounded-lg">
         <PosterEvent
           tema={tema}

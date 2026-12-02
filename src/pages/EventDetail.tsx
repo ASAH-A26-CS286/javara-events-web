@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, CalendarDays, Check, Link2, MapPin, Share2, Ticket, Users } from 'lucide-react'
 import { ChatWidget } from '@/components/ChatWidget'
@@ -20,6 +20,22 @@ export default function EventDetail() {
   const { state, ulangi } = useAsync(() => ambilEvent(id), [id])
   const [aktif, setAktif] = useState<Tab>('Tentang')
   const [tersalin, setTersalin] = useState(false)
+  const garisTabRef = useRef<HTMLSpanElement>(null)
+  const tombolTabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+
+  useEffect(() => {
+    const posisikan = () => {
+      const garis = garisTabRef.current
+      const tombol = tombolTabRefs.current[aktif]
+      if (!garis || !tombol) return
+      garis.style.opacity = '1'
+      garis.style.width = `${tombol.offsetWidth}px`
+      garis.style.transform = `translate3d(${tombol.offsetLeft}px, 0, 0)`
+    }
+    posisikan()
+    window.addEventListener('resize', posisikan)
+    return () => window.removeEventListener('resize', posisikan)
+  }, [aktif, state.status])
 
   async function salinTautan() {
     try {
@@ -215,11 +231,14 @@ export default function EventDetail() {
           <div
             role="tablist"
             aria-label="Isi event"
-            className="flex gap-1 overflow-x-auto border-b border-border-default"
+            className="relative flex gap-1 overflow-x-auto border-b border-border-default"
           >
             {tab.map((t) => (
               <button
                 key={t}
+                ref={(el) => {
+                  tombolTabRefs.current[t] = el
+                }}
                 role="tab"
                 type="button"
                 id={`tab-${t}`}
@@ -227,15 +246,18 @@ export default function EventDetail() {
                 aria-controls={`panel-${t}`}
                 onClick={() => setAktif(t)}
                 className={cn(
-                  'min-h-11 shrink-0 border-b-2 px-4 text-sm font-semibold',
-                  aktif === t
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-text-secondary hover:text-text-primary',
+                  'min-h-11 shrink-0 cursor-pointer px-4 text-sm font-semibold transition-colors duration-200 ease-lembut',
+                  aktif === t ? 'text-primary' : 'text-text-secondary hover:text-text-primary',
                 )}
               >
                 {t}
               </button>
             ))}
+            <span
+              ref={garisTabRef}
+              aria-hidden
+              className="pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-full bg-primary opacity-0 transition-[transform,width,opacity] duration-300 ease-lembut"
+            />
           </div>
 
           <section
