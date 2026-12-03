@@ -79,7 +79,7 @@ export function Sheet({
           className,
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border-default bg-bg-card/50 px-6 py-5">
+        <div className="flex items-start justify-between gap-3 border-b border-border-default bg-bg-card/50 px-4 py-4 sm:gap-4 sm:px-6 sm:py-5">
           <div className="min-w-0 space-y-1">
             <h2 id={titleId} className="font-heading text-xl leading-snug font-bold text-text-primary">
               {title}
@@ -101,11 +101,13 @@ export function Sheet({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5" data-lenis-prevent>
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5" data-lenis-prevent>
           {children}
         </div>
 
-        {footer && <div className="border-t border-border-default bg-bg-card/55 px-6 py-4">{footer}</div>}
+        {footer && (
+          <div className="border-t border-border-default bg-bg-card/55 px-4 py-3.5 sm:px-6 sm:py-4">{footer}</div>
+        )}
       </div>
     </div>,
     document.body,

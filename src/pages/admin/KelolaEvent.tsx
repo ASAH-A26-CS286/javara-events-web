@@ -638,34 +638,70 @@ export default function KelolaEvent() {
             : `Mengubah data "${form.judul || 'event'}". Perubahan aktif langsung terlihat di halaman peserta.`
         }
         footer={
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {!baru && !konfirmasiHapus && (
-                <Button type="button" variant="destructive" disabled={sibuk} onClick={() => setKonfirmasiHapus(true)}>
+          !baru && konfirmasiHapus ? (
+            <div
+              aria-live="polite"
+              className="flex animate-muncul-lembut flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <p className="text-xs font-medium text-error sm:text-sm">Yakin ingin menghapus event ini?</p>
+              <div className="flex items-center gap-2 sm:shrink-0">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={sibuk}
+                  onClick={() => setKonfirmasiHapus(false)}
+                  className="flex-1 px-4 sm:flex-initial"
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  loading={proses === 'menghapus'}
+                  onClick={hapus}
+                  className="flex-1 px-4 whitespace-nowrap sm:flex-initial"
+                >
+                  {proses === 'menghapus' ? 'Menghapus...' : 'Ya, Hapus'}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2">
+              {!baru && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={sibuk}
+                  aria-label="Hapus event"
+                  title="Hapus event"
+                  onClick={() => setKonfirmasiHapus(true)}
+                  className="w-11 shrink-0 px-0 sm:w-auto sm:px-4"
+                >
                   <Trash2 className="size-4" aria-hidden />
-                  Hapus
+                  <span className="hidden sm:inline">Hapus</span>
                 </Button>
               )}
-              {!baru && konfirmasiHapus && (
-                <>
-                  <Button type="button" variant="destructive" loading={proses === 'menghapus'} onClick={hapus}>
-                    Ya, hapus event ini
-                  </Button>
-                  <Button type="button" variant="secondary" disabled={sibuk} onClick={() => setKonfirmasiHapus(false)}>
-                    Batal hapus
-                  </Button>
-                </>
-              )}
+              <div className="flex flex-1 items-center justify-end gap-2 sm:ml-auto sm:flex-initial">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={sibuk}
+                  onClick={() => setSheetBuka(false)}
+                  className={cn('px-4 sm:px-5', baru ? 'flex-1 sm:flex-initial' : 'shrink-0')}
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="submit"
+                  form="form-event"
+                  loading={proses === 'menyimpan'}
+                  className={cn('px-4 whitespace-nowrap sm:flex-initial sm:px-5', baru ? 'flex-[1.5]' : 'flex-1')}
+                >
+                  {proses === 'menyimpan' ? 'Menyimpan...' : 'Simpan Event'}
+                </Button>
+              </div>
             </div>
-            <div className="ml-auto flex items-center gap-2">
-              <Button type="button" variant="secondary" disabled={sibuk} onClick={() => setSheetBuka(false)}>
-                Batal
-              </Button>
-              <Button type="submit" form="form-event" loading={proses === 'menyimpan'}>
-                {proses === 'menyimpan' ? 'Menyimpan...' : 'Simpan Event'}
-              </Button>
-            </div>
-          </div>
+          )
         }
       >
         <form id="form-event" onSubmit={simpan} noValidate className="space-y-4">
