@@ -1,15 +1,33 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  CalendarDays,
+  CheckCircle2,
+  MapPin,
+  Pencil,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  TrendingUp,
+  Users,
+  X,
+} from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, SelectField, TextareaField } from '@/components/ui/field'
+import { Progress } from '@/components/ui/progress'
+import { Sheet } from '@/components/ui/sheet'
 import { KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
-import { pesanGalat } from '@/lib/api'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAsync } from '@/hooks/useAsync'
+import { pesanGalat } from '@/lib/api'
 import { adminDaftarEvents, adminHapusEvent, adminSimpanEvent } from '@/lib/events'
 import { gulirKe } from '@/lib/gulir'
-import { formatTanggal, type EventData, type Lokasi } from '@/lib/types'
+import { formatTanggal, temaEvent, type EventData, type Lokasi } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 interface FormEvent {
   id: string
@@ -25,6 +43,7 @@ interface FormEvent {
   status: 'aktif' | 'draft'
 }
 type Galat = Partial<Record<keyof FormEvent, string>>
+type FilterStatus = 'semua' | 'aktif' | 'draft'
 
 const kosong: FormEvent = {
   id: '',
@@ -46,11 +65,12 @@ const keForm = (e: EventData): FormEvent => ({
   agenda: e.agenda.join('\n'),
   kuota: String(e.kuota),
 })
+
 const slug = (s: string) =>
   s
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 
@@ -68,21 +88,35 @@ function validasi(f: FormEvent, terdaftar: number): Galat {
   return g
 }
 
+function StatusBadge({ status }: { status: 'aktif' | 'draft' }) {
+  const aktif = status === 'aktif'
+  return (
+    <Badge gaya={aktif ? 'success' : 'info'} className="gap-1.5">
+      <span aria-hidden className={cn('size-1.5 rounded-full', aktif ? 'bg-success' : 'bg-info')} />
+      {aktif ? 'Aktif' : 'Draft'}
+    </Badge>
+  )
+}
+
 export default function KelolaEvent() {
   const { state, ulangi } = useAsync(adminDaftarEvents, [])
   const [form, setForm] = useState<FormEvent>(kosong)
   const [baru, setBaru] = useState(true)
   const [terdaftar, setTerdaftar] = useState(0)
+  const [sheetBuka, setSheetBuka] = useState(false)
   const [galat, setGalat] = useState<Galat>({})
   const [proses, setProses] = useState<'diam' | 'menyimpan' | 'menghapus'>('diam')
   const [galatServer, setGalatServer] = useState<string | null>(null)
   const [sukses, setSukses] = useState<string | null>(null)
   const [konfirmasiHapus, setKonfirmasiHapus] = useState(false)
+  const [filterStatus, setFilterStatus] = useState<FilterStatus>('semua')
+  const [cari, setCari] = useState('')
 
   const ubah = <K extends keyof FormEvent>(k: K, v: FormEvent[K]) => {
     setForm((f) => ({ ...f, [k]: v }))
     setGalat((g) => ({ ...g, [k]: undefined }))
   }
+
   const reset = () => {
     setForm(kosong)
     setBaru(true)
@@ -91,6 +125,13 @@ export default function KelolaEvent() {
     setGalatServer(null)
     setKonfirmasiHapus(false)
   }
+
+  const bukaBuatBaru = () => {
+    reset()
+    setSukses(null)
+    setSheetBuka(true)
+  }
+
   const pilih = (e: EventData) => {
     setForm(keForm(e))
     setBaru(false)
@@ -99,7 +140,7 @@ export default function KelolaEvent() {
     setGalatServer(null)
     setSukses(null)
     setKonfirmasiHapus(false)
-    gulirKe('#form-event')
+    setSheetBuka(true)
   }
 
   async function simpan(ev: React.FormEvent) {
@@ -132,6 +173,7 @@ export default function KelolaEvent() {
       setSukses(
         `Event "${data.judul}" berhasil disimpan${data.status === 'draft' ? ' sebagai draft (belum tampil ke peserta)' : ' dan tampil di halaman peserta'}.`,
       )
+      setSheetBuka(false)
       reset()
       ulangi()
       gulirKe(0)
@@ -147,6 +189,7 @@ export default function KelolaEvent() {
     try {
       await adminHapusEvent(form.id)
       setSukses('Event berhasil dihapus.')
+      setSheetBuka(false)
       reset()
       ulangi()
       gulirKe(0)
@@ -157,102 +200,475 @@ export default function KelolaEvent() {
     setProses('diam')
   }
 
+  const semua = useMemo(() => (state.status === 'success' ? state.data : []), [state])
+
+  const ringkasan = useMemo(() => {
+    const aktif = semua.filter((e) => e.status === 'aktif').length
+    const draft = semua.length - aktif
+    const pendaftar = semua.reduce((acc, e) => acc + e.terdaftar, 0)
+    const kuota = semua.reduce((acc, e) => acc + e.kuota, 0)
+    const rataTerisi = kuota > 0 ? Math.round((pendaftar / kuota) * 100) : 0
+    return { total: semua.length, aktif, draft, pendaftar, kuota, rataTerisi }
+  }, [semua])
+
+  const tersaring = useMemo(() => {
+    const q = cari.trim().toLowerCase()
+    return semua.filter((e) => {
+      if (filterStatus !== 'semua' && e.status !== filterStatus) return false
+      if (!q) return true
+      return (
+        e.judul.toLowerCase().includes(q) ||
+        e.tempatNama.toLowerCase().includes(q) ||
+        e.kolaborator.toLowerCase().includes(q) ||
+        temaEvent(e).toLowerCase().includes(q)
+      )
+    })
+  }, [semua, filterStatus, cari])
+
   const sibuk = proses !== 'diam'
   const jumlahGalat = Object.values(galat).filter(Boolean).length
+
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[28px] font-bold md:text-4xl">Kelola Event</h1>
-        <Button
-          variant="highlight"
-          onClick={() => {
-            reset()
-            setSukses(null)
-            gulirKe('#form-event')
-          }}
-        >
-          + Buat Event Baru
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="font-heading text-2xl font-bold tracking-tight md:text-3xl">Kelola Event</h1>
+          <p className="text-sm text-text-secondary">
+            Atur jadwal kelas &amp; workshop, pantau okupansi kursi, lalu buka Generator Promosi AI.
+          </p>
+        </div>
+        <Button variant="highlight" onClick={bukaBuatBaru} className="shadow-xs">
+          <Plus className="size-4" aria-hidden />
+          Buat Event Baru
         </Button>
       </header>
+
       {sukses && (
-        <Alert gaya="success" judul="Berhasil">
-          {sukses}
-        </Alert>
+        <div className="relative">
+          <Alert gaya="success" judul="Berhasil">
+            {sukses}
+          </Alert>
+          <button
+            type="button"
+            aria-label="Tutup pemberitahuan"
+            onClick={() => setSukses(null)}
+            className="absolute top-3 right-3 grid size-8 cursor-pointer place-items-center rounded-md text-success/80 transition-colors hover:bg-success/10 hover:text-success"
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_420px] xl:items-start">
-        <section aria-label="Daftar event" className="space-y-3">
-          <h2 className="text-lg font-semibold">Daftar Event Terjadwal</h2>
+      {/* 4 Kartu KPI ringkas ala shadcn dashboard-01 */}
+      {state.status === 'loading' ? (
+        <KerangkaMuat label="Memuat ringkasan event" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Card key={i} className="bg-white p-4">
+              <div className="flex items-center justify-between gap-2">
+                <Skeleton className="h-3.5 w-20" />
+                <Skeleton className="size-8 rounded-lg" />
+              </div>
+              <Skeleton className="mt-3 h-7 w-16" />
+              <Skeleton className="mt-1.5 h-3 w-28" />
+            </Card>
+          ))}
+        </KerangkaMuat>
+      ) : (
+        state.status === 'success' && (
+          <section aria-label="Ringkasan event" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Card className="bg-white p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-text-secondary">Total Event</p>
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <CalendarDays className="size-4" aria-hidden />
+                </span>
+              </div>
+              <p className="mt-2 font-heading text-2xl font-bold tabular-nums md:text-3xl">{ringkasan.total}</p>
+              <p className="mt-0.5 text-xs text-text-secondary">
+                {ringkasan.aktif} aktif · {ringkasan.draft} draft
+              </p>
+            </Card>
+
+            <Card className="bg-white p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-text-secondary">Dipublikasikan</p>
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-success-bg text-success">
+                  <CheckCircle2 className="size-4" aria-hidden />
+                </span>
+              </div>
+              <p className="mt-2 font-heading text-2xl font-bold tabular-nums md:text-3xl">{ringkasan.aktif}</p>
+              <p className="mt-0.5 text-xs text-text-secondary">Tampil di katalog peserta</p>
+            </Card>
+
+            <Card className="bg-white p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-text-secondary">Total Pendaftar</p>
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
+                  <Users className="size-4" aria-hidden />
+                </span>
+              </div>
+              <p className="mt-2 font-heading text-2xl font-bold tabular-nums md:text-3xl">{ringkasan.pendaftar}</p>
+              <p className="mt-0.5 text-xs text-text-secondary">Dari total {ringkasan.kuota} kursi</p>
+            </Card>
+
+            <Card className="bg-white p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-text-secondary">Rata-rata Terisi</p>
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-highlight/10 text-highlight">
+                  <TrendingUp className="size-4" aria-hidden />
+                </span>
+              </div>
+              <p className="mt-2 font-heading text-2xl font-bold tabular-nums md:text-3xl">{ringkasan.rataTerisi}%</p>
+              <Progress value={ringkasan.rataTerisi} className="mt-2 h-1.5" />
+            </Card>
+          </section>
+        )
+      )}
+
+      {/* Kartu utama Daftar Event lebar penuh */}
+      <Card className="bg-white">
+        <CardHeader className="gap-4 border-b border-border-default/70 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle>Daftar Event Terjadwal</CardTitle>
+              <CardDescription>Pilih event untuk mengubah detail, cek presensi, atau buat promosi AI.</CardDescription>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {/* Tab filter status */}
+            <div
+              role="group"
+              aria-label="Filter status event"
+              className="inline-flex w-fit items-center gap-1 rounded-xl bg-bg-card/85 p-1"
+            >
+              {(
+                [
+                  { id: 'semua', label: 'Semua', jumlah: ringkasan.total },
+                  { id: 'aktif', label: 'Aktif', jumlah: ringkasan.aktif },
+                  { id: 'draft', label: 'Draft', jumlah: ringkasan.draft },
+                ] as const
+              ).map((tab) => {
+                const aktifTab = filterStatus === tab.id
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={aktifTab}
+                    onClick={() => setFilterStatus(tab.id)}
+                    className={cn(
+                      'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-all duration-200 ease-lembut',
+                      aktifTab
+                        ? 'bg-white font-semibold text-text-primary shadow-xs'
+                        : 'text-text-secondary hover:text-text-primary',
+                    )}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={cn(
+                        'rounded-full px-1.5 py-0.5 text-[11px] tabular-nums',
+                        aktifTab ? 'bg-bg-card text-primary' : 'bg-bg-page/70 text-text-secondary',
+                      )}
+                    >
+                      {tab.jumlah}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Kolom cari */}
+            <div className="relative w-full sm:max-w-xs">
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-secondary"
+              />
+              <input
+                type="search"
+                value={cari}
+                onChange={(e) => setCari(e.target.value)}
+                placeholder="Cari judul, lokasi, atau kolaborator..."
+                aria-label="Cari event"
+                className="h-10 w-full rounded-lg border border-border-default bg-bg-page/60 pr-9 pl-9 text-sm transition-colors placeholder:text-text-secondary/80 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/15 focus:outline-none"
+              />
+              {cari && (
+                <button
+                  type="button"
+                  aria-label="Hapus pencarian"
+                  onClick={() => setCari('')}
+                  className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-text-secondary hover:bg-bg-card hover:text-text-primary"
+                >
+                  <X className="size-3.5" aria-hidden />
+                </button>
+              )}
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardContent className="p-0">
           {state.status === 'loading' && (
-            <KerangkaMuat label="Memuat daftar event" className="space-y-3">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="space-y-3 rounded-lg border border-border-default bg-bg-card p-4">
-                  <div className="flex justify-between gap-2">
-                    <Skeleton className="h-5 w-3/5" />
-                    <Skeleton className="h-6 w-14 rounded-full" />
+            <KerangkaMuat label="Memuat daftar event" className="divide-y divide-border-default/60 p-5">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-56" />
+                    <Skeleton className="h-3.5 w-72" />
                   </div>
-                  <Skeleton className="h-3.5 w-4/5" />
-                  <div className="flex gap-2">
-                    <Skeleton className="h-11 w-20" />
-                    <Skeleton className="h-11 w-28" />
-                    <Skeleton className="h-11 w-28" />
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="h-9 w-20" />
+                    <Skeleton className="h-9 w-24" />
+                    <Skeleton className="h-9 w-28" />
                   </div>
                 </div>
               ))}
             </KerangkaMuat>
           )}
+
           {state.status === 'error' && (
-            <>
+            <div className="space-y-3 p-5">
               <Alert gaya="error" judul="Daftar event belum bisa dimuat">
                 {state.pesan}
               </Alert>
               <Button variant="secondary" onClick={ulangi}>
                 Coba lagi
               </Button>
+            </div>
+          )}
+
+          {state.status === 'success' && semua.length === 0 && (
+            <div className="p-6">
+              <Alert gaya="info" judul="Belum ada event">
+                Klik &ldquo;Buat Event Baru&rdquo; di pojok kanan atas untuk membuat event pertama, lalu buka Generator
+                Promosi.
+              </Alert>
+            </div>
+          )}
+
+          {state.status === 'success' && semua.length > 0 && tersaring.length === 0 && (
+            <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+              <p className="font-heading text-lg font-bold">Tidak ada event yang cocok</p>
+              <p className="max-w-sm text-sm text-text-secondary">
+                Coba ubah kata kunci pencarian atau pilih tab status lainnya.
+              </p>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setFilterStatus('semua')
+                  setCari('')
+                }}
+              >
+                Reset filter
+              </Button>
+            </div>
+          )}
+
+          {state.status === 'success' && tersaring.length > 0 && (
+            <>
+              {/* Desktop: Tabel shadcn lebar penuh */}
+              <div className="hidden lg:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-bg-card/35 hover:bg-bg-card/35">
+                      <TableHead className="pl-5">Event &amp; Kolaborator</TableHead>
+                      <TableHead>Jadwal &amp; Lokasi</TableHead>
+                      <TableHead>Okupansi</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="pr-5 text-right">Aksi</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {tersaring.map((e) => {
+                      const persen = e.kuota > 0 ? Math.min(100, Math.round((e.terdaftar / e.kuota) * 100)) : 0
+                      const penuh = e.terdaftar >= e.kuota
+                      const sedangDipilih = sheetBuka && !baru && form.id === e.id
+                      return (
+                        <TableRow key={e.id} className={cn(sedangDipilih && 'bg-bg-card/55')}>
+                          <TableCell className="max-w-[240px] py-3.5 pl-5 whitespace-normal">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => pilih(e)}
+                                className="cursor-pointer text-left font-semibold text-text-primary transition-colors hover:text-primary hover:underline"
+                              >
+                                {e.judul}
+                              </button>
+                              <span className="rounded-full bg-bg-card px-2 py-0.5 text-[11px] font-medium text-text-secondary">
+                                {temaEvent(e)}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 truncate text-xs text-text-secondary">{e.kolaborator}</p>
+                          </TableCell>
+
+                          <TableCell className="max-w-[220px] py-3.5 whitespace-normal">
+                            <p className="text-sm font-medium text-text-primary">
+                              {formatTanggal(e.tanggal)} · <span className="text-text-secondary">{e.jam}</span>
+                            </p>
+                            <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-text-secondary">
+                              <MapPin className="size-3.5 shrink-0" aria-hidden />
+                              <span className="truncate">{e.tempatNama}</span>
+                            </p>
+                          </TableCell>
+
+                          <TableCell className="py-3.5">
+                            <div className="w-24 space-y-1.5">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-semibold text-text-primary">
+                                  {e.terdaftar}/{e.kuota}
+                                </span>
+                                <span className={cn('font-medium', penuh ? 'text-highlight' : 'text-text-secondary')}>
+                                  {persen}%
+                                </span>
+                              </div>
+                              <Progress
+                                value={persen}
+                                className="h-1.5"
+                                indicatorClassName={penuh ? 'bg-highlight' : 'bg-accent'}
+                              />
+                            </div>
+                          </TableCell>
+
+                          <TableCell className="py-3.5">
+                            <StatusBadge status={e.status} />
+                          </TableCell>
+
+                          <TableCell className="py-3.5 pr-5 text-right">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <Button
+                                variant="secondary"
+                                onClick={() => pilih(e)}
+                                className="h-9 rounded-lg px-2.5 text-xs"
+                              >
+                                <Pencil className="size-3.5" aria-hidden />
+                                Ubah
+                              </Button>
+                              <Button asChild variant="secondary" className="h-9 rounded-lg px-2.5 text-xs">
+                                <Link to="/admin/pendaftar">
+                                  <Users className="size-3.5" aria-hidden />
+                                  Pendaftar
+                                </Link>
+                              </Button>
+                              <Button asChild className="h-9 rounded-lg px-2.5 text-xs">
+                                <Link to="/admin/promosi">
+                                  <Sparkles className="size-3.5" aria-hidden />
+                                  Promosi AI
+                                </Link>
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile & Tablet: daftar kartu lega dengan target sentuh >= 44px */}
+              <div className="divide-y divide-border-default/70 lg:hidden">
+                {tersaring.map((e) => {
+                  const persen = e.kuota > 0 ? Math.min(100, Math.round((e.terdaftar / e.kuota) * 100)) : 0
+                  const penuh = e.terdaftar >= e.kuota
+                  return (
+                    <article key={e.id} className="space-y-3 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="font-semibold text-text-primary">{e.judul}</h3>
+                          <p className="mt-0.5 text-xs text-text-secondary">
+                            {temaEvent(e)} · {e.kolaborator}
+                          </p>
+                        </div>
+                        <StatusBadge status={e.status} />
+                      </div>
+                      <p className="text-xs text-text-secondary">
+                        {formatTanggal(e.tanggal)} · {e.jam} · {e.tempatNama}
+                      </p>
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-text-secondary">
+                            Peserta terdaftar: <b className="text-text-primary">{e.terdaftar}</b>/{e.kuota}
+                          </span>
+                          <span className={cn('font-semibold', penuh ? 'text-highlight' : 'text-accent')}>
+                            {persen}%
+                          </span>
+                        </div>
+                        <Progress
+                          value={persen}
+                          className="h-1.5"
+                          indicatorClassName={penuh ? 'bg-highlight' : 'bg-accent'}
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <Button variant="secondary" onClick={() => pilih(e)} className="h-11 flex-1">
+                          <Pencil className="size-4" aria-hidden />
+                          Ubah
+                        </Button>
+                        <Button asChild variant="secondary" className="h-11 flex-1">
+                          <Link to="/admin/pendaftar">
+                            <Users className="size-4" aria-hidden />
+                            Pendaftar
+                          </Link>
+                        </Button>
+                        <Button asChild className="h-11 w-full sm:w-auto sm:flex-1">
+                          <Link to="/admin/promosi">
+                            <Sparkles className="size-4" aria-hidden />
+                            Promosi AI
+                          </Link>
+                        </Button>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
             </>
           )}
-          {state.status === 'success' && state.data.length === 0 && (
-            <Alert gaya="info" judul="Belum ada event">
-              Klik "+ Buat Event Baru" untuk membuat event pertama, lalu buka Generator Promosi.
-            </Alert>
-          )}
-          {state.status === 'success' &&
-            state.data.map((e) => (
-              <article
-                key={e.id}
-                className={`space-y-2 rounded-lg border p-4 ${form.id === e.id ? 'border-primary bg-bg-page' : 'border-border-default bg-bg-card'}`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold">{e.judul}</h3>
-                  <Badge gaya={e.status === 'aktif' ? 'success' : 'info'}>
-                    {e.status === 'aktif' ? 'Aktif' : 'Draft'}
-                  </Badge>
-                </div>
-                <p className="text-sm text-text-secondary">
-                  {formatTanggal(e.tanggal)} · {e.tempatNama} · {e.terdaftar}/{e.kuota} peserta
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="secondary" onClick={() => pilih(e)}>
-                    Ubah
-                  </Button>
-                  <Button asChild variant="secondary">
-                    <Link to="/admin/pendaftar">Pendaftar</Link>
-                  </Button>
-                  <Button asChild>
-                    <Link to="/admin/promosi">Promosi AI</Link>
-                  </Button>
-                </div>
-              </article>
-            ))}
-        </section>
+        </CardContent>
+      </Card>
 
-        <form
-          id="form-event"
-          onSubmit={simpan}
-          noValidate
-          className="scroll-mt-20 space-y-4 rounded-xl border border-border-default bg-bg-card p-5"
-        >
-          <h2 className="text-lg font-semibold">{baru ? 'Form Buat Event' : 'Form Ubah Event'}</h2>
+      {/* Slide-over Sheet untuk Form Buat / Ubah Event */}
+      <Sheet
+        open={sheetBuka}
+        onOpenChange={(terbuka) => {
+          setSheetBuka(terbuka)
+          if (!terbuka) setKonfirmasiHapus(false)
+        }}
+        busy={sibuk}
+        title={baru ? 'Buat Event Baru' : 'Ubah Detail Event'}
+        description={
+          baru
+            ? 'Isi detail kelas atau workshop. Simpan sebagai draft bila belum siap ditampilkan ke peserta.'
+            : `Mengubah data "${form.judul || 'event'}". Perubahan aktif langsung terlihat di halaman peserta.`
+        }
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {!baru && !konfirmasiHapus && (
+                <Button type="button" variant="destructive" disabled={sibuk} onClick={() => setKonfirmasiHapus(true)}>
+                  <Trash2 className="size-4" aria-hidden />
+                  Hapus
+                </Button>
+              )}
+              {!baru && konfirmasiHapus && (
+                <>
+                  <Button type="button" variant="destructive" loading={proses === 'menghapus'} onClick={hapus}>
+                    Ya, hapus event ini
+                  </Button>
+                  <Button type="button" variant="secondary" disabled={sibuk} onClick={() => setKonfirmasiHapus(false)}>
+                    Batal hapus
+                  </Button>
+                </>
+              )}
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              <Button type="button" variant="secondary" disabled={sibuk} onClick={() => setSheetBuka(false)}>
+                Batal
+              </Button>
+              <Button type="submit" form="form-event" loading={proses === 'menyimpan'}>
+                {proses === 'menyimpan' ? 'Menyimpan...' : 'Simpan Event'}
+              </Button>
+            </div>
+          </div>
+        }
+      >
+        <form id="form-event" onSubmit={simpan} noValidate className="space-y-4">
           {jumlahGalat > 0 && (
             <Alert gaya="error" judul="Event belum bisa disimpan">
               Periksa {jumlahGalat} kolom yang ditandai merah, lalu simpan lagi.
@@ -330,48 +746,30 @@ export default function KelolaEvent() {
             bantuan="Contoh: 10:00 WIB — Pengenalan rempah"
             disabled={sibuk}
           />
-          <Field
-            label="Target Peserta *"
-            type="number"
-            inputMode="numeric"
-            value={form.kuota}
-            onChange={(e) => ubah('kuota', e.target.value)}
-            galat={galat.kuota}
-            bantuan={baru ? 'Jumlah kursi yang tersedia' : `Saat ini ${terdaftar} pendaftar`}
-            disabled={sibuk}
-          />
-          <SelectField
-            label="Status Kegiatan"
-            value={form.status}
-            onChange={(e) => ubah('status', e.target.value as 'aktif' | 'draft')}
-            bantuan="Draft tidak tampil di halaman peserta"
-            disabled={sibuk}
-          >
-            <option value="aktif">Dipublikasikan (Aktif)</option>
-            <option value="draft">Draft</option>
-          </SelectField>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Button type="submit" loading={proses === 'menyimpan'}>
-              {proses === 'menyimpan' ? 'Menyimpan...' : 'Simpan Event'}
-            </Button>
-            {!baru && !konfirmasiHapus && (
-              <Button type="button" variant="destructive" disabled={sibuk} onClick={() => setKonfirmasiHapus(true)}>
-                Hapus
-              </Button>
-            )}
-            {!baru && konfirmasiHapus && (
-              <>
-                <Button type="button" variant="destructive" loading={proses === 'menghapus'} onClick={hapus}>
-                  Ya, hapus event ini
-                </Button>
-                <Button type="button" variant="secondary" disabled={sibuk} onClick={() => setKonfirmasiHapus(false)}>
-                  Batal
-                </Button>
-              </>
-            )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Target Peserta *"
+              type="number"
+              inputMode="numeric"
+              value={form.kuota}
+              onChange={(e) => ubah('kuota', e.target.value)}
+              galat={galat.kuota}
+              bantuan={baru ? 'Jumlah kursi tersedia' : `Saat ini ${terdaftar} pendaftar`}
+              disabled={sibuk}
+            />
+            <SelectField
+              label="Status Kegiatan"
+              value={form.status}
+              onChange={(e) => ubah('status', e.target.value as 'aktif' | 'draft')}
+              bantuan="Draft tidak tampil ke peserta"
+              disabled={sibuk}
+            >
+              <option value="aktif">Dipublikasikan (Aktif)</option>
+              <option value="draft">Draft</option>
+            </SelectField>
           </div>
         </form>
-      </div>
+      </Sheet>
     </div>
   )
 }
