@@ -566,7 +566,7 @@ export default function KelolaEvent() {
                                 </Link>
                               </Button>
                               <Button asChild className="h-9 rounded-lg px-2.5 text-xs">
-                                <Link to="/admin/promosi">
+                                <Link to={`/admin/promosi?event=${encodeURIComponent(e.id)}`}>
                                   <Sparkles className="size-3.5" aria-hidden />
                                   Promosi AI
                                 </Link>
@@ -626,7 +626,7 @@ export default function KelolaEvent() {
                           </Link>
                         </Button>
                         <Button asChild className="h-11 w-full sm:w-auto sm:flex-1">
-                          <Link to="/admin/promosi">
+                          <Link to={`/admin/promosi?event=${encodeURIComponent(e.id)}`}>
                             <Sparkles className="size-4" aria-hidden />
                             Promosi AI
                           </Link>
