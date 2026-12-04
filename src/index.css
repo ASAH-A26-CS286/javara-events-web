@@ -318,7 +318,8 @@ html.lenis.lenis-smooth {
   animation: pita-gerak 38s linear infinite;
 }
 
-.pita-wadah:hover .pita-jalur {
+.pita-wadah:hover .pita-jalur,
+.pita-wadah[data-jeda='true'] .pita-jalur {
   animation-play-state: paused;
 }
 
@@ -513,6 +514,11 @@ html.lenis.lenis-smooth {
   .logo-mitra {
     scale: 1 !important;
   }
+
+  .pita-tombol {
+    display: none;
+  }
+
   .kartu-miring {
     transform: none !important;
     will-change: auto;

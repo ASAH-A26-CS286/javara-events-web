@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, CalendarDays, Check, Link2, MapPin, Share2, Ticket, Users } from 'lucide-react'
 import { ChatWidget } from '@/components/ChatWidget'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { KerangkaBaris, KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { useAsync } from '@/hooks/useAsync'
 import { terjemahEvent, useBahasa } from '@/lib/bahasa'
+import { useIndikator } from '@/hooks/useIndikator'
 import { ambilEvent } from '@/lib/events'
 import { formatTanggal, inisial, labelKuota, labelTema, sisaKuota, temaEvent } from '@/lib/types'
 import { cn, jeda } from '@/lib/utils'
@@ -27,19 +28,8 @@ export default function EventDetail() {
   const garisTabRef = useRef<HTMLSpanElement>(null)
   const tombolTabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
 
-  useEffect(() => {
-    const posisikan = () => {
-      const garis = garisTabRef.current
-      const tombol = tombolTabRefs.current[aktif]
-      if (!garis || !tombol) return
-      garis.style.opacity = '1'
-      garis.style.width = `${tombol.offsetWidth}px`
-      garis.style.transform = `translate3d(${tombol.offsetLeft}px, 0, 0)`
-    }
-    posisikan()
-    window.addEventListener('resize', posisikan)
-    return () => window.removeEventListener('resize', posisikan)
-  }, [aktif, state.status, bahasa])
+  // Geser garis bawah tab aktif; posisi ikut diperbarui saat lebar tab atau bahasa berubah.
+  useIndikator(garisTabRef, () => tombolTabRefs.current[aktif], [aktif, state.status, bahasa])
 
   async function salinTautan() {
     try {

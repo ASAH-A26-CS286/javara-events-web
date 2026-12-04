@@ -12,6 +12,7 @@ Baca ini sebelum mengubah kode; jangan menduplikasi isinya di sini.
 | `ARCHITECTURE.md` | Lapisan kode, aliran data dummy/API, rute, sistem desain, gerak, keputusan penting, cara menambah halaman atau fitur |
 | `API.md`          | Kontrak request/response 15 endpoint, aturan galat, dan pertanyaan terbuka untuk back-end                            |
 | `QA-CHECKLIST.md` | Daftar kasus uji manual UI untuk Zaky (WBS 11.1.2)                                                                   |
+| `ASET.md`         | Sumber dan status izin logo mitra serta foto pihak ketiga di `public/`                                               |
 
 Bila mengubah bentuk data atau memanggil endpoint baru, ubah `API.md` dan file `src/lib/` yang bersangkutan sekaligus.
 
@@ -108,7 +109,7 @@ Tugas FE lain (form pendaftaran, chat, kelola event, pendaftar, promosi, dashboa
 - Integrasi dengan API back-end: pemetaan ke kontrak BE v1.1-draft sudah ada di `src/lib/kontrak.ts` (25 Nov 2026) dan penanganan `401` token kedaluwarsa sudah ada di `src/lib/api.ts` + `src/lib/auth.tsx`, tetapi belum diuji terhadap BE sungguhan. Asumsi yang perlu dikonfirmasi ke Bardana ada di `API.md` bagian "Asumsi pemetaan". Pertanyaan CORS, masa berlaku token, dan paginasi pendaftar masih terbuka.
 - Beranda dirombak 25 Nov 2026 (hero gambar penuh dengan foto rempah `public/hero-rempah.webp` dan lapisan gelap `.lapisan-hero` di `index.css` (jangan diperlemah tanpa mengukur kontras; terendah 6,4:1 per 27 Nov), tepi bawah hero bergelombang, navbar beranda tiga fase (transparan di puncak, kaca gelap selama hero tergulir, krem solid setelah hero habis; lihat `Layout.tsx`), langkah bernomor, manfaat gaya bento, kolaborator dengan avatar tema, kutipan). Frame `Beranda-D` dan `Beranda-M`, varian & dokumentasi 3 fase navbar Beranda (`Navbar Peserta` + `Status Navbar Beranda · 3 Fase`), master `Sidebar Admin`, serta layar Dashboard admin baru (`A5-D` dan `A5-M` bergaya shadcn) di page `Final UI` Figma sudah disinkronkan per 28 Nov.
 - Beranda: sponsor/mitra dan form kerja sama belum ada. Ajakan kolaborasi sementara berupa tombol ke bot Telegram, karena kontrak BE belum punya endpoint form kerja sama. Kutipan memakai contoh dari data feedback synthetic dan diberi label.
-- Pastikan foto `public/hero-rempah.webp` boleh dipakai (lisensi atau sumbernya) sebelum publikasi dan demo.
+- Pastikan foto `public/hero-rempah.webp` dan logo di `public/mitra/` boleh dipakai sebelum publikasi dan demo. Sumber dan status izinnya dicatat di `ASET.md`.
 - Foto event dan foto kolaborator asli (poster dan avatar saat ini gradien tema lewat `PosterEvent` dan `warnaTema`).
 - Halaman admin (Kelola Event, Pendaftar, Promosi, Dashboard) belum dilihat langsung di browser setelah skeleton shimmer dipasang; baru lolos build.
 - Daftar kasus uji manual sudah tersedia di `QA-CHECKLIST.md` (untuk WBS 11.1.2). Dokumen opsional lain yang belum dibuat: `CONTRIBUTING.md` (menunggu alur kerja tim disepakati), `DEPLOYMENT.md`, `CHANGELOG.md`.
