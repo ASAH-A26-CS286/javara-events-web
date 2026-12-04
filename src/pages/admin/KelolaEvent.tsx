@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   CalendarDays,
@@ -17,8 +17,9 @@ import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, SelectField, TextareaField } from '@/components/ui/field'
+import { Field, TextareaField } from '@/components/ui/field'
 import { Progress } from '@/components/ui/progress'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet } from '@/components/ui/sheet'
 import { KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -111,6 +112,16 @@ export default function KelolaEvent() {
   const [konfirmasiHapus, setKonfirmasiHapus] = useState(false)
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('semua')
   const [cari, setCari] = useState('')
+  const sheetBodyRef = useRef<HTMLDivElement | null>(null)
+  const lokasiId = useId()
+  const statusId = useId()
+
+  const gulirSheetKeAtas = (instan = false) => {
+    const el = sheetBodyRef.current
+    if (!el) return
+    const kurangi = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollTo({ top: 0, behavior: instan || kurangi ? 'auto' : 'smooth' })
+  }
 
   const ubah = <K extends keyof FormEvent>(k: K, v: FormEvent[K]) => {
     setForm((f) => ({ ...f, [k]: v }))
@@ -130,6 +141,7 @@ export default function KelolaEvent() {
     reset()
     setSukses(null)
     setSheetBuka(true)
+    gulirSheetKeAtas(true)
   }
 
   const pilih = (e: EventData) => {
@@ -141,6 +153,7 @@ export default function KelolaEvent() {
     setSukses(null)
     setKonfirmasiHapus(false)
     setSheetBuka(true)
+    gulirSheetKeAtas(true)
   }
 
   async function simpan(ev: React.FormEvent) {
@@ -149,7 +162,10 @@ export default function KelolaEvent() {
     setGalatServer(null)
     const g = validasi(form, terdaftar)
     setGalat(g)
-    if (Object.keys(g).length) return
+    if (Object.keys(g).length) {
+      gulirSheetKeAtas()
+      return
+    }
     setProses('menyimpan')
     try {
       const data: EventData = {
@@ -179,6 +195,7 @@ export default function KelolaEvent() {
       gulirKe(0)
     } catch (err) {
       setGalatServer(err instanceof Error && !('isAxiosError' in err) ? err.message : pesanGalat(err))
+      gulirSheetKeAtas()
     }
     setProses('diam')
   }
@@ -196,6 +213,7 @@ export default function KelolaEvent() {
     } catch (err) {
       setGalatServer(err instanceof Error && !('isAxiosError' in err) ? err.message : pesanGalat(err))
       setKonfirmasiHapus(false)
+      gulirSheetKeAtas()
     }
     setProses('diam')
   }
@@ -276,7 +294,7 @@ export default function KelolaEvent() {
       ) : (
         state.status === 'success' && (
           <section aria-label="Ringkasan event" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Card className="bg-white p-4">
+            <Card className="kartu-sorot bg-white p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-text-secondary">Total Event</p>
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
@@ -289,7 +307,7 @@ export default function KelolaEvent() {
               </p>
             </Card>
 
-            <Card className="bg-white p-4">
+            <Card className="kartu-sorot bg-white p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-text-secondary">Dipublikasikan</p>
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-success-bg text-success">
@@ -300,7 +318,7 @@ export default function KelolaEvent() {
               <p className="mt-0.5 text-xs text-text-secondary">Tampil di katalog peserta</p>
             </Card>
 
-            <Card className="bg-white p-4">
+            <Card className="kartu-sorot bg-white p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-text-secondary">Total Pendaftar</p>
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
@@ -311,7 +329,7 @@ export default function KelolaEvent() {
               <p className="mt-0.5 text-xs text-text-secondary">Dari total {ringkasan.kuota} kursi</p>
             </Card>
 
-            <Card className="bg-white p-4">
+            <Card className="kartu-sorot bg-white p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-text-secondary">Rata-rata Terisi</p>
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-highlight/10 text-highlight">
@@ -631,6 +649,7 @@ export default function KelolaEvent() {
           if (!terbuka) setKonfirmasiHapus(false)
         }}
         busy={sibuk}
+        bodyRef={sheetBodyRef}
         title={baru ? 'Buat Event Baru' : 'Ubah Detail Event'}
         description={
           baru
@@ -639,32 +658,74 @@ export default function KelolaEvent() {
         }
         footer={
           !baru && konfirmasiHapus ? (
-            <div
-              aria-live="polite"
-              className="flex animate-muncul-lembut flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <p className="text-xs font-medium text-error sm:text-sm">Yakin ingin menghapus event ini?</p>
-              <div className="flex items-center gap-2 sm:shrink-0">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={sibuk}
-                  onClick={() => setKonfirmasiHapus(false)}
-                  className="flex-1 px-4 sm:flex-initial"
-                >
-                  Batal
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  loading={proses === 'menghapus'}
-                  onClick={hapus}
-                  className="flex-1 px-4 whitespace-nowrap sm:flex-initial"
-                >
-                  {proses === 'menghapus' ? 'Menghapus...' : 'Ya, Hapus'}
-                </Button>
+            terdaftar > 0 ? (
+              <div
+                aria-live="polite"
+                className="flex animate-muncul-lembut flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="space-y-0.5">
+                  <p className="text-xs font-semibold text-warning sm:text-sm">
+                    Tidak bisa dihapus ({terdaftar} pendaftar)
+                  </p>
+                  <p className="text-xs text-text-secondary">
+                    {form.status === 'aktif'
+                      ? 'Ubah status ke Draft lalu simpan jika ingin menyembunyikan dari peserta.'
+                      : 'Event ini sudah berstatus Draft dan tidak tampil ke peserta.'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 sm:shrink-0">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={sibuk}
+                    onClick={() => setKonfirmasiHapus(false)}
+                    className="flex-1 px-4 sm:flex-initial"
+                  >
+                    Kembali
+                  </Button>
+                  {form.status === 'aktif' && (
+                    <Button
+                      type="button"
+                      disabled={sibuk}
+                      onClick={() => {
+                        ubah('status', 'draft')
+                        setKonfirmasiHapus(false)
+                      }}
+                      className="flex-1 px-4 whitespace-nowrap sm:flex-initial"
+                    >
+                      Set ke Draft
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div
+                aria-live="polite"
+                className="flex animate-muncul-lembut flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <p className="text-xs font-medium text-error sm:text-sm">Yakin ingin menghapus event ini?</p>
+                <div className="flex items-center gap-2 sm:shrink-0">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={sibuk}
+                    onClick={() => setKonfirmasiHapus(false)}
+                    className="flex-1 px-4 sm:flex-initial"
+                  >
+                    Batal
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    loading={proses === 'menghapus'}
+                    onClick={hapus}
+                    className="flex-1 px-4 whitespace-nowrap sm:flex-initial"
+                  >
+                    {proses === 'menghapus' ? 'Menghapus...' : 'Ya, Hapus'}
+                  </Button>
+                </div>
+              </div>
+            )
           ) : (
             <div className="flex items-center justify-between gap-2">
               {!baru && (
@@ -749,16 +810,23 @@ export default function KelolaEvent() {
               disabled={sibuk}
             />
           </div>
-          <SelectField
-            label="Lokasi *"
-            value={form.lokasi}
-            onChange={(e) => ubah('lokasi', e.target.value as Lokasi)}
-            bantuan="Pilih cabang Kemang atau lokasi mitra"
-            disabled={sibuk}
-          >
-            <option>Javara Store Kemang</option>
-            <option>Lokasi Mitra</option>
-          </SelectField>
+          <div className="space-y-1.5">
+            <label htmlFor={lokasiId} className="block text-sm font-medium text-text-primary">
+              Lokasi *
+            </label>
+            <Select value={form.lokasi} onValueChange={(v) => ubah('lokasi', v as Lokasi)} disabled={sibuk}>
+              <SelectTrigger id={lokasiId} aria-describedby={`${lokasiId}-bantuan`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Javara Store Kemang">Javara Store Kemang</SelectItem>
+                <SelectItem value="Lokasi Mitra">Lokasi Mitra</SelectItem>
+              </SelectContent>
+            </Select>
+            <p id={`${lokasiId}-bantuan`} className="text-xs text-text-secondary">
+              Pilih cabang Kemang atau lokasi mitra
+            </p>
+          </div>
           <Field
             label="Nama Tempat *"
             value={form.tempatNama}
@@ -793,16 +861,27 @@ export default function KelolaEvent() {
               bantuan={baru ? 'Jumlah kursi tersedia' : `Saat ini ${terdaftar} pendaftar`}
               disabled={sibuk}
             />
-            <SelectField
-              label="Status Kegiatan"
-              value={form.status}
-              onChange={(e) => ubah('status', e.target.value as 'aktif' | 'draft')}
-              bantuan="Draft tidak tampil ke peserta"
-              disabled={sibuk}
-            >
-              <option value="aktif">Dipublikasikan (Aktif)</option>
-              <option value="draft">Draft</option>
-            </SelectField>
+            <div className="space-y-1.5">
+              <label htmlFor={statusId} className="block text-sm font-medium text-text-primary">
+                Status Kegiatan
+              </label>
+              <Select
+                value={form.status}
+                onValueChange={(v) => ubah('status', v as 'aktif' | 'draft')}
+                disabled={sibuk}
+              >
+                <SelectTrigger id={statusId} aria-describedby={`${statusId}-bantuan`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="aktif">Dipublikasikan (Aktif)</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                </SelectContent>
+              </Select>
+              <p id={`${statusId}-bantuan`} className="text-xs text-text-secondary">
+                Draft tidak tampil ke peserta
+              </p>
+            </div>
           </div>
         </form>
       </Sheet>

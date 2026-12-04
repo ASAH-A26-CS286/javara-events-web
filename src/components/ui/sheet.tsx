@@ -1,4 +1,4 @@
-import { useEffect, useId, type ReactNode } from 'react'
+import { useEffect, useId, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -10,6 +10,7 @@ interface SheetProps {
   description?: string
   busy?: boolean
   footer?: ReactNode
+  bodyRef?: Ref<HTMLDivElement>
   children: ReactNode
   className?: string
 }
@@ -25,6 +26,7 @@ export function Sheet({
   description,
   busy = false,
   footer,
+  bodyRef,
   children,
   className,
 }: SheetProps) {
@@ -36,7 +38,7 @@ export function Sheet({
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy) onOpenChange(false)
+      if (e.key === 'Escape' && !e.defaultPrevented && !busy) onOpenChange(false)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
@@ -101,7 +103,7 @@ export function Sheet({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5" data-lenis-prevent>
+        <div ref={bodyRef} className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5" data-lenis-prevent>
           {children}
         </div>
 
