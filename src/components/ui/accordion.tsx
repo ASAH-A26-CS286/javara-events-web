@@ -8,7 +8,7 @@ export interface ButirAkordeon {
 
 /**
  * Akordeon mulus memakai transisi CSS `grid-template-rows: 0fr -> 1fr` (buka & tutup sama-sama halus).
- * Aksesibel (`aria-expanded`, `aria-controls`, `role="region"`), target sentuh >= 44px,
+ * Aksesibel (`aria-expanded`, `aria-controls`, `role="region"`, panel tertutup `inert`), target sentuh >= 44px,
  * dan otomatis instan saat `prefers-reduced-motion: reduce` aktif.
  */
 export function Akordeon({
@@ -66,6 +66,7 @@ export function Akordeon({
               id={panelId}
               role="region"
               aria-labelledby={tombolId}
+              inert={!buka}
               className={cn(
                 'grid transition-[grid-template-rows,opacity] duration-300 ease-lembut',
                 buka ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',

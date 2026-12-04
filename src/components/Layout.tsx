@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Menu, Ticket, X } from 'lucide-react'
 import { PilihBahasa } from '@/components/PilihBahasa'
 import { HalamanTransisi } from '@/components/Transisi'
+import { useIndikator } from '@/hooks/useIndikator'
 import { Button } from '@/components/ui/button'
 import { useBahasa } from '@/lib/bahasa'
 import { cn } from '@/lib/utils'
@@ -93,23 +94,12 @@ export function Layout() {
   const labelLogo = en ? 'Javara Events, go to home' : 'Javara Events, ke beranda'
 
   // Geser garis indikator menu aktif di navbar desktop (ikut menyesuaikan ulang saat bahasa/mode melayang berubah).
-  useEffect(() => {
-    const geser = () => {
-      const garis = garisNavRef.current
-      if (!garis) return
-      const target = beranda && aktifSeksi ? navItemRefs.current[aktifSeksi] : null
-      if (!target) {
-        garis.style.opacity = '0'
-        return
-      }
-      garis.style.opacity = '1'
-      garis.style.width = `${target.offsetWidth}px`
-      garis.style.transform = `translate3d(${target.offsetLeft}px, 0, 0)`
-    }
-    geser()
-    window.addEventListener('resize', geser)
-    return () => window.removeEventListener('resize', geser)
-  }, [aktifSeksi, beranda, bahasa, melayang])
+  useIndikator(garisNavRef, () => (beranda && aktifSeksi ? navItemRefs.current[aktifSeksi] : null), [
+    aktifSeksi,
+    beranda,
+    bahasa,
+    melayang,
+  ])
 
   return (
     <div className="flex min-h-dvh flex-col">

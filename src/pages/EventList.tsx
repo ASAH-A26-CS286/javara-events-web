@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -9,6 +9,8 @@ import {
   Leaf,
   MapPin,
   MessageCircle,
+  Pause,
+  Play,
   Quote,
   Sprout,
   Users,
@@ -20,6 +22,7 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { useAsync } from '@/hooks/useAsync'
+import { useIndikator } from '@/hooks/useIndikator'
 import { useParallax } from '@/hooks/useParallax'
 import { useBahasa, type Bahasa } from '@/lib/bahasa'
 import { ambilEvents } from '@/lib/events'
@@ -192,18 +195,28 @@ const warisanEn = [
   'Local Food Community',
 ]
 
-/** Pita teks warisan pangan berjalan pelan; berhenti saat di-hover dan diam saat kurangi gerakan aktif. */
+/**
+ * Pita teks warisan pangan berjalan pelan. Berhenti saat di-hover atau lewat tombol jeda (WCAG 2.2.2,
+ * agar pengguna keyboard dan layar sentuh juga bisa menghentikannya), dan diam saat kurangi gerakan aktif.
+ */
 function PitaWarisan({ bahasa }: { bahasa: Bahasa }) {
-  const daftar = bahasa === 'en' ? warisanEn : warisanId
+  const en = bahasa === 'en'
+  const daftar = en ? warisanEn : warisanId
+  const [dijeda, setDijeda] = useState(false)
   return (
     <div
-      aria-label={bahasa === 'en' ? 'Javara food heritage themes' : 'Tema pangan Javara'}
-      className="pita-wadah overflow-hidden border-y border-border-default/80 bg-bg-card/65 py-4"
+      data-jeda={dijeda}
+      className="pita-wadah flex items-center overflow-hidden border-y border-border-default/80 bg-bg-card/65 py-1.5"
     >
-      <div className="pita-topeng overflow-hidden">
+      <div className="pita-topeng min-w-0 flex-1 overflow-hidden py-2.5">
         <div className="pita-jalur items-center">
           {[0, 1].map((salinan) => (
-            <ul key={salinan} aria-hidden={salinan === 1} className="flex shrink-0 items-center">
+            <ul
+              key={salinan}
+              aria-hidden={salinan === 1}
+              aria-label={salinan === 0 ? (en ? 'Javara food heritage themes' : 'Tema pangan Javara') : undefined}
+              className="flex shrink-0 items-center"
+            >
               {daftar.map((teks) => (
                 <li
                   key={teks}
@@ -217,6 +230,23 @@ function PitaWarisan({ bahasa }: { bahasa: Bahasa }) {
           ))}
         </div>
       </div>
+      <button
+        type="button"
+        aria-pressed={dijeda}
+        aria-label={
+          dijeda
+            ? en
+              ? 'Play scrolling banner'
+              : 'Putar pita berjalan'
+            : en
+              ? 'Pause scrolling banner'
+              : 'Jeda pita berjalan'
+        }
+        onClick={() => setDijeda((j) => !j)}
+        className="pita-tombol mx-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-primary transition-colors duration-200 ease-lembut hover:bg-bg-page md:mx-4"
+      >
+        {dijeda ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
+      </button>
     </div>
   )
 }
@@ -713,7 +743,6 @@ export default function EventList() {
   const en = bahasa === 'en'
   const { state, ulangi } = useAsync(ambilEvents, [])
   const [aktif, setAktif] = useState<'Semua' | Tema>('Semua')
-  const filterWrapRef = useRef<HTMLDivElement>(null)
   const pilRef = useRef<HTMLSpanElement>(null)
   const chipRefs = useRef<Record<string, HTMLButtonElement | null>>({})
 
@@ -722,25 +751,7 @@ export default function EventList() {
   useParallax([Boolean(semua)])
 
   // Posisikan indikator pil aktif di chip filter tema (menyesuaikan ulang juga saat bahasa berganti).
-  useEffect(() => {
-    const posisikan = () => {
-      const pil = pilRef.current
-      const tombol = chipRefs.current[aktif]
-      if (!pil || !tombol) return
-      pil.style.opacity = '1'
-      pil.style.width = `${tombol.offsetWidth}px`
-      pil.style.height = `${tombol.offsetHeight}px`
-      pil.style.transform = `translate3d(${tombol.offsetLeft}px, ${tombol.offsetTop}px, 0)`
-    }
-    posisikan()
-    const ro = filterWrapRef.current ? new ResizeObserver(posisikan) : null
-    if (filterWrapRef.current && ro) ro.observe(filterWrapRef.current)
-    window.addEventListener('resize', posisikan)
-    return () => {
-      ro?.disconnect()
-      window.removeEventListener('resize', posisikan)
-    }
-  }, [aktif, tema, bahasa])
+  useIndikator(pilRef, () => chipRefs.current[aktif], [aktif, tema, bahasa], { ikutTinggi: true })
 
   return (
     <>
@@ -761,7 +772,6 @@ export default function EventList() {
           </p>
 
           <div
-            ref={filterWrapRef}
             className="relative mt-8 flex flex-wrap gap-2"
             role="group"
             aria-label={en ? 'Filter by theme' : 'Filter tema'}
@@ -769,7 +779,7 @@ export default function EventList() {
             <span
               ref={pilRef}
               aria-hidden
-              className="pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-accent opacity-0 shadow-xs transition-[transform,width,height,opacity] duration-300 ease-lembut"
+              className="peer/pil pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-accent opacity-0 shadow-xs transition-[transform,width,height,opacity] duration-300 ease-lembut"
             />
             {tema.map((f) => (
               <button
@@ -782,8 +792,9 @@ export default function EventList() {
                 onClick={() => setAktif(f)}
                 className={cn(
                   'relative z-10 h-11 cursor-pointer rounded-full border px-5 text-sm font-medium transition-[color,background-color,border-color,scale] duration-200 ease-lembut active:scale-95',
+                  // Latar accent di chip aktif adalah cadangan; begitu pil terpasang (data-siap), latar diserahkan ke pil.
                   aktif === f
-                    ? 'border-transparent bg-transparent text-text-on-primary'
+                    ? 'border-transparent bg-accent text-text-on-primary peer-data-[siap=true]/pil:bg-transparent'
                     : 'border-border-default bg-white/70 text-text-primary hover:bg-bg-card',
                 )}
               >
