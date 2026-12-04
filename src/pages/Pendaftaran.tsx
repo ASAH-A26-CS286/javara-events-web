@@ -24,6 +24,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { pesanGalat } from '@/lib/api'
 import { terjemahEvent, useBahasa } from '@/lib/bahasa'
 import { ambilEvent } from '@/lib/events'
+import { gulirKe } from '@/lib/gulir'
 import { daftarEvent, validasi, type FormPendaftaran, type GalatForm } from '@/lib/registrasi'
 import { formatTanggal, labelKuota, labelTema, sisaKuota, temaEvent } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -129,9 +130,9 @@ export default function Pendaftaran() {
   }
   const cekBlur = (k: 'nama' | 'kontak') => setGalat((g) => ({ ...g, [k]: validasi(form, bahasa)[k] }))
 
+  // Lewat gulirKe() agar tidak bertabrakan dengan Lenis; mode kurangi gerakan sudah ditangani di sana.
   const gulirKeForm = () => {
-    const kurangi = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    formRef.current?.scrollIntoView({ behavior: kurangi ? 'auto' : 'smooth', block: 'start' })
+    if (formRef.current) gulirKe(formRef.current)
   }
 
   async function kirim(e: React.FormEvent) {
@@ -215,7 +216,7 @@ export default function Pendaftaran() {
           </CardHeader>
 
           <CardContent className="pt-5">
-            <form ref={formRef} onSubmit={kirim} noValidate className="space-y-5">
+            <form ref={formRef} onSubmit={kirim} noValidate className="scroll-mt-24 space-y-5">
               {jumlahGalat > 0 && (
                 <Alert
                   gaya="error"
