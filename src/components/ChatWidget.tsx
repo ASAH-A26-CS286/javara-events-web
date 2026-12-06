@@ -18,7 +18,8 @@ const cepatId = ['Cara daftar?', 'Lokasi Kemang', 'Event apa yang akan datang?']
 const cepatEn = ['How to register?', 'Kemang location', 'Upcoming events?']
 
 // Widget chat anonim di halaman daftar dan detail event (WBS 3.2.6). eventId = konteks event yang sedang dibuka.
-export function ChatWidget({ eventId }: { eventId?: string }) {
+// `diAtasBilah`: naikkan tombol pembuka di atas bilah lengket "Daftar Sekarang" pada layar < lg agar tidak saling menumpuk.
+export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string; diAtasBilah?: boolean }) {
   const { bahasa } = useBahasa()
   const en = bahasa === 'en'
   const [buka, setBuka] = useState(false)
@@ -107,7 +108,10 @@ export function ChatWidget({ eventId }: { eventId?: string }) {
       <Button
         asChild
         size="lg"
-        className="fixed right-4 bottom-4 z-40 animate-muncul-lembut rounded-full px-5 shadow-[0_14px_30px_-10px_rgb(107_62_38/0.6)] md:right-6 md:bottom-6"
+        className={cn(
+          'fixed right-4 z-40 animate-muncul-lembut rounded-full px-5 shadow-[0_14px_30px_-10px_rgb(107_62_38/0.6)] md:right-6',
+          diAtasBilah ? 'bottom-[92px] lg:bottom-6' : 'bottom-4 md:bottom-6',
+        )}
       >
         <button
           ref={tombolBukaRef}
