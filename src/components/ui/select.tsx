@@ -75,7 +75,7 @@ export function SelectContent({
         data-slot="select-content"
         position={position}
         className={cn(
-          'relative z-50 max-h-80 min-w-[8rem] animate-muncul-lembut overflow-hidden rounded-lg border border-border-default bg-bg-page text-text-primary shadow-lg',
+          'relative z-[60] max-h-80 min-w-[8rem] animate-muncul-lembut overflow-hidden rounded-lg border border-border-default bg-bg-page text-text-primary shadow-lg',
           position === 'popper' && 'data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1',
           className,
         )}
