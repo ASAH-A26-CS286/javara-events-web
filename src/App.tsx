@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AdminLayout } from '@/components/AdminLayout'
+import { BahasaProvider } from '@/components/BahasaProvider'
 import { Layout } from '@/components/Layout'
 import { RequireAuth } from '@/components/RequireAuth'
 import { AuthProvider } from '@/lib/auth'
@@ -20,7 +21,14 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          <Route element={<Layout />}>
+          {/* Pengalih bahasa hanya untuk halaman peserta; panel admin dan Login tetap berbahasa Indonesia. */}
+          <Route
+            element={
+              <BahasaProvider>
+                <Layout />
+              </BahasaProvider>
+            }
+          >
             <Route index element={<EventList />} />
             <Route path="event/:id" element={<EventDetail />} />
             <Route path="event/:id/daftar" element={<Pendaftaran />} />

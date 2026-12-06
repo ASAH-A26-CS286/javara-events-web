@@ -4,11 +4,12 @@ import { PosterEvent } from '@/components/PosterEvent'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { KerangkaBaris, Skeleton } from '@/components/ui/skeleton'
+import { terjemahEvent, useBahasa, type Bahasa } from '@/lib/bahasa'
 import { labelKuota, sisaKuota, temaEvent, type EventData } from '@/lib/types'
 import { gerakMiring, lepasMiring } from '@/lib/utils'
 
-const tglPendek = (iso: string) =>
-  new Date(iso).toLocaleDateString('id-ID', {
+const tglPendek = (iso: string, bahasa: Bahasa) =>
+  new Date(iso).toLocaleDateString(bahasa === 'en' ? 'en-US' : 'id-ID', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -17,9 +18,12 @@ const tglPendek = (iso: string) =>
   })
 
 export function EventCard({ event }: { event: EventData }) {
-  const kuota = labelKuota(event)
-  const penuh = sisaKuota(event) === 0
+  const { bahasa } = useBahasa()
+  const en = bahasa === 'en'
   const tema = temaEvent(event)
+  const tampil = terjemahEvent(event, bahasa)
+  const kuota = labelKuota(event, bahasa)
+  const penuh = sisaKuota(event) === 0
   return (
     <article
       onMouseMove={gerakMiring}
@@ -29,7 +33,7 @@ export function EventCard({ event }: { event: EventData }) {
       <Link to={`/event/${event.id}`} tabIndex={-1} aria-hidden className="relative block overflow-hidden rounded-lg">
         <PosterEvent
           tema={tema}
-          judul={event.judul}
+          judul={tampil.judul}
           className="transition-transform duration-500 ease-lembut group-hover:scale-[1.03]"
         />
       </Link>
@@ -37,24 +41,24 @@ export function EventCard({ event }: { event: EventData }) {
         <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-bg-card px-2.5 py-1 font-medium text-text-primary">
             <CalendarDays className="size-3.5" aria-hidden />
-            {tglPendek(event.tanggal)}
+            {tglPendek(event.tanggal, bahasa)}
           </span>
           <span>{event.jam}</span>
         </div>
         <h2 className="font-heading text-lg leading-snug font-bold">
           <Link to={`/event/${event.id}`} className="hover:underline">
-            {event.judul}
+            {tampil.judul}
           </Link>
         </h2>
-        <p className="line-clamp-3 text-sm leading-relaxed text-text-secondary">{event.deskripsi}</p>
+        <p className="line-clamp-3 text-sm leading-relaxed text-text-secondary">{tampil.deskripsi}</p>
         <ul className="space-y-1.5 text-sm text-text-secondary">
           <li className="flex items-start gap-2">
             <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {event.tempatNama}
+            {tampil.tempatNama}
           </li>
           <li className="flex items-start gap-2">
             <Users className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {event.kolaborator}
+            {tampil.kolaborator}
           </li>
         </ul>
         <Badge gaya={kuota.gaya} className="self-start">
@@ -63,12 +67,12 @@ export function EventCard({ event }: { event: EventData }) {
         <div className="mt-auto pt-1">
           {penuh ? (
             <Button asChild variant="secondary" className="w-full">
-              <Link to={`/event/${event.id}`}>Lihat Detail</Link>
+              <Link to={`/event/${event.id}`}>{en ? 'View Details' : 'Lihat Detail'}</Link>
             </Button>
           ) : (
             <Button asChild className="w-full">
               <Link to={`/event/${event.id}`}>
-                Lihat Detail & Daftar
+                {en ? 'View Details & Register' : 'Lihat Detail & Daftar'}
                 <ArrowRight
                   className="size-4 transition-transform duration-200 ease-lembut group-hover/btn:translate-x-1"
                   aria-hidden

@@ -1,24 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Menu, Ticket, X } from 'lucide-react'
+import { PilihBahasa } from '@/components/PilihBahasa'
 import { HalamanTransisi } from '@/components/Transisi'
 import { useIndikator } from '@/hooks/useIndikator'
 import { Button } from '@/components/ui/button'
+import { useBahasa } from '@/lib/bahasa'
 import { cn } from '@/lib/utils'
 
 const menu = [
-  { to: '/#event', id: 'event', label: 'Event' },
-  { to: '/#tentang', id: 'tentang', label: 'Tentang' },
-  { to: '/#faq', id: 'faq', label: 'FAQ' },
+  { to: '/#event', id: 'event', idLabel: 'Event', enLabel: 'Events' },
+  { to: '/#tentang', id: 'tentang', idLabel: 'Tentang', enLabel: 'About' },
+  { to: '/#faq', id: 'faq', idLabel: 'FAQ', enLabel: 'FAQ' },
 ]
 
 // Tinggi navbar (h-[68px]) dan gelombang di dasar hero beranda; dipakai untuk menentukan kapan berubah jadi floating bar.
 const TINGGI_NAVBAR = 68
 const TINGGI_GELOMBANG = 72
 
-function Logo({ className = 'h-14', terang = false }: { className?: string; terang?: boolean }) {
+function Logo({ className = 'h-14', terang = false, label }: { className?: string; terang?: boolean; label: string }) {
   return (
-    <Link to="/" aria-label="Javara Events, ke beranda" className="flex shrink-0 items-center">
+    <Link to="/" aria-label={label} className="flex shrink-0 items-center">
       <img
         src={terang ? '/logo-javara-light.png' : '/logo-javara.png'}
         alt="Javara — Indigenous Indonesia"
@@ -31,6 +33,8 @@ function Logo({ className = 'h-14', terang = false }: { className?: string; tera
 // Navbar menempel di atas: melebar penuh di Hero, lalu menjadi floating bar lebar setelah melewati Hero.
 export function Layout() {
   const { pathname } = useLocation()
+  const { bahasa } = useBahasa()
+  const en = bahasa === 'en'
   const beranda = pathname === '/'
   const detail = /^\/event\/[^/]+$/.test(pathname)
   const [buka, setBuka] = useState(false)
@@ -87,11 +91,13 @@ export function Layout() {
   const melayang = !beranda || fase === 'lewat'
   const terang = beranda && !melayang && !buka
   const kaca = terang && fase === 'hero'
+  const labelLogo = en ? 'Javara Events, go to home' : 'Javara Events, ke beranda'
 
-  // Geser garis indikator menu aktif di navbar desktop.
+  // Geser garis indikator menu aktif di navbar desktop (ikut menyesuaikan ulang saat bahasa/mode melayang berubah).
   useIndikator(garisNavRef, () => (beranda && aktifSeksi ? navItemRefs.current[aktifSeksi] : null), [
     aktifSeksi,
     beranda,
+    bahasa,
     melayang,
   ])
 
@@ -122,8 +128,11 @@ export function Layout() {
               melayang ? 'h-[62px] px-4 md:gap-10 md:px-6' : 'h-[68px] px-4 md:gap-12 md:px-10',
             )}
           >
-            <Logo className={melayang ? 'h-12' : 'h-14'} terang={terang} />
-            <nav className="relative hidden flex-1 items-center gap-9 md:flex" aria-label="Menu utama">
+            <Logo className={melayang ? 'h-12' : 'h-14'} terang={terang} label={labelLogo} />
+            <nav
+              className="relative hidden flex-1 items-center gap-9 md:flex"
+              aria-label={en ? 'Main navigation' : 'Menu utama'}
+            >
               {menu.map((m) => {
                 const sedangAktif = beranda && aktifSeksi === m.id
                 return (
@@ -148,7 +157,7 @@ export function Layout() {
                       )
                     }
                   >
-                    {m.label}
+                    {en ? m.enLabel : m.idLabel}
                   </NavLink>
                 )
               })}
@@ -161,37 +170,40 @@ export function Layout() {
                 )}
               />
             </nav>
-            <Link
-              to="/#event"
-              className={cn(
-                'hidden h-11 items-center gap-2 rounded-full px-5 text-[15px] font-medium shadow-sm ring-1 transition-colors md:inline-flex',
-                terang
-                  ? 'bg-text-primary/40 text-text-on-primary ring-text-on-primary/40 backdrop-blur-sm hover:bg-text-primary/60'
-                  : 'bg-bg-page text-text-primary ring-border-default/70 hover:bg-white',
-              )}
-            >
-              <Ticket aria-hidden className={cn('size-4', !terang && 'text-highlight')} />
-              Daftar Event
-            </Link>
-            <button
-              type="button"
-              className={cn(
-                'ml-auto grid size-11 place-items-center rounded-full md:hidden',
-                terang ? 'hover:bg-text-on-primary/15' : 'hover:bg-bg-page',
-              )}
-              aria-expanded={buka}
-              aria-controls="menu-ponsel"
-              aria-label={buka ? 'Tutup menu' : 'Buka menu'}
-              onClick={() => setBuka((b) => !b)}
-            >
-              {buka ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
-            </button>
+            <div className="ml-auto flex items-center gap-2 md:ml-0 md:gap-3">
+              <PilihBahasa terang={terang} />
+              <Link
+                to="/#event"
+                className={cn(
+                  'hidden h-11 items-center gap-2 rounded-full px-5 text-[15px] font-medium shadow-sm ring-1 transition-colors md:inline-flex',
+                  terang
+                    ? 'bg-text-primary/40 text-text-on-primary ring-text-on-primary/40 backdrop-blur-sm hover:bg-text-primary/60'
+                    : 'bg-bg-page text-text-primary ring-border-default/70 hover:bg-white',
+                )}
+              >
+                <Ticket aria-hidden className={cn('size-4', !terang && 'text-highlight')} />
+                {en ? 'Register Event' : 'Daftar Event'}
+              </Link>
+              <button
+                type="button"
+                className={cn(
+                  'grid size-11 place-items-center rounded-full md:hidden',
+                  terang ? 'hover:bg-text-on-primary/15' : 'hover:bg-bg-page',
+                )}
+                aria-expanded={buka}
+                aria-controls="menu-ponsel"
+                aria-label={buka ? (en ? 'Close menu' : 'Tutup menu') : en ? 'Open menu' : 'Buka menu'}
+                onClick={() => setBuka((b) => !b)}
+              >
+                {buka ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+              </button>
+            </div>
           </div>
           {buka && (
             <nav
               id="menu-ponsel"
               className="animate-turun border-t border-border-default/70 px-4 pt-2 pb-4 md:hidden"
-              aria-label="Menu utama"
+              aria-label={en ? 'Main navigation' : 'Menu utama'}
             >
               {menu.map((m) => (
                 <Link
@@ -203,12 +215,12 @@ export function Layout() {
                     beranda && aktifSeksi === m.id && 'font-semibold text-primary',
                   )}
                 >
-                  {m.label}
+                  {en ? m.enLabel : m.idLabel}
                 </Link>
               ))}
               <Button asChild className="mt-2 w-full">
                 <Link to="/#event" onClick={() => setBuka(false)}>
-                  Daftar Event
+                  {en ? 'Register Event' : 'Daftar Event'}
                 </Link>
               </Button>
             </nav>
@@ -231,18 +243,22 @@ export function Layout() {
       <footer className="border-t border-border-default bg-bg-card/60">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 pt-8 pb-24 text-sm text-text-secondary md:flex-row md:items-center md:justify-between md:px-6 md:pb-8">
           <div className="space-y-1">
-            <Logo className="h-20" />
-            <p>Kelas dan pengalaman pangan dari Javara Culture. Prototype capstone A26-CS286.</p>
+            <Logo className="h-20" label={labelLogo} />
+            <p>
+              {en
+                ? 'Indonesian food classes and culinary experiences by Javara Culture. Capstone prototype A26-CS286.'
+                : 'Kelas dan pengalaman pangan dari Javara Culture. Prototype capstone A26-CS286.'}
+            </p>
           </div>
-          <nav className="flex flex-wrap gap-x-5" aria-label="Tautan footer">
+          <nav className="flex flex-wrap gap-x-5" aria-label={en ? 'Footer links' : 'Tautan footer'}>
             <Link to="/#event" className="flex min-h-11 items-center hover:text-text-primary">
-              Event
+              {en ? 'Events' : 'Event'}
             </Link>
             <Link to="/#faq" className="flex min-h-11 items-center hover:text-text-primary">
               FAQ
             </Link>
             <Link to="/admin/login" className="flex min-h-11 items-center hover:text-text-primary">
-              Masuk Admin
+              {en ? 'Admin Login' : 'Masuk Admin'}
             </Link>
           </nav>
         </div>
