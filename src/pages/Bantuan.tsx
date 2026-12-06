@@ -1,34 +1,24 @@
+import { Akordeon, type ButirAkordeon } from '@/components/ui/accordion'
 import { DEFINISI } from '@/lib/dashboard'
 
 // Halaman bantuan khusus admin. FAQ peserta ada di bagian FAQ Beranda (/#faq).
 
-interface Butir {
-  t: string
-  j: React.ReactNode
-}
-
-function Daftar({ judul, butir }: { judul: string; butir: Butir[] }) {
+function Daftar({ judul, butir }: { judul: string; butir: ButirAkordeon[] }) {
   return (
     <section className="space-y-3" aria-label={judul}>
       <h2 className="text-xl font-semibold md:text-2xl">{judul}</h2>
-      <div className="divide-y divide-border-default rounded-xl border border-border-default bg-bg-card">
-        {butir.map((b) => (
-          <details key={b.t} className="group p-4">
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold marker:content-none">
-              {b.t}
-              <span aria-hidden className="text-primary transition-transform group-open:rotate-45">
-                +
-              </span>
-            </summary>
-            <div className="mt-2 space-y-2 text-text-secondary group-open:animate-muncul-lembut">{b.j}</div>
-          </details>
-        ))}
-      </div>
+      <Akordeon
+        butir={butir}
+        className="rounded-xl border border-border-default bg-bg-card"
+        itemClassName="px-4 py-2.5 md:px-5"
+        ikonClassName="text-primary"
+        isiClassName="space-y-2"
+      />
     </section>
   )
 }
 
-const admin: Butir[] = [
+const admin: ButirAkordeon[] = [
   {
     t: 'Alur kerja admin dari awal sampai akhir',
     j: (
@@ -82,7 +72,7 @@ const admin: Butir[] = [
   },
 ]
 
-const metrik: Butir[] = Object.values(DEFINISI).map((d) => ({
+const metrik: ButirAkordeon[] = Object.values(DEFINISI).map((d) => ({
   t: `${d.nama} = ${d.rumus}`,
   j: <p>{d.arti}</p>,
 }))

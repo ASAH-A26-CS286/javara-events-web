@@ -1,33 +1,34 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Menu, Ticket, X } from 'lucide-react'
 import { HalamanTransisi } from '@/components/Transisi'
+import { useIndikator } from '@/hooks/useIndikator'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 const menu = [
-  { to: '/#event', label: 'Event' },
-  { to: '/#tentang', label: 'Tentang' },
-  { to: '/#faq', label: 'FAQ' },
+  { to: '/#event', id: 'event', label: 'Event' },
+  { to: '/#tentang', id: 'tentang', label: 'Tentang' },
+  { to: '/#faq', id: 'faq', label: 'FAQ' },
 ]
 
-// Tinggi navbar (h-[68px]) dan gelombang di dasar hero beranda; dipakai untuk menentukan kapan navbar menjadi solid.
+// Tinggi navbar (h-[68px]) dan gelombang di dasar hero beranda; dipakai untuk menentukan kapan berubah jadi floating bar.
 const TINGGI_NAVBAR = 68
 const TINGGI_GELOMBANG = 72
 
 function Logo({ className = 'h-14', terang = false }: { className?: string; terang?: boolean }) {
   return (
-    <Link to="/" aria-label="Javara Events, ke beranda" className="flex items-center">
+    <Link to="/" aria-label="Javara Events, ke beranda" className="flex shrink-0 items-center">
       <img
         src={terang ? '/logo-javara-light.png' : '/logo-javara.png'}
         alt="Javara — Indigenous Indonesia"
-        className={cn('w-auto', className)}
+        className={cn('w-auto transition-[height] duration-300 ease-lembut', className)}
       />
     </Link>
   )
 }
 
-// Navbar menempel di atas, melebar penuh; konten halaman beranda mengatur lebarnya sendiri.
+// Navbar menempel di atas: melebar penuh di Hero, lalu menjadi floating bar lebar setelah melewati Hero.
 export function Layout() {
   const { pathname } = useLocation()
   const beranda = pathname === '/'
@@ -35,78 +36,147 @@ export function Layout() {
   const [buka, setBuka] = useState(false)
   useEffect(() => setBuka(false), [pathname])
   // Navbar beranda punya tiga fase: transparan di puncak, kaca gelap (blur) selama hero masih di bawahnya agar teks
-  // yang tergulir tidak bertabrakan dengan menu, lalu krem solid saat tepi hero (gelombang) mendekati navbar.
+  // yang tergulir tidak bertabrakan dengan menu, lalu floating bar krem lembut saat tepi hero (gelombang) terlewati.
   const [fase, setFase] = useState<'atas' | 'hero' | 'lewat'>('atas')
+  const [aktifSeksi, setAktifSeksi] = useState('')
+  const garisNavRef = useRef<HTMLSpanElement>(null)
+  const navItemRefs = useRef<Record<string, HTMLAnchorElement | null>>({})
+
   useEffect(() => {
+    let raf = 0
     const baca = () => {
+      raf = 0
       const hero = document.querySelector<HTMLElement>('[data-hero]')
       const batas = hero ? hero.offsetHeight - TINGGI_NAVBAR - TINGGI_GELOMBANG : 40
       const y = window.scrollY
       setFase(y > Math.max(batas, 40) ? 'lewat' : y > 24 ? 'hero' : 'atas')
+
+      // Scroll-spy bagian aktif Beranda (Event / Tentang / FAQ).
+      if (!beranda) {
+        setAktifSeksi('')
+        return
+      }
+      const diBawah = y + window.innerHeight >= document.documentElement.scrollHeight - 48
+      if (diBawah) {
+        setAktifSeksi('faq')
+        return
+      }
+      let terpilih = ''
+      const garis = y + TINGGI_NAVBAR + 72
+      for (const m of menu) {
+        const el = document.getElementById(m.id)
+        if (el && el.offsetTop <= garis) terpilih = m.id
+      }
+      setAktifSeksi((lama) => (lama === terpilih ? lama : terpilih))
     }
-    baca()
-    window.addEventListener('scroll', baca, { passive: true })
-    window.addEventListener('resize', baca)
+    const jadwalkan = () => {
+      if (!raf) raf = window.requestAnimationFrame(baca)
+    }
+    jadwalkan()
+    window.addEventListener('scroll', jadwalkan, { passive: true })
+    window.addEventListener('resize', jadwalkan)
     return () => {
-      window.removeEventListener('scroll', baca)
-      window.removeEventListener('resize', baca)
+      if (raf) window.cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', jadwalkan)
+      window.removeEventListener('resize', jadwalkan)
     }
-  }, [pathname])
+  }, [pathname, beranda])
+
+  // `melayang` = bentuk floating bar lebar setelah melewati hero (atau di halaman selain beranda);
   // `terang` = menu berwarna putih di atas foto; `kaca` = latar gelap tembus pandang saat hero tergulir.
-  const terang = beranda && fase !== 'lewat' && !buka
+  const melayang = !beranda || fase === 'lewat'
+  const terang = beranda && !melayang && !buka
   const kaca = terang && fase === 'hero'
+
+  // Geser garis indikator menu aktif di navbar desktop.
+  useIndikator(garisNavRef, () => (beranda && aktifSeksi ? navItemRefs.current[aktifSeksi] : null), [
+    aktifSeksi,
+    beranda,
+    melayang,
+  ])
 
   return (
     <div className="flex min-h-dvh flex-col">
       <header
-        className={cn(
-          'inset-x-0 top-0 z-30 border-b transition-colors duration-300 ease-lembut',
-          beranda ? 'fixed' : 'sticky',
-          terang
-            ? kaca
-              ? 'border-text-on-primary/10 bg-text-primary/70 text-text-on-primary backdrop-blur-md'
-              : 'border-transparent bg-transparent text-text-on-primary'
-            : 'border-border-default/60 bg-bg-card',
-        )}
+        data-melayang={melayang ? 'true' : 'false'}
+        className={cn('nav-wadah pointer-events-none inset-x-0 top-0 z-30', beranda ? 'fixed' : 'sticky')}
       >
-        <div className="flex h-[68px] w-full items-center gap-12 px-4 md:px-10">
-          <Logo terang={terang} />
-          <nav className="hidden flex-1 items-center gap-10 md:flex" aria-label="Menu utama">
-            {menu.map((m) => (
-              <NavLink
-                key={m.to}
-                to={m.to}
-                className={({ isActive }) =>
-                  cn(
-                    'flex min-h-11 items-center text-base font-medium transition-colors',
-                    terang
-                      ? 'text-text-on-primary/90 hover:text-text-on-primary'
-                      : 'text-text-secondary hover:text-text-primary',
-                    isActive && !m.to.includes('#') && 'font-semibold text-text-primary',
-                  )
-                }
-              >
-                {m.label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-2 md:ml-0">
+        <div
+          className={cn(
+            'pointer-events-auto w-full overflow-hidden border transition-[border-radius,background-color,border-color,box-shadow,color] duration-400 ease-lembut',
+            melayang
+              ? 'rounded-2xl border-border-default/75 bg-bg-card/88 text-text-primary shadow-[0_4px_12px_rgb(35_28_24/0.05),0_14px_34px_-12px_rgb(107_62_38/0.22)] backdrop-blur-xl'
+              : cn(
+                  'rounded-none border-x-transparent border-t-transparent shadow-none',
+                  terang
+                    ? kaca
+                      ? 'border-b-text-on-primary/10 bg-text-primary/70 text-text-on-primary backdrop-blur-md'
+                      : 'border-b-transparent bg-transparent text-text-on-primary'
+                    : 'border-b-border-default/60 bg-bg-card text-text-primary',
+                ),
+          )}
+        >
+          <div
+            className={cn(
+              'flex w-full items-center gap-4 transition-[height,padding] duration-400 ease-lembut',
+              melayang ? 'h-[62px] px-4 md:gap-10 md:px-6' : 'h-[68px] px-4 md:gap-12 md:px-10',
+            )}
+          >
+            <Logo className={melayang ? 'h-12' : 'h-14'} terang={terang} />
+            <nav className="relative hidden flex-1 items-center gap-9 md:flex" aria-label="Menu utama">
+              {menu.map((m) => {
+                const sedangAktif = beranda && aktifSeksi === m.id
+                return (
+                  <NavLink
+                    key={m.to}
+                    to={m.to}
+                    ref={(el) => {
+                      navItemRefs.current[m.id] = el
+                    }}
+                    aria-current={sedangAktif ? 'location' : undefined}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex min-h-11 items-center text-[15px] font-medium transition-colors duration-200 ease-lembut',
+                        terang
+                          ? sedangAktif
+                            ? 'font-semibold text-text-on-primary'
+                            : 'text-text-on-primary/85 hover:text-text-on-primary'
+                          : sedangAktif
+                            ? 'font-semibold text-primary'
+                            : 'text-text-secondary hover:text-text-primary',
+                        isActive && !m.to.includes('#') && 'font-semibold text-text-primary',
+                      )
+                    }
+                  >
+                    {m.label}
+                  </NavLink>
+                )
+              })}
+              <span
+                ref={garisNavRef}
+                aria-hidden
+                className={cn(
+                  'pointer-events-none absolute bottom-1.5 left-0 h-[2px] rounded-full opacity-0 transition-[transform,width,opacity,background-color] duration-300 ease-lembut',
+                  terang ? 'bg-text-on-primary' : 'bg-primary',
+                )}
+              />
+            </nav>
             <Link
               to="/#event"
               className={cn(
-                'hidden h-12 items-center gap-2.5 rounded-full px-6 text-base font-medium shadow-sm ring-1 transition-colors md:inline-flex',
+                'hidden h-11 items-center gap-2 rounded-full px-5 text-[15px] font-medium shadow-sm ring-1 transition-colors md:inline-flex',
                 terang
                   ? 'bg-text-primary/40 text-text-on-primary ring-text-on-primary/40 backdrop-blur-sm hover:bg-text-primary/60'
-                  : 'bg-bg-page text-text-primary ring-border-default/60 hover:bg-white',
+                  : 'bg-bg-page text-text-primary ring-border-default/70 hover:bg-white',
               )}
             >
-              <Ticket aria-hidden className={cn('size-5', !terang && 'text-highlight')} />
+              <Ticket aria-hidden className={cn('size-4', !terang && 'text-highlight')} />
               Daftar Event
             </Link>
             <button
               type="button"
               className={cn(
-                'grid size-11 place-items-center rounded-full md:hidden',
+                'ml-auto grid size-11 place-items-center rounded-full md:hidden',
                 terang ? 'hover:bg-text-on-primary/15' : 'hover:bg-bg-page',
               )}
               aria-expanded={buka}
@@ -117,23 +187,33 @@ export function Layout() {
               {buka ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
             </button>
           </div>
+          {buka && (
+            <nav
+              id="menu-ponsel"
+              className="animate-turun border-t border-border-default/70 px-4 pt-2 pb-4 md:hidden"
+              aria-label="Menu utama"
+            >
+              {menu.map((m) => (
+                <Link
+                  key={m.to}
+                  to={m.to}
+                  onClick={() => setBuka(false)}
+                  className={cn(
+                    'flex min-h-11 items-center text-base font-medium',
+                    beranda && aktifSeksi === m.id && 'font-semibold text-primary',
+                  )}
+                >
+                  {m.label}
+                </Link>
+              ))}
+              <Button asChild className="mt-2 w-full">
+                <Link to="/#event" onClick={() => setBuka(false)}>
+                  Daftar Event
+                </Link>
+              </Button>
+            </nav>
+          )}
         </div>
-        {buka && (
-          <nav
-            id="menu-ponsel"
-            className="animate-turun border-t border-border-default/70 px-4 pt-2 pb-4 md:hidden"
-            aria-label="Menu utama"
-          >
-            {menu.map((m) => (
-              <Link key={m.to} to={m.to} className="flex min-h-11 items-center text-base font-medium">
-                {m.label}
-              </Link>
-            ))}
-            <Button asChild className="mt-2 w-full">
-              <Link to="/#event">Daftar Event</Link>
-            </Button>
-          </nav>
-        )}
       </header>
 
       <main

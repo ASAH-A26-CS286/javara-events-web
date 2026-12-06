@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -9,19 +9,24 @@ import {
   Leaf,
   MapPin,
   MessageCircle,
+  Pause,
+  Play,
   Quote,
   Sprout,
   Users,
 } from 'lucide-react'
 import { ChatWidget } from '@/components/ChatWidget'
 import { EventCard, KerangkaKartuEvent } from '@/components/EventCard'
+import { Akordeon, type ButirAkordeon } from '@/components/ui/accordion'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { useAsync } from '@/hooks/useAsync'
+import { useIndikator } from '@/hooks/useIndikator'
+import { useParallax } from '@/hooks/useParallax'
 import { ambilEvents } from '@/lib/events'
 import { inisial, sisaKuota, temaEvent, warnaTema, type EventData } from '@/lib/types'
-import { cn, jeda } from '@/lib/utils'
+import { cn, gerakSorot, jeda } from '@/lib/utils'
 
 const lebar = 'mx-auto w-full max-w-[1200px] px-4 md:px-6'
 const judulBagian = 'font-heading text-3xl font-bold leading-tight md:text-5xl'
@@ -30,13 +35,44 @@ const Label = ({ children }: { children: string }) => (
 )
 const BOT = import.meta.env.VITE_TELEGRAM_BOT ?? 'JavaraEventBot'
 
+/** Judul dengan efek tirai editorial (text mask reveal) per baris, otomatis mati saat reduced motion. */
+function JudulTirai({
+  as = 'h2',
+  baris,
+  hero = false,
+  id,
+  className,
+}: {
+  as?: 'h1' | 'h2'
+  baris: ReactNode[]
+  hero?: boolean
+  id?: string
+  className?: string
+}) {
+  const Tag = as
+  return (
+    <Tag id={id} data-muncul={hero ? undefined : 'tirai'} className={className}>
+      {baris.map((b, i) => (
+        <span key={i} className="tirai-baris">
+          <span
+            className={hero ? 'tirai-hero' : 'tirai-isi'}
+            style={{ '--jeda-baris': `${i * 110}ms` } as CSSProperties}
+          >
+            {b}
+          </span>
+        </span>
+      ))}
+    </Tag>
+  )
+}
+
 /** Hero gambar penuh: foto rempah di belakang, lapisan gelap di kiri agar teks putih terbaca. Foto dekoratif (alt kosong). */
 function Hero({ events }: { events: EventData[] | null }) {
   const kursi = events?.reduce((a, e) => a + sisaKuota(e), 0)
   return (
     <section
       data-hero
-      className="relative isolate flex min-h-[36rem] items-center overflow-hidden bg-text-primary pt-[68px] text-text-on-primary md:min-h-[42rem]"
+      className="relative isolate flex min-h-[48rem] items-start overflow-hidden bg-text-primary pt-[68px] text-text-on-primary md:min-h-[52rem] md:items-center xl:min-h-[54rem] sm:min-h-[50rem]"
     >
       <img
         src="/hero-rempah.webp"
@@ -44,7 +80,9 @@ function Hero({ events }: { events: EventData[] | null }) {
         width={1200}
         height={800}
         fetchPriority="high"
-        className="absolute inset-0 -z-20 size-full object-cover"
+        data-parallax="72"
+        data-parallax-mode="hero"
+        className="absolute inset-x-0 -top-[14%] -z-20 h-[128%] w-full object-cover"
       />
       <div aria-hidden className="lapisan-hero absolute inset-0 -z-10" />
       <div
@@ -65,14 +103,17 @@ function Hero({ events }: { events: EventData[] | null }) {
         <path fill="currentColor" d="M0 72V34C180 8 360 0 560 14c200 14 360 40 560 36 130-3 230-16 320-36v58Z" />
       </svg>
       <div className={cn(lebar, 'pt-14 pb-24 md:pt-28 md:pb-36')}>
-        <div className="max-w-2xl">
+        <div className="max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-text-on-primary/30 bg-text-on-primary/10 px-3 py-1.5 text-xs font-medium backdrop-blur-sm">
             <Leaf className="size-3.5" aria-hidden />
             Javara Culture · Jakarta
           </span>
-          <h1 className="mt-6 font-heading text-5xl leading-[1.08] font-bold md:text-6xl xl:text-7xl">
-            Tempat pangan nusantara bertemu komunitas.
-          </h1>
+          <JudulTirai
+            as="h1"
+            hero
+            baris={['Tempat pangan', 'nusantara bertemu', 'komunitas.']}
+            className="mt-6 font-heading text-[2.5rem] leading-[1.08] font-bold md:text-6xl xl:text-7xl sm:text-5xl"
+          />
           <p className="mt-6 max-w-xl text-base leading-relaxed text-text-on-primary/90 md:text-lg">
             Kelas, workshop, dan pengalaman pangan dari Javara Culture. Temukan event, daftar dalam beberapa langkah,
             dan tanya apa saja ke asisten Tanya Javara.
@@ -126,6 +167,61 @@ function Hero({ events }: { events: EventData[] | null }) {
   )
 }
 
+const warisan = [
+  'Rempah Endemik Nusantara',
+  'Fermentasi Tradisional',
+  'Jamu & Herbal Artisan',
+  'Kopi & Gula Aren Organik',
+  'Javara Culture Kemang',
+  'Komunitas Pangan Lokal',
+]
+
+/**
+ * Pita teks warisan pangan berjalan pelan. Berhenti saat di-hover atau lewat tombol jeda (WCAG 2.2.2,
+ * agar pengguna keyboard dan layar sentuh juga bisa menghentikannya), dan diam saat kurangi gerakan aktif.
+ */
+function PitaWarisan() {
+  const [dijeda, setDijeda] = useState(false)
+  return (
+    <div
+      data-jeda={dijeda}
+      className="pita-wadah flex items-center overflow-hidden border-y border-border-default/80 bg-bg-card/65 py-1.5"
+    >
+      <div className="pita-topeng min-w-0 flex-1 overflow-hidden py-2.5">
+        <div className="pita-jalur items-center">
+          {[0, 1].map((salinan) => (
+            <ul
+              key={salinan}
+              aria-hidden={salinan === 1}
+              aria-label={salinan === 0 ? 'Tema pangan Javara' : undefined}
+              className="flex shrink-0 items-center"
+            >
+              {warisan.map((teks) => (
+                <li
+                  key={teks}
+                  className="flex shrink-0 items-center gap-7 pr-7 font-heading text-sm font-medium tracking-wide text-primary/90 md:text-base"
+                >
+                  <span>{teks}</span>
+                  <span aria-hidden className="size-1.5 rotate-45 bg-decor-emas" />
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+      <button
+        type="button"
+        aria-pressed={dijeda}
+        aria-label={dijeda ? 'Putar pita berjalan' : 'Jeda pita berjalan'}
+        onClick={() => setDijeda((j) => !j)}
+        className="pita-tombol mx-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-primary transition-colors duration-200 ease-lembut hover:bg-bg-page md:mx-4"
+      >
+        {dijeda ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
+      </button>
+    </div>
+  )
+}
+
 /** Tiga langkah bernomor di sisi kanan, judul dan ajakan di kiri: urutan yang jelas, bukan deretan kartu setara. */
 function Langkah() {
   const langkah = [
@@ -137,23 +233,31 @@ function Langkah() {
     },
   ]
   return (
-    <section className="py-20 md:py-28">
+    <section id="langkah" className="scroll-mt-24 py-20 md:py-28">
       <div className={cn(lebar, 'grid items-start gap-12 md:grid-cols-[0.9fr_1.1fr] md:gap-16')}>
-        <div data-muncul>
+        <div data-parallax="18" data-parallax-desktop>
           <Label>Mudah diikuti</Label>
-          <h2 className={judulBagian}>
-            Daftar. Datang. Ngobrol.
-            <br />
-            <span className="text-accent">Tanpa ribet.</span>
-          </h2>
-          <p className="mt-5 max-w-md text-text-secondary">
+          <JudulTirai
+            baris={[
+              'Daftar. Datang. Ngobrol.',
+              <span key="accent" className="text-accent">
+                Tanpa ribet.
+              </span>,
+            ]}
+            className={judulBagian}
+          />
+          <p data-muncul className="mt-5 max-w-md text-text-secondary">
             Tidak perlu membuat akun. Cukup tiga langkah, dan kamu bisa bertanya ke Tanya Javara kapan saja.
           </p>
           <Button asChild size="lg" className="mt-8">
             <Link to="/#event">Lihat Event Mendatang</Link>
           </Button>
         </div>
-        <ol className="relative space-y-8 before:absolute before:top-6 before:bottom-6 before:left-[1.4rem] before:w-px before:bg-border-default">
+        <ol
+          data-parallax="-12"
+          data-parallax-desktop
+          className="relative space-y-8 before:absolute before:top-6 before:bottom-6 before:left-[1.4rem] before:w-px before:bg-border-default"
+        >
           {langkah.map((l, n) => (
             <li key={l.t} data-muncul style={jeda(n, 120)} className="relative flex gap-5">
               <span
@@ -179,18 +283,20 @@ function Fitur() {
   return (
     <section id="tentang" className="scroll-mt-20 bg-white/50 py-20 md:py-28">
       <div className={lebar}>
-        <div data-muncul className="max-w-3xl">
+        <div className="max-w-3xl">
           <Label>Yang kamu dapat</Label>
-          <h2 className={judulBagian}>Belajar langsung dari bahan dan pembuatnya.</h2>
+          <JudulTirai baris={['Belajar langsung dari', 'bahan dan pembuatnya.']} className={judulBagian} />
         </div>
         <div className="mt-12 grid gap-5 md:grid-cols-5">
           <div
             data-muncul
-            className="relative isolate overflow-hidden rounded-xl bg-primary p-7 text-text-on-primary md:col-span-3 md:row-span-2 md:p-10"
+            onMouseMove={gerakSorot}
+            className="sorot-hangat-gelap relative isolate overflow-hidden rounded-xl bg-primary p-7 text-text-on-primary md:col-span-3 md:row-span-2 md:p-10"
           >
             <svg
               aria-hidden
-              className="absolute -right-16 -bottom-16 -z-10 size-72 opacity-20"
+              data-parallax="28"
+              className="pointer-events-none absolute -right-16 -bottom-16 -z-10 size-72 opacity-20"
               viewBox="0 0 200 200"
               fill="none"
               stroke="#fcf9f4"
@@ -225,7 +331,8 @@ function Fitur() {
               key={t}
               data-muncul
               style={jeda(n + 1, 120)}
-              className="group rounded-xl border kartu-sorot border-border-default bg-bg-page p-6 md:col-span-2"
+              onMouseMove={gerakSorot}
+              className="group sorot-hangat overflow-hidden rounded-xl border kartu-sorot border-border-default bg-bg-page p-6 md:col-span-2"
             >
               <span className="grid size-11 place-items-center rounded-xl bg-accent/10 text-accent transition-colors duration-300 ease-lembut group-hover:bg-accent group-hover:text-text-on-primary">
                 <Ikon className="size-5" aria-hidden />
@@ -256,12 +363,12 @@ function Kolaborator({ events }: { events: EventData[] }) {
   }, [events])
   if (daftar.length === 0) return null
   return (
-    <section className="py-20 md:py-28">
+    <section id="kolaborator" className="scroll-mt-24 py-20 md:py-28">
       <div className={cn(lebar, 'grid items-start gap-12 md:grid-cols-[0.8fr_1.2fr] md:gap-16')}>
-        <div data-muncul>
+        <div data-parallax="18" data-parallax-desktop>
           <Label>Kolaborator</Label>
-          <h2 className={judulBagian}>Kenali pengisi dan komunitas di balik event.</h2>
-          <div className="mt-8 rounded-xl border border-border-default bg-bg-card p-5">
+          <JudulTirai baris={['Kenali pengisi dan', 'komunitas di balik event.']} className={judulBagian} />
+          <div data-muncul className="mt-8 rounded-xl border border-border-default bg-bg-card p-5">
             <p className="flex items-center gap-2 font-heading text-lg font-bold">
               <Handshake className="size-5 text-accent" aria-hidden />
               Ingin berkolaborasi?
@@ -278,7 +385,7 @@ function Kolaborator({ events }: { events: EventData[] }) {
             </Button>
           </div>
         </div>
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul data-parallax="-12" data-parallax-desktop className="grid gap-4 sm:grid-cols-2">
           {daftar.map(({ e, jumlah }, n) => {
             const tema = temaEvent(e)
             const [a, b] = warnaTema[tema]
@@ -323,14 +430,15 @@ function Kutipan() {
   return (
     <section className="bg-white/50 py-20 md:py-28">
       <div className={lebar}>
-        <div data-muncul className="max-w-3xl">
+        <div className="max-w-3xl">
           <Label>Kata peserta</Label>
-          <h2 className={judulBagian}>Pulang dengan cerita dan keterampilan baru.</h2>
+          <JudulTirai baris={['Pulang dengan cerita dan', 'keterampilan baru.']} className={judulBagian} />
         </div>
         <div className="mt-12 grid gap-5 md:grid-cols-3">
           <figure
             data-muncul
-            className="rounded-xl border border-border-default bg-bg-page p-7 md:col-span-2 md:row-span-2 md:p-10"
+            onMouseMove={gerakSorot}
+            className="sorot-hangat overflow-hidden rounded-xl border border-border-default bg-bg-page p-7 md:col-span-2 md:row-span-2 md:p-10"
           >
             <Quote className="size-8 text-accent" aria-hidden />
             <blockquote className="mt-5 font-heading text-2xl leading-snug font-bold md:text-4xl">
@@ -359,7 +467,7 @@ function Kutipan() {
 }
 
 // Pertanyaan umum peserta. Dulu ada juga di halaman /bantuan; kini hanya di sini dan /bantuan dialihkan ke /#faq.
-const peserta: { t: string; j: React.ReactNode }[] = [
+const peserta: ButirAkordeon[] = [
   {
     t: 'Bagaimana cara mendaftar event?',
     j: (
@@ -409,29 +517,11 @@ function Faq() {
   return (
     <section id="faq" className="scroll-mt-20 py-20 md:py-28">
       <div className={cn(lebar, 'max-w-3xl')}>
-        <div data-muncul className="text-center">
+        <div className="text-center">
           <Label>FAQ</Label>
-          <h2 className={judulBagian}>Pertanyaan umum.</h2>
+          <JudulTirai baris={['Pertanyaan umum.']} className={judulBagian} />
         </div>
-        <div
-          data-muncul
-          style={jeda(1, 120)}
-          className="mt-10 divide-y divide-border-default rounded-lg border border-border-default bg-white/70"
-        >
-          {peserta.map((b) => (
-            <details key={b.t} className="group p-5 md:px-6">
-              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-4 text-[15px] leading-snug font-semibold tracking-[0.01em] marker:content-none md:text-base">
-                {b.t}
-                <span aria-hidden className="shrink-0 text-lg text-accent transition-transform group-open:rotate-45">
-                  +
-                </span>
-              </summary>
-              <div className="mt-2.5 pr-6 text-sm leading-relaxed tracking-[0.015em] text-text-secondary group-open:animate-muncul-lembut md:text-[15px]">
-                {b.j}
-              </div>
-            </details>
-          ))}
-        </div>
+        <Akordeon butir={peserta} className="mt-10" />
       </div>
     </section>
   )
@@ -442,7 +532,7 @@ function Penutup() {
     <section className="bg-primary py-20 text-text-on-primary md:py-28">
       <div data-muncul className={cn(lebar, 'text-center')}>
         <Sprout className="mx-auto mb-4 size-8" aria-hidden />
-        <h2 className={judulBagian}>Siap ikut event berikutnya?</h2>
+        <JudulTirai baris={['Siap ikut event berikutnya?']} className={judulBagian} />
         <p className="mx-auto mt-4 max-w-xl text-text-on-primary/85">
           Pilih event yang sesuai, daftar dalam beberapa langkah, dan tanya langsung ke Tanya Javara bila ada yang belum
           jelas.
@@ -471,9 +561,17 @@ function Penutup() {
 export default function EventList() {
   const { state, ulangi } = useAsync(ambilEvents, [])
   const [aktif, setAktif] = useState('Semua')
+  const pilRef = useRef<HTMLSpanElement>(null)
+  const tombolFilterRefs = useRef<Record<string, HTMLButtonElement | null>>({})
 
   const semua = state.status === 'success' ? state.data : null
   const tema = useMemo(() => ['Semua', ...new Set((semua ?? []).map(temaEvent))], [semua])
+
+  // Aktifkan parallax halus berbasis scroll untuk foto Hero, ring dekoratif Bento, dan kolom Langkah/Kolaborator.
+  useParallax([state.status])
+
+  // Geser pil latar aktif pada chip filter kategori tanpa memicu re-render React.
+  useIndikator(pilRef, () => tombolFilterRefs.current[aktif], [aktif, tema], { ikutTinggi: true })
 
   return (
     <>
@@ -482,24 +580,31 @@ export default function EventList() {
       <section id="event" className="scroll-mt-20 py-16 md:py-24" aria-labelledby="judul-event">
         <div className={lebar}>
           <Label>Kegiatan &amp; workshop</Label>
-          <h2 id="judul-event" className={judulBagian}>
-            Komunitas pangan yang bergerak bersama.
-          </h2>
+          <JudulTirai id="judul-event" baris={['Komunitas pangan', 'yang bergerak bersama.']} className={judulBagian} />
           <p className="mt-3 max-w-2xl text-text-secondary">
             Pilih event dari Javara Store Kemang atau lokasi mitra, lalu daftar dalam beberapa langkah.
           </p>
 
-          <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter tema">
+          <div className="relative mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter tema">
+            <span
+              ref={pilRef}
+              aria-hidden
+              className="peer/pil pointer-events-none absolute top-0 left-0 rounded-full bg-accent opacity-0 shadow-xs transition-[transform,width,height,opacity] duration-300 ease-lembut"
+            />
             {tema.map((f) => (
               <button
                 key={f}
+                ref={(el) => {
+                  tombolFilterRefs.current[f] = el
+                }}
                 type="button"
                 aria-pressed={aktif === f}
                 onClick={() => setAktif(f)}
                 className={cn(
-                  'h-11 rounded-full px-5 text-sm font-medium transition-[color,background-color,scale] duration-200 ease-lembut active:scale-95',
+                  'relative z-10 h-11 cursor-pointer rounded-full px-5 text-sm font-medium transition-[color,background-color,border-color,scale] duration-200 ease-lembut active:scale-95',
+                  // Latar accent di chip aktif adalah cadangan; begitu pil terpasang (data-siap), latar diserahkan ke pil.
                   aktif === f
-                    ? 'bg-accent text-text-on-primary'
+                    ? 'border border-transparent bg-accent text-text-on-primary peer-data-[siap=true]/pil:bg-transparent'
                     : 'border border-border-default bg-white/70 hover:bg-bg-card',
                 )}
               >
@@ -559,6 +664,7 @@ export default function EventList() {
         </div>
       </section>
 
+      <PitaWarisan />
       <Langkah />
       <Fitur />
       {semua && <Kolaborator events={semua} />}
