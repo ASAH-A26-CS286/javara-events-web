@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts'
 import {
   BarChart3,
@@ -70,18 +70,61 @@ const configTren = {
 const kurangiGerak = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Tooltip definisi metrik memakai shadcn Tooltip (Radix). Bisa dibuka lewat hover, fokus keyboard, atau ketuk di layar sentuh. */
+/** Tooltip definisi metrik memakai shadcn Tooltip (Radix). Hover/fokus di desktop, dan tap stabil di layar sentuh. */
 function Definisi({ kunci }: { kunci: keyof typeof DEFINISI }) {
   const d = DEFINISI[kunci]
   const [buka, setBuka] = useState(false)
+  const dipicuSentuh = useRef(false)
+  const tombolRef = useRef<HTMLButtonElement>(null)
+
+  // Tutup tooltip saat pengguna mengetuk area lain pada layar sentuh.
+  useEffect(() => {
+    if (!buka) return
+    const tutupLuar = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return
+      if (tombolRef.current?.contains(e.target as Node)) return
+      setBuka(false)
+    }
+    document.addEventListener('pointerdown', tutupLuar)
+    return () => document.removeEventListener('pointerdown', tutupLuar)
+  }, [buka])
+
   return (
-    <Tooltip open={buka} onOpenChange={setBuka}>
+    <Tooltip
+      open={buka}
+      onOpenChange={(next) => {
+        // Pada layar sentuh, buka/tutup dikendalikan lewat tap agar fokus/pointerdown Radix tidak langsung menutupnya kembali.
+        if (dipicuSentuh.current) return
+        setBuka(next)
+      }}
+    >
       <TooltipTrigger asChild>
         <button
+          ref={tombolRef}
           type="button"
           aria-label={`Arti ${d.nama}`}
-          onClick={() => setBuka((v) => !v)}
-          className="-mt-1 -mr-1 flex size-9 cursor-pointer items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-bg-card hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+          aria-expanded={buka}
+          onPointerDown={(e) => {
+            if (e.pointerType === 'touch') {
+              dipicuSentuh.current = true
+              e.preventDefault()
+              setBuka((v) => !v)
+            } else {
+              dipicuSentuh.current = false
+            }
+          }}
+          onClick={(e) => {
+            if (dipicuSentuh.current) {
+              e.preventDefault()
+              return
+            }
+            if (e.detail === 0) setBuka((v) => !v)
+          }}
+          onBlur={() => {
+            dipicuSentuh.current = false
+            setBuka(false)
+          }}
+          className="-mt-2 -mr-2 flex size-11 cursor-pointer items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-bg-card hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         >
           <Info className="size-4" aria-hidden />
         </button>

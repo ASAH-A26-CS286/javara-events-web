@@ -20,6 +20,7 @@ export function TooltipTrigger(props: React.ComponentProps<typeof TooltipPrimiti
 export function TooltipContent({
   className,
   sideOffset = 6,
+  collisionPadding = 12,
   children,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
@@ -28,6 +29,7 @@ export function TooltipContent({
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
         className={cn(
           'z-50 max-w-64 animate-muncul-lembut rounded-lg border border-border-default bg-bg-page px-3 py-2.5 text-left text-xs leading-relaxed text-text-primary shadow-lg',
           className,
