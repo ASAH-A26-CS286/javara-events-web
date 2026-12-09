@@ -560,7 +560,7 @@ export default function KelolaEvent() {
                                 Ubah
                               </Button>
                               <Button asChild variant="secondary" className="h-9 rounded-lg px-2.5 text-xs">
-                                <Link to="/admin/pendaftar">
+                                <Link to={`/admin/pendaftar?event=${encodeURIComponent(e.id)}`}>
                                   <Users className="size-3.5" aria-hidden />
                                   Pendaftar
                                 </Link>
@@ -620,7 +620,7 @@ export default function KelolaEvent() {
                           Ubah
                         </Button>
                         <Button asChild variant="secondary" className="h-11 flex-1">
-                          <Link to="/admin/pendaftar">
+                          <Link to={`/admin/pendaftar?event=${encodeURIComponent(e.id)}`}>
                             <Users className="size-4" aria-hidden />
                             Pendaftar
                           </Link>

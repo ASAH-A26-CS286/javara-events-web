@@ -18,7 +18,7 @@ export type GalatForm = Partial<Record<'nama' | 'kontak', string>>
 
 const pakaiDummy = import.meta.env.VITE_USE_DUMMY !== 'false'
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
-const hpRe = /^(?:\+62|62|0)8\d{7,11}$/
+export const hpRe = /^(?:\+62|62|0)8\d{7,11}$/
 
 // Validasi di sisi klien; BE tetap memvalidasi ulang (Joi, WBS 4.2.2).
 export function validasi(f: FormPendaftaran, bahasa: Bahasa = 'id'): GalatForm {
