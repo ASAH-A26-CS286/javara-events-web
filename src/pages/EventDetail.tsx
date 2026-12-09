@@ -361,13 +361,13 @@ export default function EventDetail() {
       </div>
 
       {!penuh && (
-        <div className="fixed inset-x-0 bottom-0 z-20 mb-0 border-t border-border-default bg-bg-page/95 p-3 pr-32 backdrop-blur lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-20 mb-0 border-t border-border-default bg-bg-page/95 px-4 py-3 backdrop-blur lg:hidden">
           <Button asChild variant="highlight" className="w-full" size="lg">
             <Link to={`/event/${e.id}/daftar`}>{en ? 'Register Now' : 'Daftar Sekarang'}</Link>
           </Button>
         </div>
       )}
-      <ChatWidget eventId={e.id} />
+      <ChatWidget eventId={e.id} diAtasBilah={!penuh} />
     </div>
   )
 }
