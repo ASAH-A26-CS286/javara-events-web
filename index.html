@@ -2,9 +2,100 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#6B3E26" />
+    <meta
+      name="description"
+      content="Temukan dan daftar kelas memasak, workshop fermentasi, serta kolaborasi pangan Nusantara di Javara Store Kemang dan lokasi mitra."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:site_name" content="Javara Culture" />
+    <meta property="og:title" content="Javara Culture · Event &amp; Workshop Pangan Nusantara" />
+    <meta
+      property="og:description"
+      content="Ikuti kelas memasak, workshop fermentasi, dan pertemuan komunitas pangan Nusantara di Javara Store Kemang."
+    />
+    <meta property="og:image" content="/logo-javara.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="preload"
+      as="image"
+      type="image/avif"
+      href="/hero-rempah-mobile.avif"
+      media="(max-width: 767px)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/avif"
+      href="/hero-rempah.avif"
+      media="(min-width: 768px)"
+      fetchpriority="high"
+    />
+    <link rel="alternate" type="text/plain" title="LLMs Guide" href="/llms.txt" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/logo-javara.png" />
     <title>Javara Culture · Event</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "LocalBusiness",
+            "name": "Javara Culture — Javara Store Kemang",
+            "description": "Ruang belanja, menikmati pangan, dan mengikuti kelas serta workshop budaya pangan Nusantara natural, organik, dan artisan dari Indonesia.",
+            "url": "https://javara.co.id/flagship-store/",
+            "image": "/logo-javara.png",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Kemang, Jakarta Selatan",
+              "addressRegion": "DKI Jakarta",
+              "addressCountry": "ID"
+            },
+            "sameAs": ["https://javara.co.id/", "https://www.instagram.com/javaraindonesia/"]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Bagaimana cara mendaftar event?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Pilih event di daftar, buka detailnya, klik Daftar Sekarang, lalu isi nama dan no. HP atau email. Tidak perlu membuat akun."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Apakah pendaftaran event berbayar?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Pada prototipe ini pendaftaran gratis tanpa transaksi pembayaran."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Di mana lokasi event Javara?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sebagian besar event diadakan di Javara Store Kemang, Jakarta Selatan, dan sebagian lagi di lokasi mitra kolaborasi seperti restoran atau komunitas."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Apa fungsi pengingat lewat Telegram?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Bersifat opsional. Jika diaktifkan, bot Telegram Javara mengirim pengingat sehari sebelum acara (H-1) dan menanyakan kesan Anda sehari setelah acara (H+1). Anda bisa berhenti kapan saja dengan /stop."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

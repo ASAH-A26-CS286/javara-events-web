@@ -1,0 +1,34 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Javara Culture Event Hub",
+    "documentationUrl": "https://asah-a26-cs286.web.app/llms.txt",
+    "logoUrl": "https://asah-a26-cs286.web.app/logo-javara.png"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:javara-culture:docs:llms-guide",
+      "displayName": "Javara Culture Events Guide",
+      "type": "text/markdown",
+      "url": "https://asah-a26-cs286.web.app/llms.txt",
+      "description": "Structured overview of Javara Culture public workshops, Kemang flagship store events, free registration flow, and Tanya Javara assistant.",
+      "representativeQueries": [
+        "What workshops are hosted at Javara Store Kemang?",
+        "How do I register for a Javara Culture event?",
+        "Where is Javara Flagship Store Kemang located?"
+      ]
+    },
+    {
+      "identifier": "urn:air:javara-culture:api:events-openapi",
+      "displayName": "Javara Events Public API Docs",
+      "type": "application/openapi+json",
+      "url": "https://javara-events-api-625892590530.asia-southeast2.run.app/api/v1/docs",
+      "description": "OpenAPI 3 documentation for Javara Event Management, registration, and Tanya Javara web chat endpoints.",
+      "representativeQueries": [
+        "List upcoming published events at Javara Culture",
+        "Check API endpoints for Javara event registration",
+        "Ask Tanya Javara chatbot about Indonesian food classes"
+      ]
+    }
+  ]
+}

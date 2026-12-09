@@ -1,5 +1,4 @@
-import axios from 'axios'
-import { api } from '@/lib/api'
+import { isGalatHttp } from '@/lib/galat'
 import { buka, bukaDaftar, eventDariBE, eventKeBE, type EventBE } from '@/lib/kontrak'
 import { jumlahPendaftarTambahanDummy } from '@/lib/pendaftar'
 import { dummyEvents } from '@/data/dummyEvents'
@@ -21,6 +20,7 @@ export async function ambilEvents(): Promise<EventData[]> {
     return db.filter((e) => e.status === 'aktif').map(denganTambahanDummy)
   }
   // status=published agar admin yang sedang login tidak melihat draft di halaman publik.
+  const { api } = await import('@/lib/api')
   return bukaDaftar<EventBE>((await api.get('/events', { params: { status: 'published' } })).data).map(eventDariBE)
 }
 
@@ -31,10 +31,11 @@ export async function ambilEvent(id: string): Promise<EventData | null> {
     return e ? denganTambahanDummy(e) : null
   }
   try {
+    const { api } = await import('@/lib/api')
     const e = eventDariBE(buka<EventBE>((await api.get(`/events/${id}`)).data))
     return e.status === 'aktif' ? e : null
   } catch (err) {
-    if (axios.isAxiosError(err) && err.response?.status === 404) return null // 404 NOT_FOUND = event tidak ada
+    if (isGalatHttp(err) && err.response?.status === 404) return null // 404 NOT_FOUND = event tidak ada
     throw err
   }
 }
@@ -46,6 +47,7 @@ export async function adminDaftarEvents(): Promise<EventData[]> {
     return db.map(denganTambahanDummy)
   }
   // ASUMSI: GET /events dengan token admin mengembalikan semua status (kontrak menulis "Publik / Admin").
+  const { api } = await import('@/lib/api')
   return bukaDaftar<EventBE>((await api.get('/events')).data).map(eventDariBE)
 }
 
@@ -60,6 +62,7 @@ export async function adminSimpanEvent(data: EventData, baru: boolean): Promise<
     else db = db.map((e) => (e.id === data.id ? dasar : e))
     return denganTambahanDummy(dasar)
   }
+  const { api } = await import('@/lib/api')
   const body = eventKeBE(data)
   const hasil = baru ? await api.post('/events', body) : await api.patch(`/events/${data.id}`, body)
   return { ...data, ...eventDariBE(buka<EventBE>(hasil.data)) }
@@ -74,5 +77,6 @@ export async function adminHapusEvent(id: string): Promise<void> {
     db = db.filter((x) => x.id !== id)
     return
   }
+  const { api } = await import('@/lib/api')
   await api.delete(`/events/${id}`)
 }

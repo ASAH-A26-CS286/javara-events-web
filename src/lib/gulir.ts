@@ -1,21 +1,38 @@
-import Lenis from 'lenis'
+import type Lenis from 'lenis'
 
 /*
   Gulir halus (smooth scroll) satu pintu untuk seluruh aplikasi, memakai Lenis.
+  - Dimuat malas (dynamic import) hanya pada perangkat pointer halus (desktop) setelah muat awal agar
+    perangkat mobile memakai momentum gulir bawaan browser tanpa beban JS/rAF tambahan.
   - Mati otomatis bila pengguna memilih "kurangi gerakan"; saat itu dipakai gulir bawaan browser.
   - Area yang punya gulir sendiri (mis. isi chat) diberi atribut `data-lenis-prevent`.
-  - Lenis membaca `scroll-margin-top` target, jadi `scroll-mt-20` di bawah navbar sticky tetap berlaku.
 */
 let lenis: Lenis | null = null
+let aktif = false
+let tundaMuat: number | null = null
 
 const kurangiGerak = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const perangkatDesktop = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches
 
 export function mulaiGulirHalus() {
-  if (lenis || typeof window === 'undefined' || kurangiGerak()) return
-  lenis = new Lenis({ autoRaf: true, lerp: 0.12, anchors: false })
+  if (aktif || lenis || typeof window === 'undefined' || kurangiGerak() || !perangkatDesktop()) return
+  aktif = true
+  tundaMuat = window.setTimeout(() => {
+    tundaMuat = null
+    if (!aktif || lenis || kurangiGerak()) return
+    void Promise.all([import('lenis'), import('lenis/dist/lenis.css')]).then(([{ default: LenisCtor }]) => {
+      if (!aktif || lenis || kurangiGerak()) return
+      lenis = new LenisCtor({ autoRaf: true, lerp: 0.12, anchors: false })
+    })
+  }, 150)
 }
 
 export function hentikanGulirHalus() {
+  aktif = false
+  if (tundaMuat !== null) {
+    window.clearTimeout(tundaMuat)
+    tundaMuat = null
+  }
   lenis?.destroy()
   lenis = null
 }

@@ -1,0 +1,27 @@
+# Javara Culture — Event & Workshop Hub
+
+> Platform pendaftaran event komunitas, kelas memasak, dan workshop pangan Nusantara yang diselenggarakan oleh Javara Culture di flagship store Javara Store Kemang (Jakarta Selatan) maupun lokasi mitra.
+
+## Halaman Publik Utama
+
+- [Beranda & Katalog Event](https://asah-a26-cs286.web.app/): Daftar event aktif (bilingual ID/EN), filter tema (Rempah, Fermentasi, Jamu, Kopi), alur pendaftaran gratis, galeri mitra kolaborasi, FAQ peserta, dan asisten chat Tanya Javara.
+- [Kelas Memasak Rempah Nusantara](https://asah-a26-cs286.web.app/event/kelas-rempah-nusantara): Detail kelas pengolahan rempah Nusantara di Javara Store Kemang.
+- [Workshop Fermentasi Kluwek & Tempe](https://asah-a26-cs286.web.app/event/workshop-kluwek-tempe): Detail workshop teknik fermentasi tradisional Indonesia.
+- [Festival Jamu Nusantara](https://asah-a26-cs286.web.app/event/festival-jamu-nusantara): Detail kegiatan pengenalan dan peracikan jamu Nusantara.
+- [Pertanyaan Umum (FAQ)](https://asah-a26-cs286.web.app/#faq): Informasi seputar pendaftaran gratis, lokasi Kemang & mitra, serta pengingat opsional Telegram.
+
+## Referensi Resmi Javara
+
+- [Website Resmi Javara Indonesia](https://javara.co.id/): Profil brand pangan natural, organik, dan artisan Indonesia.
+- [Javara Flagship Store Kemang](https://javara.co.id/flagship-store/): Informasi ruang pengalaman shop, eat, and learn di Kemang, Jakarta Selatan.
+- [Instagram Resmi Javara](https://www.instagram.com/javaraindonesia/): Pembaruan kegiatan dan komunitas Javara Culture.
+
+## Alur Pendaftaran & Asisten Otomatis
+
+- Pendaftaran bersifat gratis tanpa akun: pilih event aktif, isi nama lengkap serta no. HP/email, lalu terima kode pendaftaran (`JVR-XXXXXX`) untuk check-in di lokasi.
+- Pengingat H-1 dan permintaan feedback H+1 lewat Telegram bersifat opsional (dapat dihentikan kapan saja dengan perintah `/stop`).
+- Asisten otomatis **Tanya Javara** tersedia di widget chat situs web (sesi anonim tanpa login) maupun bot Telegram.
+
+## Catatan Prototipe
+
+- Prototipe capstone Asah 2026 (Tim A26-CS286). Sebagian jadwal contoh, jumlah pendaftar, dan metrik pada mode demonstrasi menggunakan data synthetic tim.

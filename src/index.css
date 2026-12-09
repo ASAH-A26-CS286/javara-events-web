@@ -1,7 +1,6 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/lora';
 @import '@fontsource-variable/plus-jakarta-sans';
-@import 'lenis/dist/lenis.css';
 
 /*
   Token desain Javara (WBS 2.1.2), disalin dari variable collection "Color" di Figma.
@@ -47,10 +46,9 @@
   /* Gerak mikro: kurva keluar yang lembut, tidak memantul */
   --ease-lembut: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Animasi transisi (kelas animate-*) */
-  /* Halaman memakai `top` (bukan translate) dan fill backwards: transform pada pembungkus halaman
-     akan membuat elemen `fixed` di dalamnya (tombol chat, bilah daftar mobile) ikut bergeser. */
-  --animate-halaman: halaman-masuk 450ms var(--ease-lembut) backwards;
+  /* Animasi transisi halaman memakai opacity murni (100% GPU-composited) agar bebas layout paint
+     dan tidak mengganggu elemen `fixed` di dalamnya (tombol chat, bilah daftar mobile). */
+  --animate-halaman: halaman-masuk 320ms var(--ease-lembut) backwards;
   --animate-muncul-lembut: muncul-lembut 300ms var(--ease-lembut) both;
   --animate-panel-naik: panel-naik 350ms var(--ease-lembut) both;
   --animate-turun: turun 250ms var(--ease-lembut) both;
@@ -58,7 +56,6 @@
   @keyframes halaman-masuk {
     from {
       opacity: 0;
-      top: 12px;
     }
   }
 

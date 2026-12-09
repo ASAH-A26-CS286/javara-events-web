@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { gulirKe, hentikanGulirHalus, mulaiGulirHalus } from '@/lib/gulir'
 
@@ -10,6 +10,10 @@ import { gulirKe, hentikanGulirHalus, mulaiGulirHalus } from '@/lib/gulir'
 export function HalamanTransisi({ children, className }: { children: ReactNode; className?: string }) {
   const { pathname, hash, key } = useLocation()
   const wadah = useRef<HTMLDivElement>(null)
+  // Jangan tunda cat pertama (FCP/LCP) dengan animasi opacity 0 saat halaman baru dimuat; jalankan fade hanya saat pindah rute.
+  const [ruteAwal] = useState(pathname)
+  const [pernahPindah, setPernahPindah] = useState(false)
+  if (!pernahPindah && pathname !== ruteAwal) setPernahPindah(true)
 
   useEffect(() => {
     mulaiGulirHalus()
@@ -25,7 +29,7 @@ export function HalamanTransisi({ children, className }: { children: ReactNode; 
     const id = window.setTimeout(() => {
       const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
       if (!target) {
-        gulirKe(0, { segera: true })
+        if (window.scrollY > 0) gulirKe(0, { segera: true })
         return
       }
       gulirKe(target)
@@ -45,7 +49,7 @@ export function HalamanTransisi({ children, className }: { children: ReactNode; 
   useAnimasiMuncul(wadah, pathname)
 
   return (
-    <div ref={wadah} key={pathname} className={`relative animate-halaman ${className ?? ''}`}>
+    <div ref={wadah} key={pathname} className={`relative ${pernahPindah ? 'animate-halaman' : ''} ${className ?? ''}`}>
       {children}
     </div>
   )

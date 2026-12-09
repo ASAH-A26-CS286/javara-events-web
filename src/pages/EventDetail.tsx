@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, CalendarDays, Check, Link2, MapPin, Share2, Ticket, Users } from 'lucide-react'
 import { ChatWidget } from '@/components/ChatWidget'
@@ -30,6 +30,50 @@ export default function EventDetail() {
 
   // Geser garis bawah tab aktif; posisi ikut diperbarui saat lebar tab atau bahasa berubah.
   useIndikator(garisTabRef, () => tombolTabRefs.current[aktif], [aktif, state.status, bahasa])
+
+  // Perbarui judul tab browser & pasang JSON-LD Schema.org Event untuk SEO & GEO saat detail event siap.
+  useEffect(() => {
+    if (state.status !== 'success' || !state.data) return
+    const ev = terjemahEvent(state.data, bahasa)
+    const judulLama = document.title
+    document.title = `${ev.judul} · Javara Culture`
+
+    const skema = document.createElement('script')
+    skema.type = 'application/ld+json'
+    skema.dataset.javaraEvent = ev.id
+    skema.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Event',
+      name: ev.judul,
+      description: ev.deskripsi,
+      startDate: state.data.tanggal,
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      eventStatus: 'https://schema.org/EventScheduled',
+      isAccessibleForFree: true,
+      location: {
+        '@type': 'Place',
+        name: ev.tempatNama,
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Jakarta',
+          addressCountry: 'ID',
+        },
+      },
+      organizer: {
+        '@type': 'Organization',
+        name: `Javara Culture · ${labelKolaborator(ev.kolaborator, bahasa)}`,
+        url: 'https://javara.co.id/',
+      },
+      maximumAttendeeCapacity: state.data.kuota,
+      remainingAttendeeCapacity: sisaKuota(state.data),
+    })
+    document.head.appendChild(skema)
+
+    return () => {
+      document.title = judulLama
+      skema.remove()
+    }
+  }, [state, bahasa])
 
   async function salinTautan() {
     try {
