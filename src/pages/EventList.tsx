@@ -116,14 +116,14 @@ function Hero({ events, bahasa }: { events: EventData[] | null; bahasa: Bahasa }
             hero
             baris={
               en
-                ? ['Where Indonesian', 'culinary heritage', 'meets community.']
+                ? ['Where Indonesian', 'food meets', 'community.']
                 : ['Tempat pangan', 'nusantara bertemu', 'komunitas.']
             }
-            className="mt-6 font-heading text-[2.5rem] leading-[1.08] font-bold md:text-6xl xl:text-7xl sm:text-5xl"
+            className="mt-6 font-heading text-[2rem] leading-[1.1] font-bold md:text-6xl xl:text-7xl sm:text-5xl"
           />
           <p className="mt-6 max-w-xl text-base leading-relaxed text-text-on-primary/90 md:text-lg">
             {en
-              ? 'Hands-on classes, workshops, and authentic food experiences by Javara Culture. Browse upcoming sessions, register in minutes, and ask Tanya Javara anytime.'
+              ? 'Classes, workshops, and food experiences by Javara Culture. Browse events, register in minutes, and ask our Tanya Javara assistant anytime.'
               : 'Kelas, workshop, dan pengalaman pangan dari Javara Culture. Temukan event, daftar dalam beberapa langkah, dan tanya apa saja ke asisten Tanya Javara.'}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
