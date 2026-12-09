@@ -28,6 +28,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { pesanGalat } from '@/lib/api'
 import { adminDaftarEvents } from '@/lib/events'
 import { ambilPendaftar, tandaiHadir, type Pendaftar } from '@/lib/pendaftar'
+import { hpRe } from '@/lib/registrasi'
 import { formatTanggal, inisial } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -48,10 +49,20 @@ function selCsv(nilai: string): string {
   return `"${aman.replace(/"/g, '""')}"`
 }
 
+// Nomor HP ditulis dalam format lokal berspasi (0859 2319 045) agar Excel membacanya sebagai teks:
+// tanpa spasi Excel menganggapnya angka dan membuang 0 di depan, sedangkan awalan +62 terkena pelindung formula.
+// Kontak lain (email, nomor di luar pola) dibiarkan apa adanya.
+function kontakCsv(kontak: string): string {
+  const bersih = kontak.trim().replace(/[\s-]/g, '')
+  if (!hpRe.test(bersih)) return kontak
+  const lokal = bersih.replace(/^(?:\+62|62)/, '0')
+  return [lokal.slice(0, 4), lokal.slice(4, 8), lokal.slice(8)].filter(Boolean).join(' ')
+}
+
 function eksporCsv(namaBerkas: string, baris: Pendaftar[]) {
   const header = ['No', 'Nama', 'Kontak', 'Status Telegram', 'Status Kehadiran'].map(selCsv).join(',')
   const isi = baris.map((p, i) =>
-    [String(i + 1), p.nama, p.kontak, gayaTelegram[p.telegram].label, p.hadir ? 'Sudah Hadir' : 'Terdaftar']
+    [String(i + 1), p.nama, kontakCsv(p.kontak), gayaTelegram[p.telegram].label, p.hadir ? 'Sudah Hadir' : 'Terdaftar']
       .map(selCsv)
       .join(','),
   )
