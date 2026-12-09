@@ -2,11 +2,14 @@ import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
+  ArrowUpRight,
   BarChart3,
   BookOpen,
   Calculator,
   CalendarDays,
   ChevronDown,
+  CircleHelp,
+  Globe,
   Sparkles,
   Users,
   type LucideIcon,
@@ -37,8 +40,8 @@ interface LangkahAlur {
 const alurKerja: LangkahAlur[] = [
   {
     nomor: 'Langkah 1',
-    judul: 'Buat & Atur Event',
-    ringkas: 'Isi jadwal, lokasi Kemang atau mitra, lalu simpan dulu sebagai draft.',
+    judul: 'Buat & Simpan Draft',
+    ringkas: 'Buat event beserta jadwal dan lokasi, lalu simpan sebagai draft.',
     tautan: '/admin',
     labelTautan: 'Kelola Event',
     ikon: CalendarDays,
@@ -46,8 +49,8 @@ const alurKerja: LangkahAlur[] = [
   },
   {
     nomor: 'Langkah 2',
-    judul: 'Siapkan Promosi AI',
-    ringkas: 'Generate poster 4:5, 9:16, dan caption, tinjau isinya, lalu publikasikan event.',
+    judul: 'Buat Materi Promosi',
+    ringkas: 'Buat materi promosi AI, lalu tinjau atau edit caption dan poster.',
     tautan: '/admin/promosi',
     labelTautan: 'Generator Promosi',
     ikon: Sparkles,
@@ -55,17 +58,26 @@ const alurKerja: LangkahAlur[] = [
   },
   {
     nomor: 'Langkah 3',
-    judul: 'Check-in Peserta',
-    ringkas: 'Pantau pendaftar dan tandai kehadiran langsung saat acara berlangsung.',
+    judul: 'Publikasikan Event',
+    ringkas: 'Kembali ke Kelola Event, ubah status menjadi Dipublikasikan (Aktif), lalu simpan.',
+    tautan: '/admin',
+    labelTautan: 'Kelola Event',
+    ikon: Globe,
+    warnaIkon: 'bg-accent/15 text-accent',
+  },
+  {
+    nomor: 'Langkah 4',
+    judul: 'Pantau & Check-in',
+    ringkas: 'Pantau daftar pendaftar dan lakukan check-in peserta saat acara berlangsung.',
     tautan: '/admin/pendaftar',
     labelTautan: 'Pendaftar & Hadir',
     ikon: Users,
     warnaIkon: 'bg-success-bg text-success',
   },
   {
-    nomor: 'Langkah 4',
-    judul: 'Evaluasi Performa',
-    ringkas: 'Tinjau rasio keterisian, kehadiran, dan klasifikasi feedback Telegram H+1.',
+    nomor: 'Langkah 5',
+    judul: 'Evaluasi Dashboard',
+    ringkas: 'Lihat Dashboard & Feedback setelah event untuk meninjau performa dan ulasan.',
     tautan: '/admin/dashboard',
     labelTautan: 'Dashboard & Feedback',
     ikon: BarChart3,
@@ -75,13 +87,14 @@ const alurKerja: LangkahAlur[] = [
 
 const panduanAdmin: Butir[] = [
   {
-    t: 'Alur kerja admin dari awal sampai akhir',
+    t: 'Alur kerja admin dari awal sampai akhir (5 langkah)',
     j: (
-      <ol className="list-decimal space-y-1 pl-5">
-        <li>Buat event di Kelola Event dan simpan sebagai draft.</li>
-        <li>Buat materi di Generator Promosi, tinjau, lalu publikasikan event.</li>
-        <li>Pantau Pendaftar &amp; Hadir dan tandai peserta yang datang saat check-in.</li>
-        <li>Lihat hasil di Dashboard &amp; Feedback setelah acara.</li>
+      <ol className="list-decimal space-y-1.5 pl-5">
+        <li>Buat event dan simpan sebagai draft.</li>
+        <li>Buat materi promosi, tinjau/edit caption dan poster.</li>
+        <li>Kembali ke Kelola Event, ubah status menjadi Dipublikasikan (Aktif), lalu simpan.</li>
+        <li>Pantau pendaftar dan lakukan check-in.</li>
+        <li>Lihat Dashboard &amp; Feedback setelah event.</li>
       </ol>
     ),
   },
@@ -215,15 +228,31 @@ function DaftarAkordeon({
 export function BantuanAdmin() {
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="font-heading text-2xl font-bold tracking-tight md:text-3xl">Bantuan &amp; Panduan</h1>
-        <p className="text-sm text-text-secondary">
-          Panduan singkat alur operasional panel admin dan arti setiap metrik dashboard Javara.
-        </p>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="font-heading text-2xl font-bold tracking-tight md:text-3xl">Bantuan &amp; Panduan</h1>
+          <p className="text-sm text-text-secondary">
+            Panduan singkat 5 langkah operasional panel admin dan arti setiap metrik dashboard Javara.
+          </p>
+        </div>
+        <Link
+          to="/#faq"
+          className="group inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-border-default bg-white px-4 text-sm font-medium text-text-primary shadow-xs transition-colors hover:bg-bg-card/70 sm:self-auto"
+        >
+          <CircleHelp className="size-4 text-primary" aria-hidden />
+          <span>Lihat FAQ Peserta</span>
+          <ArrowUpRight
+            className="size-4 text-text-secondary transition-transform duration-200 ease-lembut group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            aria-hidden
+          />
+        </Link>
       </header>
 
-      {/* Ringkasan visual 4 langkah alur kerja admin dengan pintasan langsung ke tiap menu */}
-      <section aria-label="Alur kerja cepat admin" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Ringkasan visual 5 langkah alur kerja admin dengan pintasan langsung ke tiap menu */}
+      <section
+        aria-label="Alur kerja cepat admin"
+        className="grid grid-cols-1 gap-3 xl:grid-cols-5 sm:grid-cols-2 lg:grid-cols-3"
+      >
         {alurKerja.map(({ nomor, judul, ringkas, tautan, labelTautan, ikon: Ikon, warnaIkon }) => (
           <Link
             key={nomor}
