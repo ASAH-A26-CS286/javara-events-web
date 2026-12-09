@@ -147,9 +147,24 @@ export function ChartLegendContent({ payload, className }: { payload?: LegendPay
   const { config } = useChart()
   if (!payload?.length) return null
 
+  // Urutkan item legend sesuai urutan definisi di config (mis. Target -> Pendaftar -> Hadir) alih-alih urutan alfabetis Recharts.
+  const urutan = Object.keys(config)
+  const terurut = [...payload].sort((a, b) => {
+    const ka = String(a.dataKey ?? a.value ?? '')
+    const kb = String(b.dataKey ?? b.value ?? '')
+    const ia = urutan.indexOf(ka)
+    const ib = urutan.indexOf(kb)
+    return (ia === -1 ? urutan.length : ia) - (ib === -1 ? urutan.length : ib)
+  })
+
   return (
-    <div className={cn('flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-2 text-xs text-text-secondary', className)}>
-      {payload.map((item, idx) => {
+    <div
+      className={cn(
+        'flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 pt-2 text-xs text-text-secondary',
+        className,
+      )}
+    >
+      {terurut.map((item, idx) => {
         const key = String(item.dataKey ?? item.value ?? idx)
         const itemConfig = config[key] ?? (item.value !== undefined ? config[item.value] : undefined)
         const warna = item.color ?? itemConfig?.color ?? 'var(--color-primary)'

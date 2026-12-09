@@ -1,6 +1,21 @@
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts'
-import { Info, RotateCcw } from 'lucide-react'
+import {
+  BarChart3,
+  ChevronDown,
+  Database,
+  Info,
+  MessageSquareText,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+  Target,
+  ThumbsUp,
+  TrendingUp,
+  UserCheck,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -37,6 +52,7 @@ import {
   type Filter,
   type Lokasi,
 } from '@/lib/dashboard'
+import { cn } from '@/lib/utils'
 
 const FILTER_AWAL: Filter = { lokasi: 'semua', periode: 'semua', tema: 'semua' }
 
@@ -54,18 +70,61 @@ const configTren = {
 const kurangiGerak = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Tooltip definisi metrik memakai shadcn Tooltip (Radix). Bisa dibuka lewat hover, fokus keyboard, atau ketuk di layar sentuh. */
+/** Tooltip definisi metrik memakai shadcn Tooltip (Radix). Hover/fokus di desktop, dan tap stabil di layar sentuh. */
 function Definisi({ kunci }: { kunci: keyof typeof DEFINISI }) {
   const d = DEFINISI[kunci]
   const [buka, setBuka] = useState(false)
+  const dipicuSentuh = useRef(false)
+  const tombolRef = useRef<HTMLButtonElement>(null)
+
+  // Tutup tooltip saat pengguna mengetuk area lain pada layar sentuh.
+  useEffect(() => {
+    if (!buka) return
+    const tutupLuar = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return
+      if (tombolRef.current?.contains(e.target as Node)) return
+      setBuka(false)
+    }
+    document.addEventListener('pointerdown', tutupLuar)
+    return () => document.removeEventListener('pointerdown', tutupLuar)
+  }, [buka])
+
   return (
-    <Tooltip open={buka} onOpenChange={setBuka}>
+    <Tooltip
+      open={buka}
+      onOpenChange={(next) => {
+        // Pada layar sentuh, buka/tutup dikendalikan lewat tap agar fokus/pointerdown Radix tidak langsung menutupnya kembali.
+        if (dipicuSentuh.current) return
+        setBuka(next)
+      }}
+    >
       <TooltipTrigger asChild>
         <button
+          ref={tombolRef}
           type="button"
           aria-label={`Arti ${d.nama}`}
-          onClick={() => setBuka((v) => !v)}
-          className="-mt-2 -mr-2 flex size-11 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-bg-page/70 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary"
+          aria-expanded={buka}
+          onPointerDown={(e) => {
+            if (e.pointerType === 'touch') {
+              dipicuSentuh.current = true
+              e.preventDefault()
+              setBuka((v) => !v)
+            } else {
+              dipicuSentuh.current = false
+            }
+          }}
+          onClick={(e) => {
+            if (dipicuSentuh.current) {
+              e.preventDefault()
+              return
+            }
+            if (e.detail === 0) setBuka((v) => !v)
+          }}
+          onBlur={() => {
+            dipicuSentuh.current = false
+            setBuka(false)
+          }}
+          className="-mt-2 -mr-2 flex size-11 cursor-pointer items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-bg-card hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         >
           <Info className="size-4" aria-hidden />
         </button>
@@ -82,34 +141,54 @@ function Definisi({ kunci }: { kunci: keyof typeof DEFINISI }) {
 
 function KartuMetrik({
   kunci,
-  nilai,
+  rasioNilai,
   rincian,
   gaya,
+  ikon: Ikon,
+  warnaIkon,
+  warnaBar,
 }: {
   kunci: keyof typeof DEFINISI
-  nilai: string
+  rasioNilai: number | null
   rincian: string
   gaya: 'info' | 'success'
+  ikon: LucideIcon
+  warnaIkon: string
+  warnaBar: string
 }) {
   const d = DEFINISI[kunci]
+  const nilai = persen(rasioNilai)
+  const progres = rasioNilai === null ? 0 : Math.min(100, Math.round(rasioNilai * 100))
+
   return (
     <li>
-      <Card className="h-full kartu-sorot bg-bg-card/85">
-        <CardHeader className="pb-2">
-          <CardDescription className="text-sm font-medium text-text-secondary">{d.nama}</CardDescription>
-          <CardAction>
-            <Definisi kunci={kunci} />
-          </CardAction>
-        </CardHeader>
-        <CardContent className="flex flex-1 flex-col justify-between pt-0">
-          <div>
-            <p className="font-heading text-3xl font-bold tracking-tight text-text-primary tabular-nums">{nilai}</p>
-            <p className="mt-1 text-xs text-text-secondary">{rincian}</p>
-          </div>
-          <div className="mt-3">
-            <Badge gaya={gaya}>{d.rumus}</Badge>
-          </div>
-        </CardContent>
+      <Card className="flex h-full flex-col kartu-sorot bg-white p-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg', warnaIkon)}>
+            <Ikon className="size-4" aria-hidden />
+          </span>
+          <Definisi kunci={kunci} />
+        </div>
+
+        <p className="mt-2.5 text-xs font-medium text-text-secondary">{d.nama}</p>
+        <p className="mt-1 font-heading text-2xl font-bold tracking-tight text-text-primary tabular-nums md:text-3xl">
+          {nilai}
+        </p>
+
+        <Progress
+          value={progres}
+          className="mt-2 h-1.5"
+          indicatorClassName={warnaBar}
+          aria-label={`${d.nama}: ${nilai}`}
+        />
+
+        <p className="mt-2 text-xs text-text-secondary">{rincian}</p>
+
+        <div className="mt-auto pt-3">
+          <Badge gaya={gaya} className="w-fit max-w-full rounded-md px-2 py-0.5 text-[11px] leading-snug">
+            {d.rumus}
+          </Badge>
+        </div>
       </Card>
     </li>
   )
@@ -131,11 +210,11 @@ function FilterSelect({
   const id = useId()
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-text-primary">
+      <label htmlFor={id} className="block text-xs font-medium text-text-secondary">
         {label}
       </label>
       <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger id={id} aria-describedby={`${id}-bantuan`}>
+        <SelectTrigger id={id} aria-describedby={`${id}-bantuan`} className="bg-bg-page/55">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>{children}</SelectContent>
@@ -160,14 +239,19 @@ function GrafikLokasi({ events }: { events: BarisEvent[] }) {
   const adaData = ringkas.some((r) => r.jumlah > 0)
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <Card className="bg-white">
+      <CardHeader className="border-b border-border-default/70 pb-4">
+        <CardTitle className="flex items-center gap-2">
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+            <BarChart3 className="size-4" aria-hidden />
+          </span>
           <h2 id="gr-lokasi">Target vs Pendaftar vs Hadir</h2>
         </CardTitle>
-        <CardDescription>Perbandingan performa peserta antara Javara Store Kemang dan Lokasi Mitra.</CardDescription>
+        <CardDescription className="text-xs">
+          Perbandingan performa peserta antara Javara Store Kemang dan Lokasi Mitra.
+        </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-5">
         {!adaData ? (
           <p className="text-sm text-text-secondary">Belum ada event pada filter ini.</p>
         ) : (
@@ -218,7 +302,7 @@ function GrafikLokasi({ events }: { events: BarisEvent[] }) {
       <Separator />
       <CardFooter className="flex flex-wrap justify-between gap-2 pt-3 text-xs text-text-secondary">
         {ringkas.map((r) => (
-          <span key={r.lokasi}>
+          <span key={r.lokasi} className="tabular-nums">
             <strong className="font-semibold text-text-primary">{r.singkat}:</strong> {r.jumlah} event ({r.hadir}/
             {r.target} hadir dari target)
           </span>
@@ -230,6 +314,9 @@ function GrafikLokasi({ events }: { events: BarisEvent[] }) {
 
 function GrafikTren({ events }: { events: BarisEvent[] }) {
   const animasi = !kurangiGerak()
+  const [rincianBuka, setRincianBuka] = useState(false)
+  const panelRincianId = useId()
+
   const data = useMemo(
     () =>
       tren(events).map((d) => ({
@@ -245,14 +332,19 @@ function GrafikTren({ events }: { events: BarisEvent[] }) {
   )
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <Card className="bg-white">
+      <CardHeader className="border-b border-border-default/70 pb-4">
+        <CardTitle className="flex items-center gap-2">
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent">
+            <TrendingUp className="size-4" aria-hidden />
+          </span>
           <h2 id="gr-tren">Tren Bulanan</h2>
         </CardTitle>
-        <CardDescription>Pergerakan Fill Rate dan Attendance Rate tiap bulan (dalam persen).</CardDescription>
+        <CardDescription className="text-xs">
+          Pergerakan Fill Rate dan Attendance Rate tiap bulan (dalam persen).
+        </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 pt-5">
         {data.length === 0 ? (
           <p className="text-sm text-text-secondary">Belum ada data untuk ditampilkan.</p>
         ) : (
@@ -307,35 +399,59 @@ function GrafikTren({ events }: { events: BarisEvent[] }) {
               </LineChart>
             </ChartContainer>
 
-            <details className="rounded-lg border border-border-default/80 bg-bg-card/35 px-3.5 py-1 text-sm">
-              <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary">
-                Lihat angka per bulan
-              </summary>
-              <div className="pt-1 pb-3">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Bulan</TableHead>
-                      <TableHead className="text-right">Fill</TableHead>
-                      <TableHead className="text-right">Attendance</TableHead>
-                      <TableHead className="text-right">Event</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {data.map((d) => (
-                      <TableRow key={d.bulan}>
-                        <TableCell className="font-medium">
-                          {d.label} {d.bulan.slice(0, 4)}
-                        </TableCell>
-                        <TableCell className="text-right">{persen(d.fillRasio)}</TableCell>
-                        <TableCell className="text-right">{persen(d.attendanceRasio)}</TableCell>
-                        <TableCell className="text-right">{d.jumlahEvent}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+            {/* Akordeon halus bergaya shadcn untuk tabel angka per bulan */}
+            <div className="overflow-hidden rounded-xl border border-border-default/80 bg-bg-page/60">
+              <button
+                type="button"
+                aria-expanded={rincianBuka}
+                aria-controls={panelRincianId}
+                onClick={() => setRincianBuka((v) => !v)}
+                className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left text-sm font-medium text-primary transition-colors hover:bg-bg-card/50"
+              >
+                <span>Lihat angka per bulan ({data.length} bulan)</span>
+                <ChevronDown
+                  aria-hidden
+                  className={cn(
+                    'size-4 shrink-0 text-text-secondary transition-transform duration-300 ease-lembut',
+                    rincianBuka && 'rotate-180 text-primary',
+                  )}
+                />
+              </button>
+              <div
+                id={panelRincianId}
+                className={cn(
+                  'grid transition-[grid-template-rows] duration-300 ease-lembut',
+                  rincianBuka ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+                )}
+              >
+                <div className="overflow-hidden">
+                  <div className="border-t border-border-default/70 bg-white px-2 py-2">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-bg-card/30 hover:bg-bg-card/30">
+                          <TableHead>Bulan</TableHead>
+                          <TableHead className="text-right">Fill</TableHead>
+                          <TableHead className="text-right">Attendance</TableHead>
+                          <TableHead className="text-right">Event</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {data.map((d) => (
+                          <TableRow key={d.bulan}>
+                            <TableCell className="font-medium">
+                              {d.label} {d.bulan.slice(0, 4)}
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums">{persen(d.fillRasio)}</TableCell>
+                            <TableCell className="text-right tabular-nums">{persen(d.attendanceRasio)}</TableCell>
+                            <TableCell className="text-right tabular-nums">{d.jumlahEvent}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
               </div>
-            </details>
+            </div>
           </>
         )}
       </CardContent>
@@ -344,30 +460,46 @@ function GrafikTren({ events }: { events: BarisEvent[] }) {
 }
 
 function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: Feedback[] }) {
+  const [tabSentimen, setTabSentimen] = useState<'negatif' | 'positif'>('negatif')
+  const [tampilkanSemua, setTampilkanSemua] = useState(false)
   const perEvent = useMemo(() => positifPerEvent(events, feedback), [events, feedback])
-  const bulanDari = new Map(events.map((e) => [e.id, e.bulan]))
-  const judulDari = new Map(events.map((e) => [e.id, e.judul]))
-  const negatif = feedback
-    .filter((f) => f.sentimen === 'negatif')
-    .sort(
-      (a, b) =>
-        (bulanDari.get(b.eventId) ?? '').localeCompare(bulanDari.get(a.eventId) ?? '') || b.confidence - a.confidence,
-    )
-    .slice(0, 3)
+  const judulDari = useMemo(() => new Map(events.map((e) => [e.id, e.judul])), [events])
+
+  const { negatif, positif } = useMemo(() => {
+    const bulanDari = new Map(events.map((e) => [e.id, e.bulan]))
+    const urut = (a: Feedback, b: Feedback) =>
+      (bulanDari.get(b.eventId) ?? '').localeCompare(bulanDari.get(a.eventId) ?? '') || b.confidence - a.confidence
+    return {
+      negatif: feedback.filter((f) => f.sentimen === 'negatif').sort(urut),
+      positif: feedback.filter((f) => f.sentimen === 'positif').sort(urut),
+    }
+  }, [events, feedback])
+
+  const daftarAktif = tabSentimen === 'negatif' ? negatif : positif
+  const terlihat = tampilkanSemua ? daftarAktif : daftarAktif.slice(0, 3)
+  const adalahNegatif = tabSentimen === 'negatif'
 
   return (
-    <Card className="bg-bg-card/75">
-      <CardHeader className="space-y-1.5">
+    <Card className="bg-white">
+      <CardHeader className="space-y-1.5 border-b border-border-default/70 pb-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-info-bg text-info">
+              <MessageSquareText className="size-4" aria-hidden />
+            </span>
             <h2 id="fb">Panel Feedback Peserta</h2>
           </CardTitle>
-          <Badge gaya="info">Hasil klasifikasi model AI</Badge>
+          <Badge gaya="info" className="gap-1.5">
+            <Sparkles className="size-3" aria-hidden />
+            Hasil klasifikasi model AI
+          </Badge>
         </div>
-        <CardDescription>Ringkasan sentimen pesan peserta yang masuk lewat Telegram H+1.</CardDescription>
+        <CardDescription className="text-xs">
+          Ringkasan sentimen pesan peserta yang masuk lewat Telegram H+1.
+        </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-5 pt-5">
         <div>
           <h3 className="font-sans text-sm font-semibold text-text-primary">% Feedback Positif per Event</h3>
           {perEvent.length === 0 ? (
@@ -378,16 +510,23 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
             <ul className="mt-3 space-y-3">
               {perEvent.map((p) => {
                 const nilai = (p.positif / p.total) * 100
+                const warnaBar = nilai >= 75 ? 'bg-success' : nilai >= 50 ? 'bg-warning' : 'bg-error'
+                const warnaTeks = nilai >= 75 ? 'text-success' : nilai >= 50 ? 'text-warning' : 'text-error'
                 return (
                   <li key={p.id} className="space-y-1.5 text-sm">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="truncate font-medium text-text-primary">{p.judul}</span>
-                      <span className="shrink-0 font-semibold text-success tabular-nums">
+                      <span className={cn('shrink-0 font-semibold tabular-nums', warnaTeks)}>
                         {persen(rasio(p.positif, p.total))}{' '}
                         <span className="font-normal text-text-secondary">({p.total})</span>
                       </span>
                     </div>
-                    <Progress value={nilai} aria-label={`${p.judul}: ${persen(rasio(p.positif, p.total))} positif`} />
+                    <Progress
+                      value={nilai}
+                      className="h-1.5"
+                      indicatorClassName={warnaBar}
+                      aria-label={`${p.judul}: ${persen(rasio(p.positif, p.total))} positif`}
+                    />
                   </li>
                 )
               })}
@@ -397,27 +536,112 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
 
         <Separator />
 
-        <div>
-          <h3 className="font-sans text-sm font-semibold text-text-primary">Feedback negatif terbaru</h3>
-          {negatif.length === 0 ? (
-            <p className="mt-2 text-sm text-text-secondary">Tidak ada feedback negatif pada filter ini.</p>
-          ) : (
-            <ul className="mt-3 space-y-3">
-              {negatif.map((f) => (
-                <li key={f.id} className="rounded-lg border border-error/50 bg-error-bg p-3.5 text-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Badge gaya="error">Negatif</Badge>
-                    <span className="text-xs font-medium text-error tabular-nums">
-                      Konf. {f.confidence.toFixed(2).replace('.', ',')}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-sans text-sm font-semibold text-text-primary">
+              Feedback {adalahNegatif ? 'negatif' : 'positif'} terbaru
+            </h3>
+            <div
+              role="group"
+              aria-label="Filter sentimen feedback"
+              className="inline-flex items-center gap-1 rounded-xl bg-bg-card/85 p-1"
+            >
+              {(
+                [
+                  { id: 'negatif', label: 'Negatif', jumlah: negatif.length },
+                  { id: 'positif', label: 'Positif', jumlah: positif.length },
+                ] as const
+              ).map((tab) => {
+                const aktif = tabSentimen === tab.id
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={aktif}
+                    onClick={() => {
+                      setTabSentimen(tab.id)
+                      setTampilkanSemua(false)
+                    }}
+                    className={cn(
+                      'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-all duration-200 ease-lembut',
+                      aktif
+                        ? 'bg-white font-semibold text-text-primary shadow-xs'
+                        : 'text-text-secondary hover:text-text-primary',
+                    )}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={cn(
+                        'rounded-full px-1.5 py-0.5 text-[10px] tabular-nums',
+                        aktif
+                          ? tab.id === 'negatif'
+                            ? 'bg-error-bg text-error'
+                            : 'bg-success-bg text-success'
+                          : 'bg-bg-page/70 text-text-secondary',
+                      )}
+                    >
+                      {tab.jumlah}
                     </span>
-                  </div>
-                  <p className="mt-2 leading-relaxed text-text-primary">“{f.teks}”</p>
-                  <p className="mt-1.5 text-xs text-text-secondary">
-                    {judulDari.get(f.eventId)} · {f.sumber}
-                  </p>
-                </li>
-              ))}
-            </ul>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {terlihat.length === 0 ? (
+            <p className="text-sm text-text-secondary">
+              Tidak ada feedback {adalahNegatif ? 'negatif' : 'positif'} pada filter ini.
+            </p>
+          ) : (
+            <>
+              <ul className="space-y-3">
+                {terlihat.map((f) => (
+                  <li
+                    key={f.id}
+                    className={cn(
+                      'animate-muncul-lembut rounded-xl border p-3.5 text-sm transition-colors',
+                      adalahNegatif
+                        ? 'border-error/30 bg-error-bg/65 hover:border-error/50'
+                        : 'border-success/30 bg-success-bg/55 hover:border-success/50',
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Badge gaya={adalahNegatif ? 'error' : 'success'}>{adalahNegatif ? 'Negatif' : 'Positif'}</Badge>
+                      <span
+                        className={cn(
+                          'text-xs font-medium tabular-nums',
+                          adalahNegatif ? 'text-error' : 'text-success',
+                        )}
+                      >
+                        Konf. {f.confidence.toFixed(2).replace('.', ',')}
+                      </span>
+                    </div>
+                    <p className="mt-2 leading-relaxed text-text-primary">“{f.teks}”</p>
+                    <p className="mt-1.5 text-xs text-text-secondary">
+                      {judulDari.get(f.eventId)} · {f.sumber}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+
+              {daftarAktif.length > 3 && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-9 w-full text-xs"
+                  onClick={() => setTampilkanSemua((v) => !v)}
+                >
+                  <span>{tampilkanSemua ? 'Tampilkan 3 terbaru' : `Lihat semua (${daftarAktif.length})`}</span>
+                  <ChevronDown
+                    aria-hidden
+                    className={cn(
+                      'size-3.5 transition-transform duration-200 ease-lembut',
+                      tampilkanSemua && 'rotate-180',
+                    )}
+                  />
+                </Button>
+              )}
+            </>
           )}
         </div>
       </CardContent>
@@ -444,20 +668,29 @@ function Isi({ data }: { data: DataDashboard }) {
 
   return (
     <TooltipProvider>
-      <Card>
-        <CardHeader className="pb-0">
-          <CardTitle className="text-base">Filter Data</CardTitle>
-          <CardDescription>Saring performa berdasarkan lokasi kegiatan, rentang periode, atau tema.</CardDescription>
+      <Card className="bg-white">
+        <CardHeader className="border-b border-border-default/70 pb-4">
+          <div className="space-y-1">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-bg-card text-primary">
+                <SlidersHorizontal className="size-3.5" aria-hidden />
+              </span>
+              Filter Data
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Saring performa berdasarkan lokasi kegiatan, rentang periode, atau tema.
+            </CardDescription>
+          </div>
           {adaFilterAktif && (
             <CardAction>
-              <Button variant="secondary" onClick={() => setFilter(FILTER_AWAL)}>
-                <RotateCcw className="size-4" aria-hidden />
+              <Button variant="secondary" className="h-9 px-3 text-xs" onClick={() => setFilter(FILTER_AWAL)}>
+                <RotateCcw className="size-3.5" aria-hidden />
                 Reset
               </Button>
             </CardAction>
           )}
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-4">
           <div className="grid gap-4 md:grid-cols-3">
             <FilterSelect
               label="Lokasi"
@@ -501,13 +734,14 @@ function Isi({ data }: { data: DataDashboard }) {
       </Card>
 
       {hasil.events.length === 0 ? (
-        <Card className="bg-bg-card/80 text-center" role="status">
-          <CardContent className="space-y-3 py-8">
+        <Card className="bg-white text-center" role="status">
+          <CardContent className="space-y-3 py-10">
             <h2 className="font-heading text-lg font-bold">Tidak ada event pada filter ini</h2>
             <p className="text-sm text-text-secondary">
               Coba ganti lokasi, periode, atau tema agar data muncul kembali.
             </p>
             <Button variant="secondary" onClick={() => setFilter(FILTER_AWAL)}>
+              <RotateCcw className="size-4" aria-hidden />
               Reset filter
             </Button>
           </CardContent>
@@ -515,34 +749,47 @@ function Isi({ data }: { data: DataDashboard }) {
       ) : (
         <>
           <p className="text-sm text-text-secondary" aria-live="polite">
-            Menampilkan <strong className="font-semibold text-text-primary">{hasil.events.length}</strong> event dan{' '}
-            <strong className="font-semibold text-text-primary">{total}</strong> feedback.
+            Menampilkan <strong className="font-semibold text-text-primary tabular-nums">{hasil.events.length}</strong>{' '}
+            event dan <strong className="font-semibold text-text-primary tabular-nums">{total}</strong> feedback.
           </p>
 
-          <ul className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4" aria-label="Metrik utama">
+          {/* 4 Kartu KPI performa sejajar 1 baris di desktop (konsisten dengan KelolaEvent & Pendaftar) */}
+          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Metrik utama">
             <KartuMetrik
               kunci="fill"
-              nilai={persen(rasio(s.pendaftar, s.target))}
+              rasioNilai={rasio(s.pendaftar, s.target)}
               rincian={`${s.pendaftar} dari ${s.target} kursi terisi`}
               gaya="info"
+              ikon={Users}
+              warnaIkon="bg-primary/10 text-primary"
+              warnaBar="bg-primary"
             />
             <KartuMetrik
               kunci="attendance"
-              nilai={persen(rasio(s.hadir, s.pendaftar))}
+              rasioNilai={rasio(s.hadir, s.pendaftar)}
               rincian={`${s.hadir} dari ${s.pendaftar} pendaftar hadir`}
               gaya="success"
+              ikon={UserCheck}
+              warnaIkon="bg-success-bg text-success"
+              warnaBar="bg-success"
             />
             <KartuMetrik
               kunci="achievement"
-              nilai={persen(rasio(s.hadir, s.target))}
+              rasioNilai={rasio(s.hadir, s.target)}
               rincian={`${s.hadir} dari ${s.target} target peserta`}
               gaya="info"
+              ikon={Target}
+              warnaIkon="bg-info-bg text-info"
+              warnaBar="bg-info"
             />
             <KartuMetrik
               kunci="positif"
-              nilai={persen(rasio(positif, total))}
+              rasioNilai={rasio(positif, total)}
               rincian={total > 0 ? `${positif} dari ${total} feedback positif` : 'Belum ada feedback'}
               gaya="success"
+              ikon={ThumbsUp}
+              warnaIkon="bg-accent/15 text-accent"
+              warnaBar="bg-accent"
             />
           </ul>
 
@@ -563,15 +810,20 @@ export default function Dashboard() {
   const data = useAsync(ambilDashboard, [])
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-[28px] font-bold md:text-4xl">Dashboard Performa Event &amp; Feedback</h1>
+          <h1 className="font-heading text-2xl font-bold tracking-tight md:text-3xl">
+            Dashboard Performa Event &amp; Feedback
+          </h1>
           <p className="text-sm text-text-secondary">
             Pantau tingkat keterisian, kehadiran peserta, dan sentimen ulasan event Javara.
           </p>
         </div>
-        <Badge gaya="info">Data synthetic</Badge>
-      </div>
+        <Badge gaya="info" className="gap-1.5">
+          <Database className="size-3" aria-hidden />
+          Data synthetic
+        </Badge>
+      </header>
       <Alert gaya="info" judul="Data synthetic">
         Seluruh angka event, pendaftar, kehadiran, dan feedback pada prototipe ini berasal dari data synthetic tim,
         bukan data transaksi nyata.
@@ -579,36 +831,36 @@ export default function Dashboard() {
 
       {data.state.status === 'loading' && (
         <KerangkaMuat label="Memuat dashboard" className="space-y-4">
-          <Card>
+          <Card className="bg-white">
             <CardContent className="grid gap-4 pt-5 md:grid-cols-3">
               {[0, 1, 2].map((i) => (
                 <div key={i} className="space-y-2">
-                  <Skeleton className="h-4 w-20" />
-                  <Skeleton className="h-11 w-full" />
+                  <Skeleton className="h-3.5 w-20" />
+                  <Skeleton className="h-11 w-full rounded-md" />
                   <Skeleton className="h-3 w-36" />
                 </div>
               ))}
             </CardContent>
           </Card>
           <Skeleton className="h-4 w-52" />
-          <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
-              <Card key={i} className="bg-bg-card/85">
-                <CardContent className="space-y-3 pt-5">
-                  <div className="flex justify-between gap-2">
-                    <Skeleton className="h-3.5 w-24" />
-                    <Skeleton className="size-5 rounded-full" />
-                  </div>
-                  <Skeleton className="h-8 w-20" />
-                  <Skeleton className="h-3 w-28" />
-                  <Skeleton className="h-6 w-32 max-w-full rounded-full" />
-                </CardContent>
+              <Card key={i} className="bg-white p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <Skeleton className="size-8 rounded-lg" />
+                  <Skeleton className="size-6 rounded-md" />
+                </div>
+                <Skeleton className="mt-3 h-3.5 w-24" />
+                <Skeleton className="mt-2 h-8 w-20" />
+                <Skeleton className="mt-2 h-1.5 w-full rounded-full" />
+                <Skeleton className="mt-2 h-3 w-28" />
+                <Skeleton className="mt-3 h-5 w-32 max-w-full rounded-md" />
               </Card>
             ))}
           </div>
           <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
             <div className="space-y-4">
-              <Card>
+              <Card className="bg-white">
                 <CardContent className="space-y-4 pt-5">
                   <Skeleton className="h-5 w-48" />
                   <div className="flex h-48 items-end gap-4">
@@ -618,7 +870,7 @@ export default function Dashboard() {
                   </div>
                 </CardContent>
               </Card>
-              <Card>
+              <Card className="bg-white">
                 <CardContent className="space-y-4 pt-5">
                   <Skeleton className="h-5 w-40" />
                   <div className="flex h-44 items-end gap-3">
@@ -629,11 +881,11 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
             </div>
-            <Card className="bg-bg-card/75">
+            <Card className="bg-white">
               <CardContent className="space-y-4 pt-5">
                 <Skeleton className="h-5 w-44" />
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="space-y-2 rounded-lg border border-border-default p-3">
+                  <div key={i} className="space-y-2 rounded-xl border border-border-default p-3.5">
                     <div className="flex gap-2">
                       <Skeleton className="h-6 w-20 rounded-full" />
                       <Skeleton className="h-6 w-28 rounded-full" />
@@ -647,14 +899,14 @@ export default function Dashboard() {
         </KerangkaMuat>
       )}
       {data.state.status === 'error' && (
-        <>
+        <div className="space-y-3">
           <Alert gaya="error" judul="Dashboard belum bisa dimuat">
             {data.state.pesan}
           </Alert>
           <Button variant="secondary" onClick={data.ulangi}>
             Coba lagi
           </Button>
-        </>
+        </div>
       )}
       {data.state.status === 'success' && <Isi data={data.state.data} />}
     </div>
