@@ -2,33 +2,32 @@
 
 Dokumen ini menyatukan apa yang **dikirim dan diharapkan** front-end dari back-end. Isinya diambil langsung dari kode di `src/lib/*` (tipe TypeScript dan perilaku data dummy), jadi bagian "Perilaku yang diharapkan" adalah perilaku dummy yang FE sudah tangani, bukan keputusan final. Bila BE berbeda, sepakati lalu ubah dokumen ini dan file `lib/` yang bersangkutan bersamaan. Gambaran lapisan kode ada di [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Status pemetaan ke kontrak BE (25 Nov 2026)
+## Status pemetaan ke kontrak BE v1.2 (8 Des 2026)
 
-Bentuk data di dokumen ini adalah bentuk **di dalam FE**. Saat `VITE_USE_DUMMY=false`, `src/lib/kontrak.ts` menerjemahkannya ke kontrak BE v1.1-draft (`docs/api-contract.md` di repo `javara-events-api`): nama field `snake_case`, bungkus `{ success, data }`, dan galat `{ error: { code, message } }`. Halaman tidak berubah. Pemetaan ini belum diuji terhadap BE sungguhan, karena `main` BE baru punya endpoint `health`.
+Bentuk data di bagian detail di bawah adalah bentuk **di dalam FE**. Saat `VITE_USE_DUMMY=false`, `src/lib/kontrak.ts` dan modul `src/lib/*` menerjemahkannya langsung ke kontrak BE v1.2 (`api-contract.md` + OpenAPI `javara-events-api` PR #18, #20, #21, #22 & kesepakatan WBS 4.6.1): nama field `snake_case`, bungkus `{ success, data }`, dan galat `{ error: { code, message } }`.
 
-| Hal                  | Di FE                                             | Di kontrak BE                                                                            |
-| -------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Ubah event           | `PUT /events/:id`                                 | `PATCH /events/:eventId`                                                                 |
-| Daftar event admin   | `GET /admin/events`                               | `GET /events` dengan token (ASUMSI)                                                      |
-| Daftar event peserta | `GET /events`                                     | `GET /events?status=published`                                                           |
-| Kehadiran            | `PATCH /registrations/:id/attendance`             | `PATCH /events/:eventId/attendances/:registrationId`                                     |
-| Buat promosi         | `POST /events/:id/promo`                          | `POST /events/:eventId/promo-drafts/generate`                                            |
-| Ulang gambar         | `POST /promo/:draftId/images`                     | `POST /promo-drafts/:draftId/retry-image`                                                |
-| Dashboard            | `GET /dashboard/events` dan `/dashboard/feedback` | `GET /dashboard/summary` (baris dari `data.events`) dan `GET /feedbacks` (semua halaman) |
-| Event 404            | `null`                                            | `404 NOT_FOUND` dipetakan ke "Event tidak ditemukan"                                     |
-| Timeout chat         | 30 detik                                          | 35 detik, karena BE menunggu AI sampai 30 detik                                          |
+| Hal                  | Di dalam FE (`src/lib/*`)                                                                          | Di kontrak BE v1.2 (`/api/v1/...`)                                                                                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Login admin          | `token` di `sessionStorage`                                                                        | `POST /auth/login` → `data.access_token` (`Bearer`), semua endpoint admin dilindungi `requireAdminAuth`                                                                                                            |
+| Tema event           | 5 enum baku `Tema` (`shop`, `eat`, `learn`, `artisan_collab`, `workshop_tasting`)                  | `theme` wajib pakai 5 enum v1.2; `collaborator` & `description` boleh `null`; `agenda` tidak dikirim ke BE                                                                                                         |
+| Daftar event publik  | `GET /events` (`status: 'aktif'`)                                                                  | `GET /events?status=published` + `registrations_count` (PR #22)                                                                                                                                                    |
+| Kelola event admin   | `adminDaftarEvents` / `adminSimpanEvent`                                                           | `GET /events`, `POST /events`, `PATCH /events/:eventId`, `DELETE /events/:eventId`                                                                                                                                 |
+| Pendaftaran peserta  | `{ nama, kontak, telegram }` → `{ kode, telegramLink }`                                            | `POST /events/:eventId/registrations` body `{ user_name, user_contact, telegram_opt_in }` → `telegram_deep_link` (PR #18)                                                                                          |
+| Pendaftar & hadir    | `ambilPendaftar` + `tandaiHadir`                                                                   | `Promise.all` `GET /events/:eventId/registrations` (`telegram_linked`) + `GET /events/:eventId/attendances`; `PATCH /events/:eventId/attendances/:registrationId` body `{ is_attended }`                           |
+| Chat web             | `kirimPesan` (`sesiId` UUID v4)                                                                    | `POST /chat` body `{ message, session_id, event_id? }` (PR #20), timeout 35 detik                                                                                                                                  |
+| Generator promosi AI | `ambilDraftTerbaru`, `generatePromo`, `simpanCaptionPromo`, `ulangiGambar`, `segarkanTautanGambar` | `GET/POST /events/:eventId/promo-drafts(/generate)`, `PATCH /promo-drafts/:draftId`, `GET /promo-drafts/:draftId/download?ratio=4:5\|9:16`, `POST /promo-drafts/:draftId/retry-image`                              |
+| Dashboard & feedback | `ambilDashboard` (`BarisEvent`, `Feedback`)                                                        | `GET /dashboard/summary` (`events[]`: `id`, `total_registrations`, `total_attendances`, `collaborator`, `status`, kecualikan `draft`/`cancelled`) + `GET /feedbacks` (`sentiment`: `"positive"\|"negative"\|null`) |
 
-Status event: `published` dan `ongoing` tampil sebagai `aktif`; `draft`, `completed`, dan `cancelled` tampil sebagai `draft`. Menyimpan event yang `completed` dari panel admin akan mengubahnya menjadi `draft`; perlu keputusan sebelum dipakai sungguhan. Feedback yang `sentiment`-nya `null` dibuang dari dashboard.
+Status event: `published` dan `ongoing` tampil sebagai `aktif` (`ongoing` dipertahankan bila tidak diubah ke `draft`); `draft`, `completed`, dan `cancelled` tampil sebagai `draft` di katalog. Feedback dengan `sentiment: null` (`unclassified`) dibuang agar tidak masuk penyebut `positive_feedback_rate`.
 
-### Asumsi pemetaan (belum tertulis di kontrak, konfirmasi ke Bardana)
+### Poin yang sudah dikonfirmasi bersama BE & DS (6–8 Des 2026)
 
-1. Body `POST/PATCH /events`: `title, description, scheduled_at, location_type, location_name, collaborator, agenda, target_participants, status`. `id` tidak dikirim; BE yang membuatnya. `scheduled_at` dihitung dari tanggal dan jam WIB.
-2. Event dari BE memuat `agenda` (array teks) dan `registrations_count`.
-3. Body pendaftaran: `name, contact, telegram_opt_in`. Response: `code` (atau `registration_code`) dan `telegram_link`.
-4. Pendaftar: `id, name, contact, telegram_status` (`linked|pending|none`), `attended`. Body kehadiran: `{ "attended": true }`.
-5. Chat: response memuat `route` (atau `source`) agar label "Sumber" terisi; tanpa itu label menjadi "Asisten Javara".
-6. Daftar selain `/feedbacks` boleh berupa array langsung atau `{ items: [...] }`.
-7. Login mengembalikan token di `data.token`.
+1. `POST /auth/login` mengembalikan token di `data.access_token` (`token_type: "Bearer"`), dipakai pada semua endpoint admin (PR #21).
+2. `GET /events` & `GET /events/:eventId` menyertakan `registrations_count` (PR #22); `POST/PATCH /events` wajib mengirim `theme` (5 enum v1.2) dan tidak mengirim `agenda` karena Joi BE menolak field asing (`422`).
+3. `POST /events/:eventId/registrations` menerima `{ user_name, user_contact, telegram_opt_in }` dan mengembalikan `telegram_deep_link` + `telegram_linked` (PR #18).
+4. `GET /events/:eventId/registrations` digabungkan di FE dengan `GET /events/:eventId/attendances`; `PATCH /events/:eventId/attendances/:registrationId` menerima `{ is_attended: boolean }`.
+5. `GET /dashboard/summary` memakai `id`, `total_registrations`, `total_attendances`, plus `collaborator` (filter `none` untuk mandiri) & `status` (kecualikan `draft`/`cancelled` dari KPI aktif); `GET /feedbacks` memakai `sentiment` `"positive" | "negative" | null`.
+6. `POST /chat` menerima `{ message, session_id (UUID v4), event_id? }` dan mengembalikan `{ reply, session_id, route }` (PR #20).
 
 ## Aturan umum
 

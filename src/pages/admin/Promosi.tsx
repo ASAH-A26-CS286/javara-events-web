@@ -13,6 +13,7 @@ import {
   MapPin,
   RefreshCw,
   RotateCcw,
+  Save,
   Sparkles,
   Users,
   X,
@@ -28,7 +29,15 @@ import { KerangkaBaris, KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { useAsync } from '@/hooks/useAsync'
 import { pesanGalat } from '@/lib/api'
 import { adminDaftarEvents } from '@/lib/events'
-import { generatePromo, ulangiGambar, unduhPng, type DraftPromo } from '@/lib/promo'
+import {
+  ambilDraftTerbaru,
+  generatePromo,
+  segarkanTautanGambar,
+  simpanCaptionPromo,
+  ulangiGambar,
+  unduhPng,
+  type DraftPromo,
+} from '@/lib/promo'
 import { formatTanggal } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -158,7 +167,7 @@ function KartuPoster({
 interface LightboxPosterProps {
   rasio: RasioPoster | null
   judulEvent: string
-  gambar: { r45: string; r916: string } | null
+  gambar: { r45: string | null; r916: string | null } | null
   mengunduh: RasioPoster | null
   terunduh: RasioPoster | null
   onTutup: () => void
@@ -176,27 +185,27 @@ function LightboxPoster({
   onGantiRasio,
   onUnduh,
 }: LightboxPosterProps) {
-  const terbuka = Boolean(rasio && gambar)
+  const url = rasio && gambar ? (rasio === '4:5' ? gambar.r45 : gambar.r916) : null
+  const terbuka = Boolean(rasio && url)
 
   useEffect(() => {
-    if (!terbuka) return
+    if (!terbuka || !gambar) return
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onTutup()
-      if (e.key === 'ArrowLeft') onGantiRasio('4:5')
-      if (e.key === 'ArrowRight') onGantiRasio('9:16')
+      if (e.key === 'ArrowLeft' && gambar.r45) onGantiRasio('4:5')
+      if (e.key === 'ArrowRight' && gambar.r916) onGantiRasio('9:16')
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
       document.body.style.overflow = prevOverflow
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [terbuka, onTutup, onGantiRasio])
+  }, [terbuka, gambar, onTutup, onGantiRasio])
 
-  if (!terbuka || !rasio || !gambar || typeof document === 'undefined') return null
+  if (!terbuka || !rasio || !gambar || !url || typeof document === 'undefined') return null
 
-  const url = rasio === '4:5' ? gambar.r45 : gambar.r916
   const sedangUnduh = mengunduh === rasio
   const baruTerunduh = terunduh === rasio
 
@@ -251,14 +260,16 @@ function LightboxPoster({
           >
             {(['4:5', '9:16'] as const).map((r) => {
               const aktif = rasio === r
+              const tersedia = Boolean(r === '4:5' ? gambar.r45 : gambar.r916)
               return (
                 <button
                   key={r}
                   type="button"
+                  disabled={!tersedia}
                   aria-pressed={aktif}
                   onClick={() => onGantiRasio(r)}
                   className={cn(
-                    'h-9 flex-1 cursor-pointer rounded-lg px-3 text-xs font-medium whitespace-nowrap transition-all duration-200 ease-lembut sm:flex-initial',
+                    'h-9 flex-1 cursor-pointer rounded-lg px-3 text-xs font-medium whitespace-nowrap transition-all duration-200 ease-lembut disabled:pointer-events-none disabled:opacity-45 sm:flex-initial',
                     aktif
                       ? 'bg-white font-semibold text-text-primary shadow-xs'
                       : 'text-text-secondary hover:text-text-primary',
@@ -309,17 +320,20 @@ export default function Promosi() {
   const daftar = events.state.status === 'success' ? events.state.data : []
   const event = daftar.find((e) => e.id === eventParam) ?? daftar[0]
 
+  const draftRiwayat = useAsync(() => (event ? ambilDraftTerbaru(event.id) : Promise.resolve(null)), [event?.id])
   const [draft, setDraft] = useState<DraftTerkait | null>(null)
-  const [caption, setCaption] = useState('')
-  const [proses, setProses] = useState<'diam' | 'generate' | 'gambar'>('diam')
+  const [suntingan, setSuntingan] = useState<{ draftId: string; teks: string } | null>(null)
+  const [proses, setProses] = useState<'diam' | 'generate' | 'gambar' | 'simpan'>('diam')
   const [mengunduh, setMengunduh] = useState<RasioPoster | null>(null)
   const [terunduh, setTerunduh] = useState<RasioPoster | null>(null)
   const [tersalin, setTersalin] = useState(false)
+  const [tersimpan, setTersimpan] = useState(false)
   const [pratinjau, setPratinjau] = useState<RasioPoster | null>(null)
   const [galat, setGalat] = useState<string | null>(null)
 
   const timerSalinRef = useRef<number | null>(null)
   const timerUnduhRef = useRef<number | null>(null)
+  const timerSimpanRef = useRef<number | null>(null)
   const selectEventId = useId()
   const captionId = useId()
 
@@ -327,18 +341,29 @@ export default function Promosi() {
     return () => {
       if (timerSalinRef.current) window.clearTimeout(timerSalinRef.current)
       if (timerUnduhRef.current) window.clearTimeout(timerUnduhRef.current)
+      if (timerSimpanRef.current) window.clearTimeout(timerSimpanRef.current)
     }
   }, [])
 
-  // Hanya tampilkan draf yang memang milik event terpilih agar pindah via deep-link selalu bersih tanpa useEffect setState.
-  const draftAktif = draft && event && draft.eventId === event.id ? draft : null
+  // Utamakan draf hasil generate/edit sesi ini; bila belum ada dan BE punya riwayat tersimpan, tampilkan riwayat terbaru.
+  const draftDariRiwayat =
+    event && draftRiwayat.state.status === 'success' && draftRiwayat.state.data
+      ? { ...draftRiwayat.state.data, eventId: event.id }
+      : null
+  const draftAktif = draft && event && draft.eventId === event.id ? draft : draftDariRiwayat
+  const caption = draftAktif
+    ? suntingan && suntingan.draftId === draftAktif.draftId
+      ? suntingan.teks
+      : draftAktif.caption
+    : ''
 
   function gantiEvent(idBaru: string) {
     setSearchParams({ event: idBaru }, { replace: true })
     setDraft(null)
-    setCaption('')
+    setSuntingan(null)
     setGalat(null)
     setTersalin(false)
+    setTersimpan(false)
     setTerunduh(null)
     setPratinjau(null)
   }
@@ -348,14 +373,32 @@ export default function Promosi() {
     setProses('generate')
     setGalat(null)
     setTersalin(false)
+    setTersimpan(false)
     setTerunduh(null)
     setPratinjau(null)
     try {
       const d = await generatePromo(event)
       setDraft({ ...d, eventId: event.id })
-      setCaption(d.caption)
+      setSuntingan(null)
     } catch (e) {
       setGalat(`Draft belum bisa dibuat. ${pesan(e)}`)
+    }
+    setProses('diam')
+  }
+
+  async function simpanCaption() {
+    if (!draftAktif || !caption.trim()) return
+    setProses('simpan')
+    setGalat(null)
+    try {
+      const captionFinal = await simpanCaptionPromo(draftAktif.draftId, caption.trim())
+      setDraft({ ...draftAktif, caption: captionFinal })
+      setSuntingan(null)
+      setTersimpan(true)
+      if (timerSimpanRef.current) window.clearTimeout(timerSimpanRef.current)
+      timerSimpanRef.current = window.setTimeout(() => setTersimpan(false), 2500)
+    } catch (e) {
+      setGalat(`Suntingan caption belum bisa disimpan. ${pesan(e)}`)
     }
     setProses('diam')
   }
@@ -365,7 +408,10 @@ export default function Promosi() {
     setProses('gambar')
     setGalat(null)
     try {
-      const gambar = await ulangiGambar(event, draftAktif.draftId)
+      const rasioGagal: RasioPoster[] = []
+      if (!draftAktif.gambar.r45) rasioGagal.push('4:5')
+      if (!draftAktif.gambar.r916) rasioGagal.push('9:16')
+      const gambar = await ulangiGambar(event, draftAktif.draftId, rasioGagal)
       setDraft({ ...draftAktif, gambar })
     } catch (e) {
       setGalat(`Gambar belum bisa dibuat. ${pesan(e)}`)
@@ -390,7 +436,25 @@ export default function Promosi() {
     setMengunduh(rasio)
     try {
       const nama = `${event?.id ?? 'event'}-${rasio.replace(':', 'x')}.png`
-      await unduhPng(url, nama)
+      await unduhPng(
+        url,
+        nama,
+        draftAktif
+          ? async () => {
+              const urlBaru = await segarkanTautanGambar(draftAktif.draftId, rasio)
+              if (urlBaru) {
+                setDraft({
+                  ...draftAktif,
+                  gambar: {
+                    ...draftAktif.gambar,
+                    ...(rasio === '4:5' ? { r45: urlBaru } : { r916: urlBaru }),
+                  },
+                })
+              }
+              return urlBaru
+            }
+          : undefined,
+      )
       setTerunduh(rasio)
       if (timerUnduhRef.current) window.clearTimeout(timerUnduhRef.current)
       timerUnduhRef.current = window.setTimeout(() => setTerunduh(null), 2000)
@@ -405,10 +469,8 @@ export default function Promosi() {
   const jumlahKata = caption.trim() ? caption.trim().split(/\s+/).length : 0
   const captionBerubah = Boolean(draftAktif && caption !== draftAktif.caption)
   const warnaBarCaption = persenCaption >= 95 ? 'bg-error' : persenCaption >= 80 ? 'bg-warning' : 'bg-accent'
-  const gambarSiap =
-    draftAktif && draftAktif.gambar.r45 && draftAktif.gambar.r916
-      ? { r45: draftAktif.gambar.r45, r916: draftAktif.gambar.r916 }
-      : null
+  const adaGambar = Boolean(draftAktif && (draftAktif.gambar.r45 || draftAktif.gambar.r916))
+  const gambarParsialGagal = Boolean(draftAktif && adaGambar && (!draftAktif.gambar.r45 || !draftAktif.gambar.r916))
 
   return (
     <div className="space-y-6">
@@ -649,32 +711,60 @@ export default function Promosi() {
                   </div>
                 </CardHeader>
 
-                <CardContent className="pt-5">
-                  {gambarSiap ? (
-                    <div className="grid items-start gap-5 sm:grid-cols-2">
-                      <KartuPoster
-                        rasio="4:5"
-                        labelFormat="Feed Instagram"
-                        url={gambarSiap.r45}
-                        kelasRasio="aspect-[4/5]"
-                        judulEvent={event.judul}
-                        mengunduh={mengunduh === '4:5'}
-                        terunduh={terunduh === '4:5'}
-                        onPerbesar={() => setPratinjau('4:5')}
-                        onUnduh={() => unduh('4:5', gambarSiap.r45)}
-                      />
-                      <KartuPoster
-                        rasio="9:16"
-                        labelFormat="Story & Reels"
-                        url={gambarSiap.r916}
-                        kelasRasio="aspect-[9/16]"
-                        judulEvent={event.judul}
-                        mengunduh={mengunduh === '9:16'}
-                        terunduh={terunduh === '9:16'}
-                        onPerbesar={() => setPratinjau('9:16')}
-                        onUnduh={() => unduh('9:16', gambarSiap.r916)}
-                      />
-                    </div>
+                <CardContent className="space-y-4 pt-5">
+                  {adaGambar ? (
+                    <>
+                      <div className="grid items-start gap-5 sm:grid-cols-2">
+                        {draftAktif.gambar.r45 ? (
+                          <KartuPoster
+                            rasio="4:5"
+                            labelFormat="Feed Instagram"
+                            url={draftAktif.gambar.r45}
+                            kelasRasio="aspect-[4/5]"
+                            judulEvent={event.judul}
+                            mengunduh={mengunduh === '4:5'}
+                            terunduh={terunduh === '4:5'}
+                            onPerbesar={() => setPratinjau('4:5')}
+                            onUnduh={() => unduh('4:5', draftAktif.gambar.r45!)}
+                          />
+                        ) : (
+                          <div className="flex aspect-[4/5] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-error/40 bg-error-bg/40 p-4 text-center">
+                            <p className="text-sm font-semibold text-error">Poster 4:5 gagal dibuat</p>
+                            <p className="text-xs text-text-secondary">Caption dan poster lainnya tetap tersimpan.</p>
+                          </div>
+                        )}
+                        {draftAktif.gambar.r916 ? (
+                          <KartuPoster
+                            rasio="9:16"
+                            labelFormat="Story & Reels"
+                            url={draftAktif.gambar.r916}
+                            kelasRasio="aspect-[9/16]"
+                            judulEvent={event.judul}
+                            mengunduh={mengunduh === '9:16'}
+                            terunduh={terunduh === '9:16'}
+                            onPerbesar={() => setPratinjau('9:16')}
+                            onUnduh={() => unduh('9:16', draftAktif.gambar.r916!)}
+                          />
+                        ) : (
+                          <div className="flex aspect-[9/16] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-error/40 bg-error-bg/40 p-4 text-center">
+                            <p className="text-sm font-semibold text-error">Poster 9:16 gagal dibuat</p>
+                            <p className="text-xs text-text-secondary">Caption dan poster lainnya tetap tersimpan.</p>
+                          </div>
+                        )}
+                      </div>
+                      {gambarParsialGagal && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          loading={proses === 'gambar'}
+                          disabled={sibuk}
+                          onClick={muatGambar}
+                        >
+                          {proses !== 'gambar' && <RefreshCw className="size-4" aria-hidden />}
+                          {proses === 'gambar' ? 'Membuat ulang gambar...' : 'Ulangi Gambar yang Gagal'}
+                        </Button>
+                      )}
+                    </>
                   ) : (
                     <div className="space-y-4">
                       <Alert gaya="error" judul="Gambar gagal dibuat">
@@ -726,7 +816,7 @@ export default function Promosi() {
                       {captionBerubah && (
                         <button
                           type="button"
-                          onClick={() => setCaption(draftAktif.caption)}
+                          onClick={() => setSuntingan(null)}
                           className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-bg-card"
                         >
                           <RotateCcw className="size-3" aria-hidden />
@@ -738,7 +828,7 @@ export default function Promosi() {
                     <textarea
                       id={captionId}
                       value={caption}
-                      onChange={(e) => setCaption(e.target.value)}
+                      onChange={(e) => setSuntingan({ draftId: draftAktif.draftId, teks: e.target.value })}
                       maxLength={MAKS_CAPTION}
                       rows={8}
                       className="min-h-48 w-full resize-y rounded-lg border border-border-default bg-bg-page/60 px-3.5 py-3 text-sm leading-relaxed text-text-primary transition-colors placeholder:text-text-secondary/75 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/15 focus:outline-none"
@@ -772,6 +862,19 @@ export default function Promosi() {
 
                   {/* Tombol aksi ramah mobile & desktop */}
                   <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {captionBerubah && (
+                      <Button
+                        type="button"
+                        variant="highlight"
+                        loading={proses === 'simpan'}
+                        disabled={sibuk || !caption.trim()}
+                        onClick={simpanCaption}
+                        className="flex-1 whitespace-nowrap sm:flex-initial"
+                      >
+                        {proses !== 'simpan' && <Save className="size-4" aria-hidden />}
+                        {proses === 'simpan' ? 'Menyimpan...' : 'Simpan Suntingan'}
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       onClick={salin}
@@ -806,7 +909,12 @@ export default function Promosi() {
                   </div>
 
                   <div aria-live="polite" className="min-h-5">
-                    {tersalin && (
+                    {tersimpan && (
+                      <p className="animate-muncul-lembut text-xs font-medium text-success">
+                        Suntingan caption tersimpan pada draf promosi.
+                      </p>
+                    )}
+                    {tersalin && !tersimpan && (
                       <p className="animate-muncul-lembut text-xs font-medium text-success">
                         Caption tersalin ke papan klip. Pastikan sudah ditinjau sebelum diposting.
                       </p>
@@ -828,7 +936,7 @@ export default function Promosi() {
       <LightboxPoster
         rasio={pratinjau}
         judulEvent={event?.judul ?? ''}
-        gambar={gambarSiap}
+        gambar={draftAktif ? draftAktif.gambar : null}
         mengunduh={mengunduh}
         terunduh={terunduh}
         onTutup={() => setPratinjau(null)}

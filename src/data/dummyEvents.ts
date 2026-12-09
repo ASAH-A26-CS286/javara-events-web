@@ -5,6 +5,7 @@ export const dummyEvents: EventData[] = [
   {
     id: 'kelas-rempah-nusantara',
     judul: 'Kelas Memasak Rempah Nusantara',
+    tema: 'learn',
     deskripsi:
       'Pelajari teknik mengolah andaliman, cabai jawa, fuli, dan gula aren organik menjadi hidangan artisan sehat bersama Chef Raka Pratama di Javara Culture Kemang.',
     tanggal: '2026-11-28',
@@ -19,10 +20,12 @@ export const dummyEvents: EventData[] = [
     kuota: 30,
     terdaftar: 24,
     status: 'aktif',
+    statusAsli: 'published',
   },
   {
     id: 'workshop-kluwek-tempe',
     judul: 'Workshop Fermentasi Kluwek & Tempe',
+    tema: 'workshop_tasting',
     deskripsi:
       'Mengenal proses fermentasi tradisional kluwek dan tempe, dari pemilihan bahan hingga cita rasa yang khas.',
     tanggal: '2026-11-29',
@@ -37,10 +40,12 @@ export const dummyEvents: EventData[] = [
     kuota: 30,
     terdaftar: 27,
     status: 'aktif',
+    statusAsli: 'published',
   },
   {
     id: 'jelajah-gula-aren-kopi',
     judul: 'Jelajah Gula Aren & Kopi Artisan',
+    tema: 'artisan_collab',
     deskripsi: 'Sesi mencicipi dan meracik kopi dengan gula aren bersama petani mitra Javara.',
     tanggal: '2026-12-05',
     jam: '14:00 WIB',
@@ -51,10 +56,12 @@ export const dummyEvents: EventData[] = [
     kuota: 25,
     terdaftar: 15,
     status: 'draft',
+    statusAsli: 'draft',
   },
   {
     id: 'festival-jamu-nusantara',
     judul: 'Festival Jamu Nusantara',
+    tema: 'eat',
     deskripsi: 'Mencicipi dan belajar meracik jamu dari rempah pilihan Nusantara.',
     tanggal: '2026-12-12',
     jam: '10:00 WIB',
@@ -65,5 +72,6 @@ export const dummyEvents: EventData[] = [
     kuota: 20,
     terdaftar: 20,
     status: 'aktif',
+    statusAsli: 'published',
   },
 ]

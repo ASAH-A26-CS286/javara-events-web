@@ -1,7 +1,6 @@
-import { api } from '@/lib/api'
 import type { Bahasa } from '@/lib/bahasa'
 import { ambilEvent } from '@/lib/events'
-import { buka, hasilDaftarDariBE, pendaftaranKeBE } from '@/lib/kontrak'
+import { buka, hasilDaftarDariBE, pendaftaranKeBE, type HasilDaftarBE } from '@/lib/kontrak'
 
 export interface FormPendaftaran {
   nama: string
@@ -58,8 +57,7 @@ export async function daftarEvent(
     const kode = `JVR-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
     return { kode, eventId, telegramLink: f.telegram ? `https://t.me/JavaraEventBot?start=${kode}` : null }
   }
-  const d = buka<Parameters<typeof hasilDaftarDariBE>[0]>(
-    (await api.post(`/events/${eventId}/registrations`, pendaftaranKeBE(f))).data,
-  )
+  const { api } = await import('@/lib/api')
+  const d = buka<HasilDaftarBE>((await api.post(`/events/${eventId}/registrations`, pendaftaranKeBE(f))).data)
   return hasilDaftarDariBE(d, eventId)
 }

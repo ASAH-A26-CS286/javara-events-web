@@ -1,13 +1,15 @@
-import { api } from '@/lib/api'
 import { barisDariBE, buka, feedbackDariBE, type BarisBE, type FeedbackBE } from '@/lib/kontrak'
+import type { Lokasi, StatusEventBE, Tema } from '@/lib/types'
 
-export type Lokasi = 'Javara Store Kemang' | 'Lokasi Mitra'
+export type { Lokasi }
 
 /** Satu baris performa event. Angka hadir diisi dari tanda hadir di WBS 3.3.3. */
 export interface BarisEvent {
   id: string
   judul: string
-  tema: string
+  tema: Tema
+  kolaborator: string // string kosong = event mandiri (tanpa kolaborator; filter `collaborator=none`)
+  status?: StatusEventBE
   lokasi: Lokasi
   bulan: string // "2026-11"
   target: number
@@ -23,11 +25,13 @@ export interface Feedback {
   confidence: number
   teks: string
   sumber: string // contoh: "H+1 Telegram"
+  dibuatPada?: string
 }
 
 export interface DataDashboard {
   events: BarisEvent[]
   feedback: Feedback[]
+  isSynthetic: boolean
 }
 
 const pakaiDummy = import.meta.env.VITE_USE_DUMMY !== 'false'
@@ -35,12 +39,14 @@ const tunda = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const K: Lokasi = 'Javara Store Kemang'
 const M: Lokasi = 'Lokasi Mitra'
-// Data synthetic tim (WBS 12.2.3). Bukan data transaksi nyata.
+// Data synthetic tim (WBS 12.2.3) dengan 5 enum tema v1.2 dan kolaborator (termasuk mandiri). Bukan data transaksi nyata.
 const events: BarisEvent[] = [
   {
     id: 'e1',
     judul: 'Kelas Rempah Nusantara',
-    tema: 'Rempah',
+    tema: 'learn',
+    kolaborator: 'Chef Raka Pratama',
+    status: 'completed',
     lokasi: K,
     bulan: '2026-08',
     target: 30,
@@ -50,7 +56,9 @@ const events: BarisEvent[] = [
   {
     id: 'e2',
     judul: 'Workshop Kopi Nusantara',
-    tema: 'Kopi',
+    tema: 'artisan_collab',
+    kolaborator: 'Kedai Mitra Menteng',
+    status: 'completed',
     lokasi: M,
     bulan: '2026-09',
     target: 25,
@@ -60,7 +68,9 @@ const events: BarisEvent[] = [
   {
     id: 'e3',
     judul: 'Dasar Fermentasi Tempe',
-    tema: 'Fermentasi',
+    tema: 'workshop_tasting',
+    kolaborator: 'Komunitas Fermentasi Jakarta',
+    status: 'completed',
     lokasi: K,
     bulan: '2026-09',
     target: 30,
@@ -69,9 +79,11 @@ const events: BarisEvent[] = [
   },
   {
     id: 'e4',
-    judul: 'Jelajah Gula Aren',
-    tema: 'Rempah',
-    lokasi: M,
+    judul: 'Jelajah Gula Aren & Produk Organik',
+    tema: 'shop',
+    kolaborator: '',
+    status: 'completed',
+    lokasi: K,
     bulan: '2026-10',
     target: 25,
     pendaftar: 18,
@@ -80,7 +92,9 @@ const events: BarisEvent[] = [
   {
     id: 'e5',
     judul: 'Festival Jamu Nusantara',
-    tema: 'Jamu',
+    tema: 'eat',
+    kolaborator: 'Komunitas Jamu Tradisional',
+    status: 'completed',
     lokasi: K,
     bulan: '2026-10',
     target: 20,
@@ -90,7 +104,9 @@ const events: BarisEvent[] = [
   {
     id: 'e6',
     judul: 'Kelas Rempah Nusantara Seri 2',
-    tema: 'Rempah',
+    tema: 'learn',
+    kolaborator: 'Chef Raka Pratama',
+    status: 'completed',
     lokasi: K,
     bulan: '2026-11',
     target: 30,
@@ -100,7 +116,9 @@ const events: BarisEvent[] = [
   {
     id: 'e7',
     judul: 'Workshop Fermentasi Kluwek',
-    tema: 'Fermentasi',
+    tema: 'workshop_tasting',
+    kolaborator: 'Komunitas Fermentasi Jakarta',
+    status: 'published',
     lokasi: K,
     bulan: '2026-11',
     target: 30,
@@ -110,7 +128,9 @@ const events: BarisEvent[] = [
   {
     id: 'e8',
     judul: 'Kopi dan Rempah di Kafe Mitra',
-    tema: 'Kopi',
+    tema: 'artisan_collab',
+    kolaborator: 'Kedai Mitra Menteng',
+    status: 'completed',
     lokasi: M,
     bulan: '2026-11',
     target: 25,
@@ -119,8 +139,10 @@ const events: BarisEvent[] = [
   },
   {
     id: 'e9',
-    judul: 'Jamu Rumahan untuk Pemula',
-    tema: 'Jamu',
+    judul: 'Sajian Jamu Rumahan untuk Pemula',
+    tema: 'eat',
+    kolaborator: '',
+    status: 'published',
     lokasi: M,
     bulan: '2026-12',
     target: 25,
@@ -129,8 +151,10 @@ const events: BarisEvent[] = [
   },
   {
     id: 'e10',
-    judul: 'Workshop Fermentasi Tempe Lanjutan',
-    tema: 'Fermentasi',
+    judul: 'Pasar Pangan Artisan & Cicip Tempe',
+    tema: 'shop',
+    kolaborator: 'Komunitas Fermentasi Jakarta',
+    status: 'published',
     lokasi: M,
     bulan: '2026-12',
     target: 20,
@@ -310,19 +334,32 @@ const feedback: Feedback[] = [
   },
 ]
 
+const adalahStatusAktifDashboard = (s?: StatusEventBE) => s !== 'draft' && s !== 'cancelled'
+
 export async function ambilDashboard(): Promise<DataDashboard> {
   if (pakaiDummy) {
     await tunda(700)
-    return { events: events.map((e) => ({ ...e })), feedback: feedback.map((f) => ({ ...f })) }
+    return {
+      events: events.filter((e) => adalahStatusAktifDashboard(e.status)).map((e) => ({ ...e })),
+      feedback: feedback.map((f) => ({ ...f })),
+      isSynthetic: true,
+    }
   }
+  const { api } = await import('@/lib/api')
   // Baris event diambil dari ringkasan BE; angka rasio tetap dihitung di FE dari baris ini.
-  const [ringkasan, mentah] = await Promise.all([api.get('/dashboard/summary'), ambilSemuaFeedback()])
-  const isi = buka<{ events?: BarisBE[] }>(ringkasan.data)
-  return { events: (isi.events ?? []).map(barisDariBE), feedback: feedbackDariBE(mentah) }
+  // Event draft & cancelled dikecualikan dari KPI performa aktif sesuai kesepakatan WBS 4.6.1.
+  const [ringkasan, mentah] = await Promise.all([api.get('/dashboard/summary'), ambilSemuaFeedback(api)])
+  const isi = buka<{ events?: BarisBE[]; is_synthetic_data?: boolean }>(ringkasan.data)
+  const barisAktif = (isi.events ?? []).map(barisDariBE).filter((e) => adalahStatusAktifDashboard(e.status))
+  return {
+    events: barisAktif,
+    feedback: feedbackDariBE(mentah),
+    isSynthetic: isi.is_synthetic_data ?? true,
+  }
 }
 
 // /feedbacks berpaginasi (maks 100 per halaman); ambil semua halaman, dibatasi 20 halaman.
-async function ambilSemuaFeedback(): Promise<FeedbackBE[]> {
+async function ambilSemuaFeedback(api: typeof import('@/lib/api').api): Promise<FeedbackBE[]> {
   const semua: FeedbackBE[] = []
   for (let page = 1; page <= 20; page++) {
     const d = buka<{ items?: FeedbackBE[]; pagination?: { total_pages?: number } }>(
@@ -347,6 +384,7 @@ export interface Filter {
   lokasi: 'semua' | Lokasi
   periode: string
   tema: 'semua' | string
+  kolaborator: 'semua' | 'none' | string
 }
 
 /** Daftar opsi filter periode: preset bawaan + bulan lain dari BE jika ada di luar Agu–Des 2026. */
@@ -361,6 +399,17 @@ export function opsiPeriode(ev: BarisEvent[]): { nilai: string; label: string }[
   return [...presetCocok.map(({ nilai, label }) => ({ nilai, label })), ...tambahan]
 }
 
+/** Daftar opsi filter kolaborator (termasuk `none` untuk event mandiri Javara sesuai kesepakatan WBS 4.6.1). */
+export function opsiKolaborator(ev: BarisEvent[]): { nilai: string; label: string }[] {
+  const unik = [...new Set(ev.map((e) => e.kolaborator.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+  const adaMandiri = ev.some((e) => e.kolaborator.trim() === '')
+  return [
+    { nilai: 'semua', label: 'Semua Kolaborator' },
+    ...(adaMandiri ? [{ nilai: 'none', label: 'Mandiri (tanpa kolaborator)' }] : []),
+    ...unik.map((k) => ({ nilai: k, label: k })),
+  ]
+}
+
 export function terapkanFilter(data: DataDashboard, f: Filter): DataDashboard {
   const preset = PERIODE.find((p) => p.nilai === f.periode)
   const cocokPeriode = (b: string) => {
@@ -368,14 +417,20 @@ export function terapkanFilter(data: DataDashboard, f: Filter): DataDashboard {
     if (preset) return preset.bulan ? (preset.bulan as readonly string[]).includes(b) : true
     return b === f.periode
   }
+  const cocokKolaborator = (k: string) => {
+    if (f.kolaborator === 'semua') return true
+    if (f.kolaborator === 'none') return k.trim() === ''
+    return k.trim() === f.kolaborator
+  }
   const ev = data.events.filter(
     (e) =>
       (f.lokasi === 'semua' || e.lokasi === f.lokasi) &&
       (f.tema === 'semua' || e.tema === f.tema) &&
+      cocokKolaborator(e.kolaborator) &&
       cocokPeriode(e.bulan),
   )
   const ids = new Set(ev.map((e) => e.id))
-  return { events: ev, feedback: data.feedback.filter((x) => ids.has(x.eventId)) }
+  return { events: ev, feedback: data.feedback.filter((x) => ids.has(x.eventId)), isSynthetic: data.isSynthetic }
 }
 
 export interface Ringkasan {

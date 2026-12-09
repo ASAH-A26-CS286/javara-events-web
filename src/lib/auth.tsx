@@ -50,7 +50,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           t = 'dummy-token'
         } else {
           try {
-            t = buka<{ token: string }>((await api.post('/auth/login', { email, password: sandi })).data).token
+            const res = buka<{ access_token?: string; token?: string }>(
+              (await api.post('/auth/login', { email, password: sandi })).data,
+            )
+            t = res.access_token ?? res.token ?? ''
+            if (!t) throw new Error('Respons server tidak memuat token akses.')
           } catch (e) {
             if ((e as { response?: { status?: number } }).response?.status === 401)
               throw new GalatLogin('Email atau kata sandi salah.')

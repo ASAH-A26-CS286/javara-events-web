@@ -27,12 +27,23 @@ import { useAsync } from '@/hooks/useAsync'
 import { pesanGalat } from '@/lib/api'
 import { adminDaftarEvents, adminHapusEvent, adminSimpanEvent } from '@/lib/events'
 import { gulirKe } from '@/lib/gulir'
-import { formatTanggal, temaEvent, type EventData, type Lokasi } from '@/lib/types'
+import {
+  DAFTAR_TEMA,
+  formatTanggal,
+  labelKolaborator,
+  labelTema,
+  temaEvent,
+  type EventData,
+  type Lokasi,
+  type StatusEventBE,
+  type Tema,
+} from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 interface FormEvent {
   id: string
   judul: string
+  tema: Tema
   deskripsi: string
   tanggal: string
   jam: string
@@ -42,6 +53,7 @@ interface FormEvent {
   agenda: string
   kuota: string
   status: 'aktif' | 'draft'
+  statusAsli?: StatusEventBE
 }
 type Galat = Partial<Record<keyof FormEvent, string>>
 type FilterStatus = 'semua' | 'aktif' | 'draft'
@@ -49,6 +61,7 @@ type FilterStatus = 'semua' | 'aktif' | 'draft'
 const kosong: FormEvent = {
   id: '',
   judul: '',
+  tema: 'workshop_tasting',
   deskripsi: '',
   tanggal: '',
   jam: '',
@@ -62,6 +75,7 @@ const kosong: FormEvent = {
 
 const keForm = (e: EventData): FormEvent => ({
   ...e,
+  tema: temaEvent(e),
   jam: e.jam.replace(' WIB', ''),
   agenda: e.agenda.join('\n'),
   kuota: String(e.kuota),
@@ -82,7 +96,6 @@ function validasi(f: FormEvent, terdaftar: number): Galat {
   if (!f.tanggal) g.tanggal = 'Tanggal wajib diisi.'
   if (!f.jam) g.jam = 'Jam mulai wajib diisi.'
   if (!f.tempatNama.trim()) g.tempatNama = 'Nama tempat wajib diisi.'
-  if (!f.kolaborator.trim()) g.kolaborator = 'Kolaborator wajib diisi.'
   const k = Number(f.kuota)
   if (!Number.isInteger(k) || k < 1 || k > 500) g.kuota = 'Target peserta harus angka bulat 1–500.'
   else if (k < terdaftar) g.kuota = `Target tidak boleh di bawah jumlah pendaftar saat ini (${terdaftar}).`
@@ -113,6 +126,7 @@ export default function KelolaEvent() {
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('semua')
   const [cari, setCari] = useState('')
   const sheetBodyRef = useRef<HTMLDivElement | null>(null)
+  const temaId = useId()
   const lokasiId = useId()
   const statusId = useId()
 
@@ -171,6 +185,7 @@ export default function KelolaEvent() {
       const data: EventData = {
         id: baru ? slug(form.judul) : form.id,
         judul: form.judul.trim(),
+        tema: form.tema,
         deskripsi: form.deskripsi.trim(),
         tanggal: form.tanggal,
         jam: `${form.jam} WIB`,
@@ -184,6 +199,7 @@ export default function KelolaEvent() {
         kuota: Number(form.kuota),
         terdaftar,
         status: form.status,
+        statusAsli: form.statusAsli,
       }
       await adminSimpanEvent(data, baru)
       setSukses(
@@ -237,8 +253,9 @@ export default function KelolaEvent() {
       return (
         e.judul.toLowerCase().includes(q) ||
         e.tempatNama.toLowerCase().includes(q) ||
-        e.kolaborator.toLowerCase().includes(q) ||
-        temaEvent(e).toLowerCase().includes(q)
+        labelKolaborator(e.kolaborator).toLowerCase().includes(q) ||
+        temaEvent(e).toLowerCase().includes(q) ||
+        labelTema(temaEvent(e)).toLowerCase().includes(q)
       )
     })
   }, [semua, filterStatus, cari])
@@ -511,10 +528,12 @@ export default function KelolaEvent() {
                                 {e.judul}
                               </button>
                               <span className="rounded-full bg-bg-card px-2 py-0.5 text-[11px] font-medium text-text-secondary">
-                                {temaEvent(e)}
+                                {labelTema(temaEvent(e))}
                               </span>
                             </div>
-                            <p className="mt-0.5 truncate text-xs text-text-secondary">{e.kolaborator}</p>
+                            <p className="mt-0.5 truncate text-xs text-text-secondary">
+                              {labelKolaborator(e.kolaborator)}
+                            </p>
                           </TableCell>
 
                           <TableCell className="max-w-[220px] py-3.5 whitespace-normal">
@@ -591,7 +610,7 @@ export default function KelolaEvent() {
                         <div className="min-w-0">
                           <h3 className="font-semibold text-text-primary">{e.judul}</h3>
                           <p className="mt-0.5 text-xs text-text-secondary">
-                            {temaEvent(e)} · {e.kolaborator}
+                            {labelTema(temaEvent(e))} · {labelKolaborator(e.kolaborator)}
                           </p>
                         </div>
                         <StatusBadge status={e.status} />
@@ -784,6 +803,26 @@ export default function KelolaEvent() {
             bantuan="Akan tampil di katalog & materi promosi AI"
             disabled={sibuk}
           />
+          <div className="space-y-1.5">
+            <label htmlFor={temaId} className="block text-sm font-medium text-text-primary">
+              Tema Kegiatan *
+            </label>
+            <Select value={form.tema} onValueChange={(v) => ubah('tema', v as Tema)} disabled={sibuk}>
+              <SelectTrigger id={temaId} aria-describedby={`${temaId}-bantuan`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DAFTAR_TEMA.map((t) => (
+                  <SelectItem key={t} value={t}>
+                    {labelTema(t)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p id={`${temaId}-bantuan`} className="text-xs text-text-secondary">
+              Kategori resmi Javara (kontrak v1.2) untuk katalog &amp; dashboard
+            </p>
+          </div>
           <TextareaField
             label="Deskripsi *"
             value={form.deskripsi}
@@ -836,11 +875,11 @@ export default function KelolaEvent() {
             disabled={sibuk}
           />
           <Field
-            label="Kolaborator *"
+            label="Kolaborator (opsional)"
             value={form.kolaborator}
             onChange={(e) => ubah('kolaborator', e.target.value)}
             galat={galat.kolaborator}
-            bantuan="Restoran, chef, atau komunitas mitra"
+            bantuan="Restoran, chef, atau komunitas mitra. Kosongkan jika event mandiri Javara"
             disabled={sibuk}
           />
           <TextareaField

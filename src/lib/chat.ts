@@ -13,17 +13,35 @@ const pakaiDummy = import.meta.env.VITE_USE_DUMMY !== 'false'
 const BOT = import.meta.env.VITE_TELEGRAM_BOT ?? 'JavaraEventBot'
 export const MAKS_PESAN = 500
 
-// ID sesi anonim (tanpa login), disimpan di sessionStorage bila tersedia.
+const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+let sesiMemori: string | null = null
+
+function buatUuidV4(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const bytes = new Uint8Array(16)
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes)
+  } else {
+    for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256)
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+// ID sesi anonim (tanpa login), dijamin selalu UUID v4 sesuai validasi Joi BE (POST /api/v1/chat).
 export function sesiId(): string {
   try {
     let s = sessionStorage.getItem('javara_chat_sesi')
-    if (!s) {
-      s = crypto.randomUUID()
+    if (!s || !UUID_V4_RE.test(s)) {
+      s = buatUuidV4()
       sessionStorage.setItem('javara_chat_sesi', s)
     }
     return s
   } catch {
-    return 'anon-' + Math.random().toString(36).slice(2)
+    if (!sesiMemori) sesiMemori = buatUuidV4()
+    return sesiMemori
   }
 }
 
@@ -107,6 +125,11 @@ async function jawabDummy(pesan: string, eventId: string | undefined, bahasa: Ba
 export async function kirimPesan(pesan: string, eventId?: string, bahasa: Bahasa = 'id'): Promise<BalasanChat> {
   if (pakaiDummy) return jawabDummy(pesan, eventId, bahasa)
   // Timeout 35 dtk: BE menunggu AI sampai 30 dtk, jadi FE tidak boleh menyerah lebih dulu.
-  const r = await api.post('/chat', { message: pesan, session_id: sesiId(), event_id: eventId }, { timeout: 35000 })
+  const body: { message: string; session_id: string; event_id?: string } = {
+    message: pesan.trim(),
+    session_id: sesiId(),
+    ...(eventId ? { event_id: eventId } : {}),
+  }
+  const r = await api.post('/chat', body, { timeout: 35000 })
   return chatDariBE(buka<ChatBE>(r.data))
 }

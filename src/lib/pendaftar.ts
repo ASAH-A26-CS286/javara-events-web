@@ -1,5 +1,4 @@
-import { api } from '@/lib/api'
-import { bukaDaftar, pendaftarDariBE, type PendaftarBE } from '@/lib/kontrak'
+import { bukaDaftar, pendaftarDariBE, type KehadiranBE, type PendaftarBE } from '@/lib/kontrak'
 
 export interface Pendaftar {
   id: string
@@ -56,7 +55,15 @@ export async function ambilPendaftar(eventId: string, terdaftar: number): Promis
     if (!toko.has(eventId)) toko.set(eventId, buat(eventId, terdaftar))
     return toko.get(eventId)!.map((p) => ({ ...p }))
   }
-  return bukaDaftar<PendaftarBE>((await api.get(`/events/${eventId}/registrations`)).data).map(pendaftarDariBE)
+  const { api } = await import('@/lib/api')
+  // Ambil registrasi dan kehadiran secara paralel lalu gabungkan berdasarkan registration_id (WBS 4.2.2 & 4.2.3).
+  const [resReg, resHadir] = await Promise.all([
+    api.get(`/events/${eventId}/registrations`),
+    api.get(`/events/${eventId}/attendances`),
+  ])
+  const daftarHadir = bukaDaftar<KehadiranBE>(resHadir.data)
+  const petaHadir = new Map(daftarHadir.map((a) => [a.registration_id, Boolean(a.is_attended)]))
+  return bukaDaftar<PendaftarBE>(resReg.data).map((p) => pendaftarDariBE(p, petaHadir))
 }
 
 export async function tandaiHadir(eventId: string, id: string, hadir: boolean): Promise<void> {
@@ -67,5 +74,6 @@ export async function tandaiHadir(eventId: string, id: string, hadir: boolean): 
     p.hadir = hadir
     return
   }
-  await api.patch(`/events/${eventId}/attendances/${id}`, { attended: hadir }) // ASUMSI: nama field body
+  const { api } = await import('@/lib/api')
+  await api.patch(`/events/${eventId}/attendances/${id}`, { is_attended: hadir })
 }
