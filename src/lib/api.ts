@@ -51,6 +51,7 @@ export function pesanGalat(error: unknown): string {
     const pesan = data?.error?.message ?? data?.message
     if (pesan) return pesan
     if (error.response.status === 401) return 'Sesi admin telah berakhir. Silakan masuk kembali.'
+    if (error.response.status === 429) return 'Terlalu banyak permintaan. Silakan tunggu sebentar lalu coba lagi.'
   }
   return 'Terjadi kesalahan. Silakan coba lagi.'
 }

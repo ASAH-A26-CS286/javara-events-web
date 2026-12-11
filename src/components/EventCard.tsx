@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { KerangkaBaris, Skeleton } from '@/components/ui/skeleton'
 import { terjemahEvent, useBahasa, type Bahasa } from '@/lib/bahasa'
-import { labelKuota, sisaKuota, temaEvent, type EventData } from '@/lib/types'
+import { labelKolaborator, labelKuota, sisaKuota, temaEvent, type EventData } from '@/lib/types'
 import { gerakMiring, lepasMiring } from '@/lib/utils'
 
 const tglPendek = (iso: string, bahasa: Bahasa) =>
@@ -58,7 +58,7 @@ export function EventCard({ event }: { event: EventData }) {
           </li>
           <li className="flex items-start gap-2">
             <Users className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {tampil.kolaborator}
+            {labelKolaborator(tampil.kolaborator, bahasa)}
           </li>
         </ul>
         <Badge gaya={kuota.gaya} className="self-start">

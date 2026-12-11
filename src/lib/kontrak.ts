@@ -1,8 +1,7 @@
-// Pemetaan antara kontrak API back-end (snake_case Inggris, dibungkus { success, data }) dan bentuk data front-end
-// (camelCase Indonesia). Halaman dan komponen hanya mengenal bentuk FE; semua penerjemahan ada di sini.
-// Sumber kontrak: docs/api-contract.md v1.1-draft di repo javara-events-api. Bagian bertanda ASUMSI belum tertulis
-// di kontrak dan harus dikonfirmasi ke Bardana (lihat API.md, bagian "Asumsi pemetaan").
-import type { EventData, Lokasi } from '@/lib/types'
+// Pemetaan antara kontrak API back-end v1.2 (snake_case Inggris, dibungkus { success, data }) dan bentuk data
+// front-end (camelCase Indonesia). Halaman dan komponen hanya mengenal bentuk FE; semua penerjemahan ada di sini.
+// Sumber kontrak: api-contract.md v1.2 + Swagger OpenAPI javara-events-api (PR #18, #20, #21, #22) & kesepakatan WBS 4.6.1.
+import { normalisasiTema, type EventData, type Lokasi, type StatusEventBE } from '@/lib/types'
 import type { Pendaftar } from '@/lib/pendaftar'
 import type { HasilPendaftaran, FormPendaftaran } from '@/lib/registrasi'
 import type { BalasanChat } from '@/lib/chat'
@@ -17,7 +16,7 @@ export function buka<T>(body: unknown): T {
   return body as T
 }
 
-/** Daftar bisa berupa array langsung atau `{ items: [...] }` (ASUMSI untuk daftar selain /feedbacks). */
+/** Daftar bisa berupa array langsung atau `{ items: [...] }`. */
 export function bukaDaftar<T>(body: unknown): T[] {
   const isi = buka<unknown>(body)
   if (Array.isArray(isi)) return isi as T[]
@@ -52,15 +51,15 @@ export interface EventBE {
   id: string
   title: string
   theme?: string | null
-  description: string
+  description?: string | null
   scheduled_at: string
   location_type: 'javara_store_kemang' | 'partner_location'
   location_name: string
-  collaborator: string
-  status: 'draft' | 'published' | 'ongoing' | 'completed' | 'cancelled'
+  collaborator?: string | null
+  status: StatusEventBE
   target_participants: number
-  registrations_count?: number // ASUMSI: kontrak hanya menulis nama ini di dashboard
-  agenda?: string[] // ASUMSI: tidak ada di kontrak
+  registrations_count?: number
+  agenda?: string[]
 }
 
 const lokasiDariBE: Record<EventBE['location_type'], Lokasi> = {
@@ -72,8 +71,7 @@ const lokasiKeBE: Record<Lokasi, EventBE['location_type']> = {
   'Lokasi Mitra': 'partner_location',
 }
 
-// FE hanya mengenal aktif dan draft. published dan ongoing tampil sebagai aktif; sisanya sebagai draft (ASUMSI, perlu keputusan).
-const statusDariBE = (s: EventBE['status']): EventData['status'] =>
+const statusDariBE = (s: StatusEventBE): EventData['status'] =>
   s === 'published' || s === 'ongoing' ? 'aktif' : 'draft'
 
 export function eventDariBE(e: EventBE): EventData {
@@ -81,66 +79,115 @@ export function eventDariBE(e: EventBE): EventData {
   return {
     id: e.id,
     judul: e.title,
-    deskripsi: e.description,
+    tema: normalisasiTema(e.theme, e.title),
+    deskripsi: e.description ?? '',
     tanggal: w.tanggal,
     jam: `${w.jam} WIB`,
     tempatNama: e.location_name,
     lokasi: lokasiDariBE[e.location_type] ?? 'Lokasi Mitra',
-    kolaborator: e.collaborator,
-    agenda: e.agenda ?? [],
+    kolaborator: e.collaborator ?? '',
+    agenda: Array.isArray(e.agenda) ? e.agenda : [],
     kuota: e.target_participants,
     terdaftar: e.registrations_count ?? 0,
     status: statusDariBE(e.status),
+    statusAsli: e.status,
   }
 }
 
-/** Body untuk POST/PATCH event. `id` tidak dikirim: BE yang membuatnya (ASUMSI). */
+/**
+ * Body untuk POST/PATCH `/api/v1/events`.
+ * Hanya mengirim kolom yang diizinkan Joi BE (tanpa `id` dan tanpa `agenda`, karena `validate()` BE menolak field asing 422).
+ */
 export function eventKeBE(e: EventData) {
+  const deskripsi = e.deskripsi.trim()
+  const kolaborator = e.kolaborator.trim()
   return {
-    title: e.judul,
-    description: e.deskripsi,
+    title: e.judul.trim(),
+    theme: e.tema,
+    description: deskripsi.length > 0 ? deskripsi : null,
     scheduled_at: keUtc(e.tanggal, e.jam),
     location_type: lokasiKeBE[e.lokasi],
-    location_name: e.tempatNama,
-    collaborator: e.kolaborator,
-    agenda: e.agenda,
+    location_name: e.tempatNama.trim(),
+    collaborator: kolaborator.length > 0 ? kolaborator : null,
     target_participants: e.kuota,
-    status: e.status === 'aktif' ? 'published' : 'draft',
+    status:
+      e.status === 'aktif'
+        ? e.statusAsli === 'ongoing'
+          ? ('ongoing' as const)
+          : ('published' as const)
+        : ('draft' as const),
   }
 }
 
 // ---------- Pendaftaran dan pendaftar ----------
 
-/** ASUMSI: nama field body pendaftaran. Kontrak hanya menyebut `contact` pada contoh galat dan opt-in Telegram. */
+/** Payload `POST /api/v1/events/:eventId/registrations` sesuai Joi BE (`createRegistrationSchema`). */
 export const pendaftaranKeBE = (f: FormPendaftaran) => ({
-  name: f.nama.trim(),
-  contact: f.kontak.trim().replace(/[\s-]/g, ''),
+  user_name: f.nama.trim(),
+  user_contact: f.kontak.trim().replace(/[\s-]/g, ''),
   telegram_opt_in: f.telegram,
 })
 
-export function hasilDaftarDariBE(
-  d: { code?: string; registration_code?: string; telegram_link?: string | null },
-  eventId: string,
-): HasilPendaftaran {
-  return { kode: d.code ?? d.registration_code ?? '', eventId, telegramLink: d.telegram_link ?? null }
+function buatKodeTampil(id?: string): string {
+  if (!id) return ''
+  const bersih = id.trim()
+  if (/^JVR-/i.test(bersih)) return bersih.toUpperCase()
+  const alnum = bersih.replace(/[^a-zA-Z0-9]/g, '')
+  return alnum ? `JVR-${alnum.slice(-6).toUpperCase()}` : bersih.toUpperCase()
+}
+
+export interface HasilDaftarBE {
+  id?: string
+  code?: string
+  registration_code?: string
+  telegram_deep_link?: string | null
+  telegram_link?: string | null
+}
+
+export function hasilDaftarDariBE(d: HasilDaftarBE, eventId: string): HasilPendaftaran {
+  return {
+    kode: d.code ?? d.registration_code ?? buatKodeTampil(d.id),
+    eventId,
+    telegramLink: d.telegram_deep_link ?? d.telegram_link ?? null,
+  }
 }
 
 export interface PendaftarBE {
   id: string
-  name: string
-  contact: string
-  telegram_status?: 'linked' | 'pending' | 'none' // ASUMSI
-  attended?: boolean // ASUMSI
+  user_name?: string
+  user_contact?: string
+  name?: string
+  contact?: string
+  telegram_opt_in?: boolean
+  telegram_link_token?: string | null
+  telegram_linked?: boolean
+  telegram_status?: 'linked' | 'pending' | 'none'
+  is_attended?: boolean
+  attended?: boolean
+}
+
+export interface KehadiranBE {
+  id: string
+  registration_id: string
+  event_id: string
+  is_attended: boolean
 }
 
 const telegramDariBE = { linked: 'tertaut', pending: 'menunggu', none: 'tidak' } as const
 
-export const pendaftarDariBE = (p: PendaftarBE): Pendaftar => ({
+function statusTelegramDariBE(p: PendaftarBE): Pendaftar['telegram'] {
+  if (p.telegram_status) return telegramDariBE[p.telegram_status]
+  if (p.telegram_linked) return 'tertaut'
+  if (p.telegram_opt_in && p.telegram_link_token) return 'menunggu'
+  return 'tidak'
+}
+
+export const pendaftarDariBE = (p: PendaftarBE, hadirMap?: ReadonlyMap<string, boolean>): Pendaftar => ({
   id: p.id,
-  nama: p.name,
-  kontak: p.contact,
-  telegram: telegramDariBE[p.telegram_status ?? 'none'],
-  hadir: p.attended ?? false,
+  nama: p.user_name ?? p.name ?? '',
+  kontak: p.user_contact ?? p.contact ?? '',
+  telegram: statusTelegramDariBE(p),
+  hadir: hadirMap?.has(p.id) ? Boolean(hadirMap.get(p.id)) : Boolean(p.is_attended ?? p.attended ?? false),
 })
 
 // ---------- Chat ----------
@@ -152,7 +199,6 @@ export interface ChatBE {
   source?: string
 }
 
-// ASUMSI: kontrak tidak punya `sumber`. Label diturunkan dari `route` bila BE meneruskannya.
 const labelRoute: Record<string, string> = {
   event_context: 'Data event Javara',
   template: 'Panduan Javara',
@@ -207,48 +253,64 @@ export function draftDariBE(d: DraftBE): DraftPromo {
 // ---------- Dashboard ----------
 
 export interface BarisBE {
-  event_id: string
+  id?: string
+  event_id?: string
   title: string
-  theme: string | null
+  theme?: string | null
+  collaborator?: string | null
+  status?: StatusEventBE
   location_type: EventBE['location_type']
   scheduled_at: string
   target_participants: number
-  registrations_count: number
-  attendances_count: number
+  total_registrations?: number
+  total_attendances?: number
+  registrations_count?: number
+  attendances_count?: number
 }
 
 export const barisDariBE = (b: BarisBE): BarisEvent => ({
-  id: b.event_id,
+  id: b.id ?? b.event_id ?? '',
   judul: b.title,
-  tema: b.theme ?? 'Pangan',
+  tema: normalisasiTema(b.theme, b.title),
+  kolaborator: b.collaborator ?? '',
+  status: b.status,
   lokasi: lokasiDariBE[b.location_type] ?? 'Lokasi Mitra',
   bulan: bagianWib(b.scheduled_at).tanggal.slice(0, 7),
   target: b.target_participants,
-  pendaftar: b.registrations_count,
-  hadir: b.attendances_count,
+  pendaftar: b.total_registrations ?? b.registrations_count ?? 0,
+  hadir: b.total_attendances ?? b.attendances_count ?? 0,
 })
 
 export interface FeedbackBE {
   id: string
   event_id: string
   text: string
-  sentiment: 'positif' | 'negatif' | null
+  sentiment: 'positive' | 'negative' | 'positif' | 'negatif' | 'unclassified' | null
   confidence: number | null
+  created_at?: string | null
 }
 
-/** Feedback yang belum terklasifikasi (sentiment null) dibuang, sejalan dengan kontrak yang tidak menghitungnya di penyebut. */
+function normalisasiSentimen(s: FeedbackBE['sentiment']): 'positif' | 'negatif' | null {
+  if (s === 'positive' || s === 'positif') return 'positif'
+  if (s === 'negative' || s === 'negatif') return 'negatif'
+  return null
+}
+
+/** Feedback yang belum terklasifikasi (sentiment null/unclassified) dibuang agar tidak masuk penyebut positive_feedback_rate. */
 export function feedbackDariBE(daftar: FeedbackBE[]): Feedback[] {
-  return daftar
-    .filter(
-      (f): f is FeedbackBE & { sentiment: 'positif' | 'negatif' } =>
-        f.sentiment === 'positif' || f.sentiment === 'negatif',
-    )
-    .map((f) => ({
+  const hasil: Feedback[] = []
+  for (const f of daftar) {
+    const sentimen = normalisasiSentimen(f.sentiment)
+    if (!sentimen) continue
+    hasil.push({
       id: f.id,
       eventId: f.event_id,
-      sentimen: f.sentiment,
+      sentimen,
       confidence: f.confidence ?? 0,
       teks: f.text,
-      sumber: 'Feedback peserta',
-    }))
+      sumber: 'H+1 Telegram',
+      dibuatPada: f.created_at ?? undefined,
+    })
+  }
+  return hasil
 }

@@ -40,6 +40,7 @@ import {
   ambilDashboard,
   jumlahkan,
   labelBulan,
+  opsiKolaborator,
   opsiPeriode,
   persen,
   positifPerEvent,
@@ -52,9 +53,10 @@ import {
   type Filter,
   type Lokasi,
 } from '@/lib/dashboard'
+import { labelTema } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-const FILTER_AWAL: Filter = { lokasi: 'semua', periode: 'semua', tema: 'semua' }
+const FILTER_AWAL: Filter = { lokasi: 'semua', periode: 'semua', tema: 'semua', kolaborator: 'semua' }
 
 const configLokasi = {
   target: { label: 'Target', color: 'var(--color-decor-emas)' },
@@ -468,7 +470,9 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
   const { negatif, positif } = useMemo(() => {
     const bulanDari = new Map(events.map((e) => [e.id, e.bulan]))
     const urut = (a: Feedback, b: Feedback) =>
-      (bulanDari.get(b.eventId) ?? '').localeCompare(bulanDari.get(a.eventId) ?? '') || b.confidence - a.confidence
+      (b.dibuatPada ?? '').localeCompare(a.dibuatPada ?? '') ||
+      (bulanDari.get(b.eventId) ?? '').localeCompare(bulanDari.get(a.eventId) ?? '') ||
+      b.confidence - a.confidence
     return {
       negatif: feedback.filter((f) => f.sentimen === 'negatif').sort(urut),
       positif: feedback.filter((f) => f.sentimen === 'positif').sort(urut),
@@ -660,11 +664,13 @@ function Isi({ data }: { data: DataDashboard }) {
   const [filter, setFilter] = useState<Filter>(FILTER_AWAL)
   const tema = useMemo(() => [...new Set(data.events.map((e) => e.tema))].sort(), [data.events])
   const daftarPeriode = useMemo(() => opsiPeriode(data.events), [data.events])
+  const daftarKolaborator = useMemo(() => opsiKolaborator(data.events), [data.events])
   const hasil = useMemo(() => terapkanFilter(data, filter), [data, filter])
   const s = jumlahkan(hasil.events)
   const total = hasil.feedback.length
   const positif = hasil.feedback.filter((f) => f.sentimen === 'positif').length
-  const adaFilterAktif = filter.lokasi !== 'semua' || filter.periode !== 'semua' || filter.tema !== 'semua'
+  const adaFilterAktif =
+    filter.lokasi !== 'semua' || filter.periode !== 'semua' || filter.tema !== 'semua' || filter.kolaborator !== 'semua'
 
   return (
     <TooltipProvider>
@@ -678,7 +684,7 @@ function Isi({ data }: { data: DataDashboard }) {
               Filter Data
             </CardTitle>
             <CardDescription className="text-xs">
-              Saring performa berdasarkan lokasi kegiatan, rentang periode, atau tema.
+              Saring performa berdasarkan lokasi kegiatan, rentang periode, tema, atau kolaborator.
             </CardDescription>
           </div>
           {adaFilterAktif && (
@@ -691,7 +697,7 @@ function Isi({ data }: { data: DataDashboard }) {
           )}
         </CardHeader>
         <CardContent className="pt-4">
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <FilterSelect
               label="Lokasi"
               bantuan="Filter lokasi kegiatan"
@@ -725,7 +731,20 @@ function Isi({ data }: { data: DataDashboard }) {
               <SelectItem value="semua">Semua Tema</SelectItem>
               {tema.map((t) => (
                 <SelectItem key={t} value={t}>
-                  {t}
+                  {labelTema(t)}
+                </SelectItem>
+              ))}
+            </FilterSelect>
+
+            <FilterSelect
+              label="Kolaborator"
+              bantuan="Mitra atau event mandiri"
+              value={filter.kolaborator}
+              onValueChange={(v) => setFilter((f) => ({ ...f, kolaborator: v }))}
+            >
+              {daftarKolaborator.map((k) => (
+                <SelectItem key={k.nilai} value={k.nilai}>
+                  {k.label}
                 </SelectItem>
               ))}
             </FilterSelect>
@@ -808,6 +827,7 @@ function Isi({ data }: { data: DataDashboard }) {
 
 export default function Dashboard() {
   const data = useAsync(ambilDashboard, [])
+  const adalahSynthetic = data.state.status === 'success' ? data.state.data.isSynthetic : true
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -819,21 +839,25 @@ export default function Dashboard() {
             Pantau tingkat keterisian, kehadiran peserta, dan sentimen ulasan event Javara.
           </p>
         </div>
-        <Badge gaya="info" className="gap-1.5">
-          <Database className="size-3" aria-hidden />
-          Data synthetic
-        </Badge>
+        {adalahSynthetic && (
+          <Badge gaya="info" className="gap-1.5">
+            <Database className="size-3" aria-hidden />
+            Data synthetic
+          </Badge>
+        )}
       </header>
-      <Alert gaya="info" judul="Data synthetic">
-        Seluruh angka event, pendaftar, kehadiran, dan feedback pada prototipe ini berasal dari data synthetic tim,
-        bukan data transaksi nyata.
-      </Alert>
+      {adalahSynthetic && (
+        <Alert gaya="info" judul="Data synthetic">
+          Seluruh angka event, pendaftar, kehadiran, dan feedback pada prototipe ini berasal dari data synthetic tim,
+          bukan data transaksi nyata.
+        </Alert>
+      )}
 
       {data.state.status === 'loading' && (
         <KerangkaMuat label="Memuat dashboard" className="space-y-4">
           <Card className="bg-white">
-            <CardContent className="grid gap-4 pt-5 md:grid-cols-3">
-              {[0, 1, 2].map((i) => (
+            <CardContent className="grid gap-4 pt-5 sm:grid-cols-2 lg:grid-cols-4">
+              {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="space-y-2">
                   <Skeleton className="h-3.5 w-20" />
                   <Skeleton className="h-11 w-full rounded-md" />

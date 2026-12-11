@@ -1,6 +1,5 @@
-import { api } from '@/lib/api'
-import { buka, draftDariBE, type DraftBE } from '@/lib/kontrak'
-import { formatTanggal, type EventData } from '@/lib/types'
+import { buka, bukaDaftar, draftDariBE, type DraftBE } from '@/lib/kontrak'
+import { formatTanggal, labelKolaborator, type EventData } from '@/lib/types'
 
 export interface DraftPromo {
   draftId: string
@@ -13,8 +12,59 @@ export interface DraftPromo {
 
 const pakaiDummy = import.meta.env.VITE_USE_DUMMY !== 'false'
 const tunda = (ms: number) => new Promise((r) => setTimeout(r, ms))
+export const MAKS_GENERATE_HARIAN = 10
+export const MAKS_ULANG_GAMBAR = 3
+const KUNCI_BATAS_PROMO = 'javara_dummy_promo_harian'
 let hitung = 0
 const sudahGagal = new Set<string>()
+const hitunganHarianMemori = new Map<string, number>()
+const ulangGambarPerDraft = new Map<string, number>()
+
+function hariIniWib(): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+  } catch {
+    return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  }
+}
+
+function bacaHitunganHarian(): Record<string, number> | null {
+  try {
+    const raw = localStorage.getItem(KUNCI_BATAS_PROMO)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw) as unknown
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {}
+  } catch {
+    return null
+  }
+}
+
+function cekDanCatatBatasGenerateDummy(eventId: string): void {
+  const hari = hariIniWib()
+  const kunci = `${eventId}::${hari}`
+  const peta = bacaHitunganHarian()
+  const jumlah = peta ? (peta[kunci] ?? 0) : (hitunganHarianMemori.get(kunci) ?? 0)
+  if (jumlah >= MAKS_GENERATE_HARIAN) {
+    throw new Error(
+      `Batas maksimal ${MAKS_GENERATE_HARIAN} draft promosi per event per hari (WIB) telah tercapai. Silakan coba lagi besok.`,
+    )
+  }
+  if (peta) {
+    // Buang entri tanggal lama agar penyimpanan tetap ringkas.
+    const bersih: Record<string, number> = {}
+    for (const [k, v] of Object.entries(peta)) {
+      if (k.endsWith(`::${hari}`)) bersih[k] = v
+    }
+    bersih[kunci] = jumlah + 1
+    try {
+      localStorage.setItem(KUNCI_BATAS_PROMO, JSON.stringify(bersih))
+    } catch {
+      hitunganHarianMemori.set(kunci, jumlah + 1)
+    }
+  } else {
+    hitunganHarianMemori.set(kunci, jumlah + 1)
+  }
+}
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -108,15 +158,23 @@ function poster(e: EventData, w: number, h: number, warna: string): string {
 
 const templat = [
   (e: EventData) =>
-    `Bawa pulang keharuman rempah Nusantara! Ikuti ${e.judul} bersama ${e.kolaborator} di ${e.tempatNama.split(',')[0]}, ${formatTanggal(e.tanggal)} pukul ${e.jam}. Daftar sekarang, kursi terbatas!`,
+    `Bawa pulang keharuman rempah Nusantara! Ikuti ${e.judul} bersama ${labelKolaborator(e.kolaborator)} di ${e.tempatNama.split(',')[0]}, ${formatTanggal(e.tanggal)} pukul ${e.jam}. Daftar sekarang, kursi terbatas!`,
   (e: EventData) =>
-    `Cerita rasa dari dapur Nusantara menantimu. ${e.judul} hadir ${formatTanggal(e.tanggal)} di ${e.tempatNama.split(',')[0]}, dipandu ${e.kolaborator}. Amankan kursimu hari ini.`,
+    `Cerita rasa dari dapur Nusantara menantimu. ${e.judul} hadir ${formatTanggal(e.tanggal)} di ${e.tempatNama.split(',')[0]}, dipandu ${labelKolaborator(e.kolaborator)}. Amankan kursimu hari ini.`,
   (e: EventData) =>
-    `Siap mencicipi dan belajar langsung? Bergabunglah di ${e.judul}, ${formatTanggal(e.tanggal)} pukul ${e.jam}. Bersama ${e.kolaborator}. Daftar gratis lewat tautan di bio.`,
+    `Siap mencicipi dan belajar langsung? Bergabunglah di ${e.judul}, ${formatTanggal(e.tanggal)} pukul ${e.jam}. Bersama ${labelKolaborator(e.kolaborator)}. Daftar gratis lewat tautan di bio.`,
 ]
+
+export async function ambilDraftTerbaru(eventId: string): Promise<DraftPromo | null> {
+  if (pakaiDummy) return null
+  const { api } = await import('@/lib/api')
+  const daftar = bukaDaftar<DraftBE>((await api.get(`/events/${eventId}/promo-drafts`)).data)
+  return daftar.length > 0 ? draftDariBE(daftar[0]) : null
+}
 
 export async function generatePromo(e: EventData): Promise<DraftPromo> {
   if (pakaiDummy) {
+    cekDanCatatBatasGenerateDummy(e.id)
     await tunda(1500)
     const n = hitung++
     // Simulasi 4.5.5: generate pertama untuk "Workshop Fermentasi Kluwek & Tempe" gagal upload gambar; caption tetap ada.
@@ -132,24 +190,56 @@ export async function generatePromo(e: EventData): Promise<DraftPromo> {
         : { r45: poster(e, 800, 1000, '#6B3E26'), r916: poster(e, 720, 1280, '#4A6132') },
     }
   }
+  const { api } = await import('@/lib/api')
   return draftDariBE(
     buka<DraftBE>((await api.post(`/events/${e.id}/promo-drafts/generate`, {}, { timeout: 60000 })).data),
   )
 }
 
-export async function ulangiGambar(e: EventData, draftId: string): Promise<DraftPromo['gambar']> {
+export async function simpanCaptionPromo(draftId: string, caption: string): Promise<string> {
   if (pakaiDummy) {
+    await tunda(400)
+    return caption
+  }
+  const { api } = await import('@/lib/api')
+  const hasil = buka<{ caption?: string }>((await api.patch(`/promo-drafts/${draftId}`, { caption })).data)
+  return hasil.caption ?? caption
+}
+
+export async function ulangiGambar(
+  e: EventData,
+  draftId: string,
+  rasioGagal?: ('4:5' | '9:16')[],
+): Promise<DraftPromo['gambar']> {
+  if (pakaiDummy) {
+    const sudah = ulangGambarPerDraft.get(draftId) ?? 0
+    if (sudah >= MAKS_ULANG_GAMBAR) {
+      throw new Error(`Batas maksimal ${MAKS_ULANG_GAMBAR} kali percobaan ulang gambar untuk draft ini telah tercapai.`)
+    }
+    ulangGambarPerDraft.set(draftId, sudah + 1)
     await tunda(1200)
     return { r45: poster(e, 800, 1000, '#6B3E26'), r916: poster(e, 720, 1280, '#4A6132') }
   }
+  const { api } = await import('@/lib/api')
+  const body = rasioGagal && rasioGagal.length > 0 ? { ratios: rasioGagal } : {}
   // Respons berisi seluruh draf; yang dipakai hanya gambarnya.
   return draftDariBE(
-    buka<DraftBE>((await api.post(`/promo-drafts/${draftId}/retry-image`, {}, { timeout: 60000 })).data),
+    buka<DraftBE>((await api.post(`/promo-drafts/${draftId}/retry-image`, body, { timeout: 60000 })).data),
   ).gambar
 }
 
-// Unduh gambar sebagai PNG. Data URL (SVG dummy) dirender ke canvas; URL asli diunduh sebagai blob.
-export async function unduhPng(url: string, nama: string) {
+export async function segarkanTautanGambar(draftId: string, ratio: '4:5' | '9:16'): Promise<string | null> {
+  if (pakaiDummy) return null
+  const { api } = await import('@/lib/api')
+  const d = buka<{ signed_url?: string | null; url?: string | null }>(
+    (await api.get(`/promo-drafts/${draftId}/download`, { params: { ratio } })).data,
+  )
+  return d.signed_url ?? d.url ?? null
+}
+
+// Unduh gambar sebagai PNG. Data URL (SVG dummy) dirender ke canvas; URL asli diunduh sebagai blob
+// dengan penyegaran otomatis signed URL sekali bila tautan sudah kedaluwarsa (WBS 4.5.4).
+export async function unduhPng(url: string, nama: string, segarkan?: () => Promise<string | null>) {
   let blob: Blob
   if (url.startsWith('data:')) {
     const img = new Image()
@@ -166,7 +256,11 @@ export async function unduhPng(url: string, nama: string) {
       c.toBlob((b) => (b ? ok(b) : gagal(new Error('Gagal membuat PNG.'))), 'image/png'),
     )
   } else {
-    const r = await fetch(url)
+    let r = await fetch(url)
+    if (!r.ok && segarkan) {
+      const urlBaru = await segarkan()
+      if (urlBaru) r = await fetch(urlBaru)
+    }
     if (!r.ok) throw new Error('Tautan gambar sudah kedaluwarsa. Generate ulang atau muat ulang gambar.')
     blob = await r.blob()
   }

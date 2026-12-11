@@ -11,7 +11,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { terjemahEvent, useBahasa } from '@/lib/bahasa'
 import { useIndikator } from '@/hooks/useIndikator'
 import { ambilEvent } from '@/lib/events'
-import { formatTanggal, inisial, labelKuota, labelTema, sisaKuota, temaEvent } from '@/lib/types'
+import { formatTanggal, inisial, labelKolaborator, labelKuota, labelTema, sisaKuota, temaEvent } from '@/lib/types'
 import { cn, jeda } from '@/lib/utils'
 
 const tab = ['Tentang', 'Agenda', 'Kolaborator'] as const
@@ -215,7 +215,13 @@ export default function EventDetail() {
             <Badge>{en ? 'Free' : 'Gratis'}</Badge>
           </li>
           <li>
-            <Badge>{en ? `With ${e.kolaborator}` : `Bersama ${e.kolaborator}`}</Badge>
+            <Badge>
+              {e.kolaborator.trim()
+                ? en
+                  ? `With ${e.kolaborator}`
+                  : `Bersama ${e.kolaborator}`
+                : labelKolaborator('', bahasa)}
+            </Badge>
           </li>
         </ul>
       </header>
@@ -291,35 +297,58 @@ export default function EventDetail() {
                     ? `${formatTanggal(e.tanggal, bahasa)} at ${e.tempatNama}. Free admission, limited to ${e.kuota} seats.`
                     : `${formatTanggal(e.tanggal, bahasa)} di ${e.tempatNama}. Pendaftaran gratis, kursi terbatas ${e.kuota} orang.`}
                 </p>
-                <p className="text-base leading-relaxed">{e.deskripsi}</p>
+                {e.deskripsi.trim() ? (
+                  <p className="text-base leading-relaxed">{e.deskripsi}</p>
+                ) : (
+                  <p className="text-sm text-text-secondary">
+                    {en
+                      ? 'Further details will be shared on site before the session begins.'
+                      : 'Rincian lengkap kegiatan akan disampaikan saat sesi dimulai di lokasi.'}
+                  </p>
+                )}
               </>
             )}
-            {aktif === 'Agenda' && (
-              <ol className="space-y-3">
-                {e.agenda.map((a, n) => (
-                  <li key={a} className="flex gap-3 rounded-lg border border-border-default p-4">
-                    <span
-                      aria-hidden
-                      className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-text-on-primary"
-                    >
-                      {n + 1}
-                    </span>
-                    <span className="pt-1 text-sm">{a}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
+            {aktif === 'Agenda' &&
+              (e.agenda.length > 0 ? (
+                <ol className="space-y-3">
+                  {e.agenda.map((a, n) => (
+                    <li key={a} className="flex gap-3 rounded-lg border border-border-default p-4">
+                      <span
+                        aria-hidden
+                        className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-text-on-primary"
+                      >
+                        {n + 1}
+                      </span>
+                      <span className="pt-1 text-sm">{a}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="rounded-lg border border-border-default bg-bg-card/50 p-4 text-sm text-text-secondary">
+                  {en
+                    ? 'The detailed session rundown will be shared on site at the start of the event.'
+                    : 'Susunan sesi lengkap akan disampaikan langsung saat acara dibuka di lokasi.'}
+                </p>
+              ))}
             {aktif === 'Kolaborator' && (
               <div className="flex items-center gap-4 rounded-lg border border-border-default p-4">
                 <span
                   aria-hidden
                   className="grid size-14 place-items-center rounded-full bg-accent font-heading text-lg font-bold text-text-on-primary"
                 >
-                  {inisial(e.kolaborator)}
+                  {inisial(labelKolaborator(e.kolaborator, bahasa))}
                 </span>
                 <div>
-                  <p className="font-semibold">{e.kolaborator}</p>
-                  <p className="text-sm text-text-secondary">{en ? 'Event collaborator' : 'Kolaborator event'}</p>
+                  <p className="font-semibold">{labelKolaborator(e.kolaborator, bahasa)}</p>
+                  <p className="text-sm text-text-secondary">
+                    {e.kolaborator.trim()
+                      ? en
+                        ? 'Event collaborator'
+                        : 'Kolaborator event'
+                      : en
+                        ? 'Independent Javara Culture session'
+                        : 'Acara mandiri Javara Culture'}
+                  </p>
                 </div>
               </div>
             )}

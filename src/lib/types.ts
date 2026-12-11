@@ -2,19 +2,28 @@ import type { Bahasa } from '@/lib/bahasa'
 
 export type Lokasi = 'Javara Store Kemang' | 'Lokasi Mitra'
 
+/** 5 enum tema baku kontrak data & BE v1.2 (WBS 1.1.4 & 4.2.1). */
+export const DAFTAR_TEMA = ['shop', 'eat', 'learn', 'artisan_collab', 'workshop_tasting'] as const
+export type Tema = (typeof DAFTAR_TEMA)[number]
+
+export type StatusEventBE = 'draft' | 'published' | 'ongoing' | 'completed' | 'cancelled'
+
 export interface EventData {
   id: string
   judul: string
+  tema: Tema
   deskripsi: string
-  tanggal: string // ISO
+  tanggal: string // ISO YYYY-MM-DD (WIB)
   jam: string
   tempatNama: string
   lokasi: Lokasi
-  kolaborator: string
-  agenda: string[]
+  kolaborator: string // string kosong = event mandiri Javara (dikirim null ke BE)
+  agenda: string[] // dipakai di mode dummy; tidak dikirim ke BE karena Joi menolak field ekstra
   kuota: number
   terdaftar: number
   status: 'aktif' | 'draft'
+  /** Status asli dari BE (published/ongoing/completed/cancelled/draft) untuk menjaga round-trip saat menyimpan. */
+  statusAsli?: StatusEventBE
 }
 
 export function sisaKuota(e: EventData) {
@@ -45,39 +54,69 @@ export const formatTanggal = (iso: string, bahasa: Bahasa = 'id') =>
     timeZone: 'Asia/Jakarta',
   })
 
-export type Tema = 'Rempah' | 'Fermentasi' | 'Kopi' | 'Jamu' | 'Pangan'
-
-const namaTemaEn: Record<Tema, string> = {
-  Rempah: 'Spices',
-  Fermentasi: 'Fermentation',
-  Kopi: 'Coffee',
-  Jamu: 'Jamu',
-  Pangan: 'Food',
+const namaTemaId: Record<Tema, string> = {
+  shop: 'Belanja',
+  eat: 'Kuliner',
+  learn: 'Kelas & Belajar',
+  artisan_collab: 'Kolaborasi Artisan',
+  workshop_tasting: 'Workshop & Cicip',
 }
 
-export const labelTema = (t: Tema, bahasa: Bahasa = 'id') => (bahasa === 'en' ? namaTemaEn[t] : t)
+const namaTemaEn: Record<Tema, string> = {
+  shop: 'Shop',
+  eat: 'Eat',
+  learn: 'Learn',
+  artisan_collab: 'Artisan Collab',
+  workshop_tasting: 'Workshop & Tasting',
+}
+
+export function isTemaValid(nilai: string): nilai is Tema {
+  return (DAFTAR_TEMA as readonly string[]).includes(nilai)
+}
+
+/** Mengembalikan label ramah manusia (ID/EN) untuk enum tema v1.2, dengan fallback aman bila BE mengirim string lain. */
+export function labelTema(t: string, bahasa: Bahasa = 'id'): string {
+  const kunci = t.trim().toLowerCase()
+  if (isTemaValid(kunci)) return bahasa === 'en' ? namaTemaEn[kunci] : namaTemaId[kunci]
+  return t
+}
 
 // Warna dekoratif per tema (dipakai poster dan avatar kolaborator). Teks putih besar di atasnya memenuhi kontras teks besar (≥3:1).
 export const warnaTema: Record<Tema, [string, string]> = {
-  Rempah: ['#6b3e26', '#9e3b24'],
-  Fermentasi: ['#2e5a34', '#4a6132'],
-  Kopi: ['#231c18', '#6b3e26'],
-  Jamu: ['#7a4a1c', '#4a6132'],
-  Pangan: ['#4a6132', '#6b3e26'],
+  shop: ['#6b3e26', '#9e3b24'],
+  eat: ['#7a4a1c', '#4a6132'],
+  learn: ['#2e5a34', '#4a6132'],
+  artisan_collab: ['#231c18', '#6b3e26'],
+  workshop_tasting: ['#4a6132', '#6b3e26'],
 }
 
-/** Tema diturunkan dari judul agar tidak perlu kolom baru; admin tidak perlu mengisinya. */
-export function temaEvent(e: Pick<EventData, 'judul'>): Tema {
-  const j = e.judul.toLowerCase()
-  if (j.includes('jamu')) return 'Jamu'
-  if (j.includes('fermentasi') || j.includes('kluwek') || j.includes('tempe')) return 'Fermentasi'
-  if (j.includes('kopi') || j.includes('gula aren')) return 'Kopi'
-  if (j.includes('rempah')) return 'Rempah'
-  return 'Pangan'
+/** Normalisasi nilai `theme` dari BE (atau turunkan dari judul bila kosong) ke salah satu dari 5 enum v1.2. */
+export function normalisasiTema(raw?: string | null, judulFallback = ''): Tema {
+  const bersih = (raw ?? '').trim().toLowerCase()
+  if (isTemaValid(bersih)) return bersih
+
+  const sumber = `${bersih} ${judulFallback.toLowerCase()}`
+  if (/(workshop|tasting|cicip|fermentasi|kluwek|tempe)/.test(sumber)) return 'workshop_tasting'
+  if (/(collab|kolaborasi|artisan|kopi|gula aren|mitra)/.test(sumber)) return 'artisan_collab'
+  if (/(learn|kelas|belajar|memasak|rempah|edukasi)/.test(sumber)) return 'learn'
+  if (/(eat|kuliner|makan|jamu|festival|hidangan|saji)/.test(sumber)) return 'eat'
+  if (/(shop|belanja|produk|toko|pasar|market)/.test(sumber)) return 'shop'
+  return 'workshop_tasting'
+}
+
+export function temaEvent(e: Pick<EventData, 'judul'> & { tema?: Tema }): Tema {
+  if (e.tema && isTemaValid(e.tema)) return e.tema
+  return normalisasiTema(undefined, e.judul)
+}
+
+export function labelKolaborator(kolaborator?: string | null, bahasa: Bahasa = 'id'): string {
+  const bersih = (kolaborator ?? '').trim()
+  if (bersih) return bersih
+  return bahasa === 'en' ? 'Javara Culture (Independent)' : 'Javara Culture (Mandiri)'
 }
 
 export const inisial = (nama: string) =>
-  nama
+  (nama.trim() || 'JC')
     .split(/[\s&]+/)
     .filter(Boolean)
     .slice(0, 2)

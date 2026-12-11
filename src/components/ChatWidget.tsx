@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { KerangkaBaris } from '@/components/ui/skeleton'
 import { useBahasa } from '@/lib/bahasa'
-import { kirimPesan, MAKS_PESAN } from '@/lib/chat'
+import { GalatBatasChat, kirimPesan, MAKS_PESAN } from '@/lib/chat'
 import { cn } from '@/lib/utils'
 
 interface Pesan {
@@ -26,6 +26,7 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
   const [pesan, setPesan] = useState<Pesan[]>([])
   const [isi, setIsi] = useState('')
   const [status, setStatus] = useState<'diam' | 'memproses' | 'gagal'>('diam')
+  const [galatInfo, setGalatInfo] = useState<{ pesan: string; batas: boolean } | null>(null)
   const [terakhir, setTerakhir] = useState('')
   const dasar = useRef<HTMLDivElement>(null)
   const kolom = useRef<HTMLInputElement>(null)
@@ -92,6 +93,7 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
     if (status === 'memproses') return
     setPesan([])
     setStatus('diam')
+    setGalatInfo(null)
     setTerakhir('')
     kolom.current?.focus()
   }
@@ -102,6 +104,7 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
     if (!ulang) setPesan((p) => [...p, { id: nomor.current++, dari: 'user', teks: bersih }])
     setIsi('')
     setTerakhir(bersih)
+    setGalatInfo(null)
     setStatus('memproses')
     try {
       const h = await kirimPesan(bersih, eventId, bahasa)
@@ -115,7 +118,17 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
         },
       ])
       setStatus('diam')
-    } catch {
+    } catch (err) {
+      if (err instanceof GalatBatasChat) {
+        setGalatInfo({ pesan: err.message, batas: true })
+      } else {
+        setGalatInfo({
+          pesan: en
+            ? 'Sorry, the service is currently busy. Please try again in a moment or contact our admin via Telegram.'
+            : 'Maaf, layanan sedang sibuk. Silakan coba lagi beberapa saat lagi atau hubungi admin lewat Telegram.',
+          batas: false,
+        })
+      }
       setStatus('gagal')
     }
   }
@@ -242,14 +255,28 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
           {status === 'gagal' && (
             <div
               role="alert"
-              className="max-w-[90%] animate-muncul-lembut space-y-2 rounded-2xl rounded-bl-sm border border-error/45 bg-error-bg px-3.5 py-3 text-sm text-error"
+              className={cn(
+                'max-w-[90%] animate-muncul-lembut space-y-2 rounded-2xl rounded-bl-sm border px-3.5 py-3 text-sm',
+                galatInfo?.batas
+                  ? 'border-warning/50 bg-warning-bg text-warning'
+                  : 'border-error/45 bg-error-bg text-error',
+              )}
             >
-              <p className="leading-relaxed">
-                {en
-                  ? 'Sorry, the service is currently busy. Please try again in a moment or contact our admin via Telegram.'
-                  : 'Maaf, layanan sedang sibuk. Silakan coba lagi beberapa saat lagi atau hubungi admin lewat Telegram.'}
+              <p className={cn('leading-relaxed', galatInfo?.batas && 'text-text-primary')}>
+                {galatInfo?.pesan ??
+                  (en
+                    ? 'Sorry, the service is currently busy. Please try again in a moment or contact our admin via Telegram.'
+                    : 'Maaf, layanan sedang sibuk. Silakan coba lagi beberapa saat lagi atau hubungi admin lewat Telegram.')}
               </p>
-              <p className="text-xs opacity-85">{en ? 'Failed to process' : 'Gagal memproses'}</p>
+              <p className="text-xs font-medium opacity-90">
+                {galatInfo?.batas
+                  ? en
+                    ? 'Rate limit reached · Please wait a moment'
+                    : 'Batas pesan tercapai · Mohon tunggu sejenak'
+                  : en
+                    ? 'Failed to process'
+                    : 'Gagal memproses'}
+              </p>
               <Button variant="secondary" className="h-11 bg-white" onClick={() => kirim(terakhir, true)}>
                 {en ? 'Try again' : 'Coba ulang'}
               </Button>
