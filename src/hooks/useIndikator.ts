@@ -27,11 +27,15 @@ export function useIndikator(
 
     let pertama = indikator.dataset.siap !== 'true'
     const posisikan = () => {
+      const w = target.offsetWidth
+      const h = ikutTinggi ? target.offsetHeight : 0
+      const x = target.offsetLeft
+      const y = ikutTinggi ? target.offsetTop : 0
       if (pertama) indikator.style.transition = 'none'
       indikator.style.opacity = '1'
-      indikator.style.width = `${target.offsetWidth}px`
-      if (ikutTinggi) indikator.style.height = `${target.offsetHeight}px`
-      indikator.style.transform = `translate3d(${target.offsetLeft}px, ${ikutTinggi ? target.offsetTop : 0}px, 0)`
+      indikator.style.width = `${w}px`
+      if (ikutTinggi) indikator.style.height = `${h}px`
+      indikator.style.transform = `translate3d(${x}px, ${y}px, 0)`
       if (pertama) {
         // Paksa reflow agar posisi awal diterapkan tanpa animasi, lalu kembalikan transisi dari class.
         void indikator.offsetWidth

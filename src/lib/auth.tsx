@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { EVENT_SESI_HABIS, api } from '@/lib/api'
+import { EVENT_SESI_HABIS } from '@/lib/galat'
 import { buka } from '@/lib/kontrak'
 
 interface AuthCtx {
@@ -50,6 +50,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           t = 'dummy-token'
         } else {
           try {
+            const { api } = await import('@/lib/api')
             const res = buka<{ access_token?: string; token?: string }>(
               (await api.post('/auth/login', { email, password: sandi })).data,
             )

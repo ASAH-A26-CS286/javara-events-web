@@ -76,16 +76,23 @@ function Hero({ events, bahasa }: { events: EventData[] | null; bahasa: Bahasa }
       data-hero
       className="relative isolate flex min-h-[48rem] items-start overflow-hidden bg-text-primary pt-[68px] text-text-on-primary md:min-h-[52rem] md:items-center xl:min-h-[54rem] sm:min-h-[50rem]"
     >
-      <img
-        src="/hero-rempah.webp"
-        alt=""
-        width={1200}
-        height={800}
-        fetchPriority="high"
+      <picture
         data-parallax="72"
         data-parallax-mode="hero"
-        className="absolute inset-x-0 -top-[14%] -z-20 h-[128%] w-full object-cover"
-      />
+        className="absolute inset-x-0 -top-[14%] -z-20 block h-[128%] w-full"
+      >
+        <source type="image/avif" media="(max-width: 767px)" srcSet="/hero-rempah-mobile.avif" />
+        <source type="image/webp" media="(max-width: 767px)" srcSet="/hero-rempah-mobile.webp" />
+        <source type="image/avif" srcSet="/hero-rempah.avif" />
+        <img
+          src="/hero-rempah.webp"
+          alt=""
+          width={1200}
+          height={800}
+          fetchPriority="high"
+          className="size-full object-cover"
+        />
+      </picture>
       <div aria-hidden className="lapisan-hero absolute inset-0 -z-10" />
       <div
         aria-hidden
@@ -500,6 +507,7 @@ function Kolaborator({ bahasa }: { bahasa: Bahasa }) {
                     width={96}
                     height={96}
                     loading="lazy"
+                    decoding="async"
                     className={cn('logo-mitra size-full', m.pad ? cn('object-contain', m.pad) : 'object-cover')}
                   />
                 </span>

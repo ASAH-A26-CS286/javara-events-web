@@ -1,4 +1,3 @@
-import { api } from '@/lib/api'
 import { terjemahEvent, type Bahasa } from '@/lib/bahasa'
 import { buka, chatDariBE, type ChatBE } from '@/lib/kontrak'
 import { ambilEvents } from '@/lib/events'
@@ -181,6 +180,7 @@ export async function kirimPesan(pesan: string, eventId?: string, bahasa: Bahasa
     return jawabDummy(pesan, eventId, bahasa)
   }
   // Timeout 35 dtk: BE menunggu AI sampai 30 dtk, jadi FE tidak boleh menyerah lebih dulu.
+  const { api } = await import('@/lib/api')
   const body: { message: string; session_id: string; event_id?: string } = {
     message: pesan.trim(),
     session_id: sesiId(),

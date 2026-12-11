@@ -24,6 +24,9 @@ function Logo({ className = 'h-14', terang = false, label }: { className?: strin
       <img
         src={terang ? '/logo-javara-light.png' : '/logo-javara.png'}
         alt="Javara — Indigenous Indonesia"
+        width={174}
+        height={150}
+        decoding="async"
         className={cn('w-auto transition-[height] duration-300 ease-lembut', className)}
       />
     </Link>
@@ -76,7 +79,8 @@ export function Layout() {
     const jadwalkan = () => {
       if (!raf) raf = window.requestAnimationFrame(baca)
     }
-    jadwalkan()
+    // Saat beranda baru dimuat di puncak (scrollY === 0), state awal sudah 'atas' & ''; hindari baca layout paksa di frame 1.
+    if (!beranda || window.scrollY > 0) jadwalkan()
     window.addEventListener('scroll', jadwalkan, { passive: true })
     window.addEventListener('resize', jadwalkan)
     return () => {

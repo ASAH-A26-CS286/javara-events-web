@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { pesanGalat } from '@/lib/api'
+import { pesanGalat } from '@/lib/galat'
 
 export type AsyncState<T> = { status: 'loading' } | { status: 'error'; pesan: string } | { status: 'success'; data: T }
 

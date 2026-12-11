@@ -38,13 +38,16 @@ export function useParallax(deps: unknown[] = []) {
       }
       const desktop = mqDesktop.matches
       const vh = window.innerHeight || 1
+      const sy = window.scrollY
 
-      for (const el of elemen()) {
+      // Tahap 1: baca semua ukuran/posisi DOM sekaligus agar bebas forced synchronous reflow.
+      const daftar = elemen()
+      const hapus: HTMLElement[] = []
+      const tulis: { el: HTMLElement; bulat: number }[] = []
+
+      for (const el of daftar) {
         if (el.hasAttribute('data-parallax-desktop') && !desktop) {
-          if (el.dataset.py) {
-            el.style.removeProperty('--py')
-            delete el.dataset.py
-          }
+          if (el.dataset.py) hapus.push(el)
           continue
         }
 
@@ -54,9 +57,10 @@ export function useParallax(deps: unknown[] = []) {
         let y = 0
 
         if (mode === 'hero') {
+          if (sy === 0 && !el.dataset.py) continue
           const hero = el.closest<HTMLElement>('[data-hero]') ?? el.parentElement
           const tinggi = hero?.offsetHeight || vh
-          const progres = Math.min(1, Math.max(0, window.scrollY / tinggi))
+          const progres = Math.min(1, Math.max(0, sy / tinggi))
           y = progres * jarak
         } else {
           // Kurangi offset sebelumnya agar pengukuran posisi alami tidak berosilasi.
@@ -67,7 +71,16 @@ export function useParallax(deps: unknown[] = []) {
           y = progres * jarak
         }
 
-        const bulat = Number(y.toFixed(1))
+        tulis.push({ el, bulat: Number(y.toFixed(1)) })
+      }
+
+      // Tahap 2: tulis semua perubahan gaya sekaligus setelah seluruh pembacaan selesai.
+      for (const el of hapus) {
+        el.style.removeProperty('--py')
+        delete el.dataset.py
+      }
+      for (const { el, bulat } of tulis) {
+        if (el.dataset.py === String(bulat)) continue
         el.dataset.py = String(bulat)
         el.style.setProperty('--py', `${bulat}px`)
       }
@@ -77,7 +90,8 @@ export function useParallax(deps: unknown[] = []) {
       if (!raf) raf = window.requestAnimationFrame(perbarui)
     }
 
-    perbarui()
+    // Parallax hanya bergeser saat digulir; hindari baca getBoundingClientRect di frame 1 ketika scrollY === 0.
+    if (window.scrollY > 0) jadwalkan()
     window.addEventListener('scroll', jadwalkan, { passive: true })
     window.addEventListener('resize', jadwalkan)
     mqReduce.addEventListener('change', jadwalkan)
