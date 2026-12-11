@@ -1,6 +1,7 @@
 import type { Bahasa } from '@/lib/bahasa'
 import { ambilEvent } from '@/lib/events'
 import { buka, hasilDaftarDariBE, pendaftaranKeBE, type HasilDaftarBE } from '@/lib/kontrak'
+import { cekKontakTerdaftarDummy, tambahPendaftarDummy } from '@/lib/pendaftar'
 
 export interface FormPendaftaran {
   nama: string
@@ -49,12 +50,13 @@ export async function daftarEvent(
     if (!event) throw new Error(en ? 'Event not found.' : 'Event tidak ditemukan.')
     if (event.terdaftar >= event.kuota)
       throw new Error(en ? 'Sorry, this event is already full.' : 'Maaf, kuota event ini sudah penuh.')
-    if (f.kontak.replace(/[\s-]/g, '') === '081234567890') {
+    if (cekKontakTerdaftarDummy(eventId, f.kontak, event.terdaftar)) {
       throw new Error(
         en ? 'This contact is already registered for this event.' : 'Kontak ini sudah terdaftar di event tersebut.',
       )
     }
     const kode = `JVR-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
+    tambahPendaftarDummy(eventId, { id: kode, nama: f.nama, kontak: f.kontak, telegram: f.telegram })
     return { kode, eventId, telegramLink: f.telegram ? `https://t.me/JavaraEventBot?start=${kode}` : null }
   }
   const { api } = await import('@/lib/api')

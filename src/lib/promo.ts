@@ -12,8 +12,59 @@ export interface DraftPromo {
 
 const pakaiDummy = import.meta.env.VITE_USE_DUMMY !== 'false'
 const tunda = (ms: number) => new Promise((r) => setTimeout(r, ms))
+export const MAKS_GENERATE_HARIAN = 10
+export const MAKS_ULANG_GAMBAR = 3
+const KUNCI_BATAS_PROMO = 'javara_dummy_promo_harian'
 let hitung = 0
 const sudahGagal = new Set<string>()
+const hitunganHarianMemori = new Map<string, number>()
+const ulangGambarPerDraft = new Map<string, number>()
+
+function hariIniWib(): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+  } catch {
+    return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  }
+}
+
+function bacaHitunganHarian(): Record<string, number> | null {
+  try {
+    const raw = localStorage.getItem(KUNCI_BATAS_PROMO)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw) as unknown
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {}
+  } catch {
+    return null
+  }
+}
+
+function cekDanCatatBatasGenerateDummy(eventId: string): void {
+  const hari = hariIniWib()
+  const kunci = `${eventId}::${hari}`
+  const peta = bacaHitunganHarian()
+  const jumlah = peta ? (peta[kunci] ?? 0) : (hitunganHarianMemori.get(kunci) ?? 0)
+  if (jumlah >= MAKS_GENERATE_HARIAN) {
+    throw new Error(
+      `Batas maksimal ${MAKS_GENERATE_HARIAN} draft promosi per event per hari (WIB) telah tercapai. Silakan coba lagi besok.`,
+    )
+  }
+  if (peta) {
+    // Buang entri tanggal lama agar penyimpanan tetap ringkas.
+    const bersih: Record<string, number> = {}
+    for (const [k, v] of Object.entries(peta)) {
+      if (k.endsWith(`::${hari}`)) bersih[k] = v
+    }
+    bersih[kunci] = jumlah + 1
+    try {
+      localStorage.setItem(KUNCI_BATAS_PROMO, JSON.stringify(bersih))
+    } catch {
+      hitunganHarianMemori.set(kunci, jumlah + 1)
+    }
+  } else {
+    hitunganHarianMemori.set(kunci, jumlah + 1)
+  }
+}
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -123,6 +174,7 @@ export async function ambilDraftTerbaru(eventId: string): Promise<DraftPromo | n
 
 export async function generatePromo(e: EventData): Promise<DraftPromo> {
   if (pakaiDummy) {
+    cekDanCatatBatasGenerateDummy(e.id)
     await tunda(1500)
     const n = hitung++
     // Simulasi 4.5.5: generate pertama untuk "Workshop Fermentasi Kluwek & Tempe" gagal upload gambar; caption tetap ada.
@@ -160,6 +212,11 @@ export async function ulangiGambar(
   rasioGagal?: ('4:5' | '9:16')[],
 ): Promise<DraftPromo['gambar']> {
   if (pakaiDummy) {
+    const sudah = ulangGambarPerDraft.get(draftId) ?? 0
+    if (sudah >= MAKS_ULANG_GAMBAR) {
+      throw new Error(`Batas maksimal ${MAKS_ULANG_GAMBAR} kali percobaan ulang gambar untuk draft ini telah tercapai.`)
+    }
+    ulangGambarPerDraft.set(draftId, sudah + 1)
     await tunda(1200)
     return { r45: poster(e, 800, 1000, '#6B3E26'), r916: poster(e, 720, 1280, '#4A6132') }
   }

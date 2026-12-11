@@ -9,9 +9,62 @@ export interface BalasanChat {
   sumber: string
 }
 
+/** Galat khusus saat batas 10 pesan/menit terlampaui (HTTP 429 RATE_LIMIT_EXCEEDED maupun simulasi dummy). */
+export class GalatBatasChat extends Error {
+  readonly tungguDetik: number
+  constructor(pesan: string, tungguDetik: number) {
+    super(pesan)
+    this.name = 'GalatBatasChat'
+    this.tungguDetik = tungguDetik
+  }
+}
+
 const pakaiDummy = import.meta.env.VITE_USE_DUMMY !== 'false'
 const BOT = import.meta.env.VITE_TELEGRAM_BOT ?? 'JavaraEventBot'
 export const MAKS_PESAN = 500
+export const BATAS_PESAN_PER_MENIT = 10
+const JENDELA_BATAS_MS = 60_000
+const KUNCI_RIWAYAT_BATAS = 'javara_chat_rate_limit'
+const riwayatMemori = new Map<string, number[]>()
+
+function pesanBatas(bahasa: Bahasa, tungguDetik: number): string {
+  return bahasa === 'en'
+    ? `Too many messages sent (max ${BATAS_PESAN_PER_MENIT} messages/minute). Please wait about ${tungguDetik} seconds before trying again.`
+    : `Terlalu banyak pesan dalam 1 menit (maks. ${BATAS_PESAN_PER_MENIT} pesan/menit). Silakan tunggu sekitar ${tungguDetik} detik sebelum mencoba lagi.`
+}
+
+function bacaRiwayatBatas(sesi: string): number[] {
+  try {
+    const raw = sessionStorage.getItem(`${KUNCI_RIWAYAT_BATAS}:${sesi}`)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    return Array.isArray(parsed) ? parsed.filter((x): x is number => typeof x === 'number') : []
+  } catch {
+    return riwayatMemori.get(sesi) ?? []
+  }
+}
+
+function simpanRiwayatBatas(sesi: string, daftar: number[]) {
+  try {
+    sessionStorage.setItem(`${KUNCI_RIWAYAT_BATAS}:${sesi}`, JSON.stringify(daftar))
+  } catch {
+    riwayatMemori.set(sesi, daftar)
+  }
+}
+
+// Simulasi sliding-window 10 pesan/menit sesuai kontrak BE (POST /api/v1/chat -> 429 RATE_LIMIT_EXCEEDED).
+function cekBatasChatDummy(bahasa: Bahasa): void {
+  const sesi = sesiId()
+  const kini = Date.now()
+  const batasAwal = kini - JENDELA_BATAS_MS
+  const aktif = bacaRiwayatBatas(sesi).filter((t) => t > batasAwal)
+  if (aktif.length >= BATAS_PESAN_PER_MENIT) {
+    const tungguDetik = Math.max(1, Math.ceil((aktif[0] + JENDELA_BATAS_MS - kini) / 1000))
+    simpanRiwayatBatas(sesi, aktif)
+    throw new GalatBatasChat(pesanBatas(bahasa, tungguDetik), tungguDetik)
+  }
+  simpanRiwayatBatas(sesi, [...aktif, kini])
+}
 
 const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 let sesiMemori: string | null = null
@@ -123,13 +176,37 @@ async function jawabDummy(pesan: string, eventId: string | undefined, bahasa: Ba
 }
 
 export async function kirimPesan(pesan: string, eventId?: string, bahasa: Bahasa = 'id'): Promise<BalasanChat> {
-  if (pakaiDummy) return jawabDummy(pesan, eventId, bahasa)
+  if (pakaiDummy) {
+    cekBatasChatDummy(bahasa)
+    return jawabDummy(pesan, eventId, bahasa)
+  }
   // Timeout 35 dtk: BE menunggu AI sampai 30 dtk, jadi FE tidak boleh menyerah lebih dulu.
   const body: { message: string; session_id: string; event_id?: string } = {
     message: pesan.trim(),
     session_id: sesiId(),
     ...(eventId ? { event_id: eventId } : {}),
   }
-  const r = await api.post('/chat', body, { timeout: 35000 })
-  return chatDariBE(buka<ChatBE>(r.data))
+  try {
+    const r = await api.post('/chat', body, { timeout: 35000 })
+    return chatDariBE(buka<ChatBE>(r.data))
+  } catch (err) {
+    const resp = (
+      err as {
+        response?: {
+          status?: number
+          headers?: Record<string, unknown>
+          data?: { message?: string; error?: { code?: string; message?: string } }
+        }
+      }
+    )?.response
+    if (resp?.status === 429 || resp?.data?.error?.code === 'RATE_LIMIT_EXCEEDED') {
+      const retryRaw = resp.headers?.['retry-after'] ?? resp.headers?.['Retry-After']
+      const parsed = Number(retryRaw)
+      const tungguDetik = Number.isFinite(parsed) && parsed > 0 ? Math.ceil(parsed) : 60
+      const pesanServer = resp.data?.error?.message ?? resp.data?.message
+      const teks = bahasa === 'en' ? pesanBatas('en', tungguDetik) : (pesanServer ?? pesanBatas('id', tungguDetik))
+      throw new GalatBatasChat(teks, tungguDetik)
+    }
+    throw err
+  }
 }
