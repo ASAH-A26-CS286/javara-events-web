@@ -37,6 +37,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { useAsync } from '@/hooks/useAsync'
 import {
   DEFINISI,
+  PERIODE_KUSTOM,
   ambilDashboard,
   jumlahkan,
   labelBulan,
@@ -47,6 +48,7 @@ import {
   rasio,
   terapkanFilter,
   tren,
+  validasiRentangTanggal,
   type BarisEvent,
   type DataDashboard,
   type Feedback,
@@ -56,7 +58,14 @@ import {
 import { labelTema } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-const FILTER_AWAL: Filter = { lokasi: 'semua', periode: 'semua', tema: 'semua', kolaborator: 'semua' }
+const FILTER_AWAL: Filter = {
+  lokasi: 'semua',
+  periode: 'semua',
+  tanggalAwal: '',
+  tanggalAkhir: '',
+  tema: 'semua',
+  kolaborator: 'semua',
+}
 
 const configLokasi = {
   target: { label: 'Target', color: 'var(--color-decor-emas)' },
@@ -662,9 +671,13 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
 
 function Isi({ data }: { data: DataDashboard }) {
   const [filter, setFilter] = useState<Filter>(FILTER_AWAL)
+  const awalId = useId()
+  const akhirId = useId()
   const tema = useMemo(() => [...new Set(data.events.map((e) => e.tema))].sort(), [data.events])
   const daftarPeriode = useMemo(() => opsiPeriode(data.events), [data.events])
   const daftarKolaborator = useMemo(() => opsiKolaborator(data.events), [data.events])
+  const galatPeriode =
+    filter.periode === PERIODE_KUSTOM ? validasiRentangTanggal(filter.tanggalAwal, filter.tanggalAkhir) : null
   const hasil = useMemo(() => terapkanFilter(data, filter), [data, filter])
   const s = jumlahkan(hasil.events)
   const total = hasil.feedback.length
@@ -711,9 +724,15 @@ function Isi({ data }: { data: DataDashboard }) {
 
             <FilterSelect
               label="Periode"
-              bantuan="Rentang waktu"
+              bantuan="Preset atau rentang tanggal"
               value={filter.periode}
-              onValueChange={(v) => setFilter((f) => ({ ...f, periode: v }))}
+              onValueChange={(v) =>
+                setFilter((f) => ({
+                  ...f,
+                  periode: v,
+                  ...(v === PERIODE_KUSTOM ? {} : { tanggalAwal: '', tanggalAkhir: '' }),
+                }))
+              }
             >
               {daftarPeriode.map((p) => (
                 <SelectItem key={p.nilai} value={p.nilai}>
@@ -749,10 +768,84 @@ function Isi({ data }: { data: DataDashboard }) {
               ))}
             </FilterSelect>
           </div>
+
+          {filter.periode === PERIODE_KUSTOM && (
+            <div className="mt-4 space-y-3 border-t border-border-default/70 pt-4">
+              <div className="grid gap-4 sm:grid-cols-2 lg:max-w-xl">
+                <div className="space-y-1.5">
+                  <label htmlFor={awalId} className="block text-xs font-medium text-text-secondary">
+                    Tanggal awal
+                  </label>
+                  <input
+                    id={awalId}
+                    type="date"
+                    value={filter.tanggalAwal ?? ''}
+                    aria-invalid={Boolean(galatPeriode)}
+                    aria-describedby={`${awalId}-bantuan`}
+                    onChange={(e) => setFilter((f) => ({ ...f, tanggalAwal: e.target.value }))}
+                    className={cn(
+                      'h-11 w-full rounded-md border bg-bg-page/55 px-3 text-sm text-text-primary transition-colors focus:bg-white focus:outline-none',
+                      galatPeriode
+                        ? 'border-error ring-1 ring-error'
+                        : 'border-border-input focus:border-primary focus:ring-1 focus:ring-primary',
+                    )}
+                  />
+                  <p id={`${awalId}-bantuan`} className="text-xs text-text-secondary">
+                    Mulai dari tanggal (WIB), opsional
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor={akhirId} className="block text-xs font-medium text-text-secondary">
+                    Tanggal akhir
+                  </label>
+                  <input
+                    id={akhirId}
+                    type="date"
+                    value={filter.tanggalAkhir ?? ''}
+                    aria-invalid={Boolean(galatPeriode)}
+                    aria-describedby={`${akhirId}-bantuan`}
+                    onChange={(e) => setFilter((f) => ({ ...f, tanggalAkhir: e.target.value }))}
+                    className={cn(
+                      'h-11 w-full rounded-md border bg-bg-page/55 px-3 text-sm text-text-primary transition-colors focus:bg-white focus:outline-none',
+                      galatPeriode
+                        ? 'border-error ring-1 ring-error'
+                        : 'border-border-input focus:border-primary focus:ring-1 focus:ring-primary',
+                    )}
+                  />
+                  <p
+                    id={`${akhirId}-bantuan`}
+                    className={cn('text-xs', galatPeriode ? 'font-medium text-error' : 'text-text-secondary')}
+                  >
+                    {galatPeriode ?? 'Sampai dengan tanggal (WIB), opsional'}
+                  </p>
+                </div>
+              </div>
+
+              {galatPeriode && (
+                <Alert gaya="error" judul="Periode tidak valid">
+                  {galatPeriode}
+                </Alert>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {hasil.events.length === 0 ? (
+      {galatPeriode ? (
+        <Card className="bg-white text-center" role="status">
+          <CardContent className="space-y-3 py-10">
+            <h2 className="font-heading text-lg font-bold text-error">Rentang periode tidak valid</h2>
+            <p className="text-sm text-text-secondary">
+              {galatPeriode} Ubah rentang tanggal di atas atau reset filter untuk menampilkan data kembali.
+            </p>
+            <Button variant="secondary" onClick={() => setFilter(FILTER_AWAL)}>
+              <RotateCcw className="size-4" aria-hidden />
+              Reset filter
+            </Button>
+          </CardContent>
+        </Card>
+      ) : hasil.events.length === 0 ? (
         <Card className="bg-white text-center" role="status">
           <CardContent className="space-y-3 py-10">
             <h2 className="font-heading text-lg font-bold">Tidak ada event pada filter ini</h2>
