@@ -16,7 +16,7 @@ import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { terjemahEvent, useBahasa } from '@/lib/bahasa'
+import { terjemahEvent, useBahasa, useTeks } from '@/lib/bahasa'
 import type { HasilPendaftaran } from '@/lib/registrasi'
 import { formatTanggal, type EventData } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -32,7 +32,7 @@ interface StateSukses {
 export default function Sukses() {
   const { id = '' } = useParams()
   const { bahasa } = useBahasa()
-  const en = bahasa === 'en'
+  const { umum, sukses: t } = useTeks()
   const state = useLocation().state as StateSukses | null
   const [tersalin, setTersalin] = useState(false)
   const timerRef = useRef<number | null>(null)
@@ -61,18 +61,15 @@ export default function Sukses() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       {/* Penanda 2 langkah selesai */}
-      <ol
-        aria-label={en ? 'Registration steps' : 'Langkah pendaftaran'}
-        className="flex items-center justify-center gap-2 text-xs font-medium"
-      >
+      <ol aria-label={umum.langkah.label} className="flex items-center justify-center gap-2 text-xs font-medium">
         <li className="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-3 py-1 text-success">
           <Check className="size-3.5" aria-hidden />
-          <span>{en ? 'Your Details' : 'Isi Data'}</span>
+          <span>{umum.langkah.isiData}</span>
         </li>
         <li aria-hidden className="h-px w-5 bg-success/40" />
         <li className="inline-flex items-center gap-1.5 rounded-full bg-success px-3 py-1 text-text-on-primary">
           <Check className="size-3.5" aria-hidden />
-          <span>{en ? 'Pass & Telegram' : 'Kode & Telegram'}</span>
+          <span>{umum.langkah.kodeTelegram}</span>
         </li>
       </ol>
 
@@ -80,14 +77,8 @@ export default function Sukses() {
         <span aria-hidden className="grid size-14 place-items-center rounded-2xl bg-success-bg text-success shadow-xs">
           <CheckCircle2 className="size-7" />
         </span>
-        <h1 className="font-heading text-[28px] leading-tight font-bold tracking-tight md:text-4xl">
-          {en ? 'Registration successful' : 'Pendaftaran berhasil'}
-        </h1>
-        <p className="max-w-lg text-sm leading-relaxed text-text-secondary">
-          {en
-            ? `Thank you, ${nama}. Save your registration code below for quick check-in at the venue.`
-            : `Terima kasih, ${nama}. Simpan kode pendaftaran di bawah ini untuk check-in di lokasi.`}
-        </p>
+        <h1 className="font-heading text-[28px] leading-tight font-bold tracking-tight md:text-4xl">{t.judul}</h1>
+        <p className="max-w-lg text-sm leading-relaxed text-text-secondary">{t.terimaKasih(nama)}</p>
       </header>
 
       {/* Kartu Tiket Digital & Kode Pendaftaran yang bisa langsung disalin */}
@@ -95,7 +86,7 @@ export default function Sukses() {
         <div className="bg-bg-card/65 px-5 py-6 text-center sm:px-6">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-text-secondary uppercase">
             <Ticket className="size-3.5 text-primary" aria-hidden />
-            {en ? 'Registration code' : 'Kode pendaftaran'}
+            {t.kode}
           </div>
           <p className="mt-2 font-heading text-3xl font-bold tracking-[0.14em] text-primary tabular-nums sm:text-4xl">
             {hasil.kode}
@@ -114,12 +105,12 @@ export default function Sukses() {
               {tersalin ? (
                 <>
                   <Check className="size-3.5" aria-hidden />
-                  {en ? 'Code Copied' : 'Kode Tersalin'}
+                  {t.kodeTersalin}
                 </>
               ) : (
                 <>
                   <Copy className="size-3.5" aria-hidden />
-                  {en ? 'Copy Code' : 'Salin Kode'}
+                  {t.salinKode}
                 </>
               )}
             </Button>
@@ -135,7 +126,7 @@ export default function Sukses() {
               <User className="size-4" aria-hidden />
             </span>
             <div className="min-w-0">
-              <p className="text-xs text-text-secondary">{en ? 'Participant' : 'Nama Peserta'}</p>
+              <p className="text-xs text-text-secondary">{t.peserta}</p>
               <p className="truncate font-semibold text-text-primary">{nama}</p>
             </div>
           </div>
@@ -157,7 +148,7 @@ export default function Sukses() {
                   <CalendarDays className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs text-text-secondary">{en ? 'Schedule' : 'Jadwal'}</p>
+                  <p className="text-xs text-text-secondary">{t.jadwal}</p>
                   <p className="font-medium text-text-primary">
                     {formatTanggal(event.tanggal, bahasa)} · {event.jam}
                   </p>
@@ -169,7 +160,7 @@ export default function Sukses() {
                   <MapPin className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs text-text-secondary">{en ? 'Location' : 'Lokasi'}</p>
+                  <p className="text-xs text-text-secondary">{t.lokasi}</p>
                   <p className="font-medium text-text-primary">{event.tempatNama}</p>
                 </div>
               </div>
@@ -187,31 +178,25 @@ export default function Sukses() {
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-info-bg text-info">
                   <Send className="size-4" aria-hidden />
                 </span>
-                {en ? 'Activate Telegram reminders' : 'Aktifkan pengingat Telegram'}
+                {t.aktifkanTelegram}
               </CardTitle>
-              <Badge gaya="info">{en ? '1 step left' : '1 langkah lagi'}</Badge>
+              <Badge gaya="info">{t.satuLangkah}</Badge>
             </div>
-            <CardDescription className="text-xs leading-relaxed">
-              {en
-                ? 'Tap the button below and press Start in Telegram so we can send D-1 reminders and a post-event feedback prompt.'
-                : 'Ketuk tombol di bawah lalu tekan Start di Telegram agar pengingat H-1 dan permintaan feedback bisa dikirim.'}
-            </CardDescription>
+            <CardDescription className="text-xs leading-relaxed">{t.telegramDeskripsi}</CardDescription>
           </CardHeader>
           <CardContent className="pt-0">
             <Button asChild variant="highlight" size="lg" className="w-full">
               <a href={hasil.telegramLink} target="_blank" rel="noreferrer">
                 <Send className="size-4" aria-hidden />
-                {en ? 'Activate Telegram reminders' : 'Aktifkan pengingat Telegram'}
+                {t.aktifkanTelegram}
                 <ExternalLink className="size-3.5 opacity-80" aria-hidden />
               </a>
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <Alert gaya="info" judul={en ? 'Telegram reminders not enabled' : 'Pengingat Telegram tidak diaktifkan'}>
-          {en
-            ? 'You can still ask questions anytime via the Javara Telegram bot.'
-            : 'Anda tetap bisa bertanya kapan saja lewat bot Telegram Javara.'}
+        <Alert gaya="info" judul={t.telegramMatiJudul}>
+          {t.telegramMatiIsi}
         </Alert>
       )}
 
@@ -220,13 +205,13 @@ export default function Sukses() {
         <Button asChild variant="secondary" className="sm:flex-1">
           <a href={`https://t.me/${BOT}`} target="_blank" rel="noreferrer">
             <MessageCircle className="size-4" aria-hidden />
-            {en ? 'Ask via Telegram' : 'Tanya lewat Telegram'}
+            {t.tanyaTelegram}
           </a>
         </Button>
         <Button asChild className="sm:flex-1">
           <Link to="/">
             <CalendarDays className="size-4" aria-hidden />
-            {en ? 'Browse other events' : 'Lihat event lain'}
+            {t.lihatEventLain}
           </Link>
         </Button>
       </div>

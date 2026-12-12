@@ -24,6 +24,7 @@ Browser
 | Komponen dasar | `src/components/ui/` | Button, Badge, Alert, Field, Skeleton             | lib/utils saja           |
 | Hook           | `src/hooks/`         | Pola asinkron bersama                             | lib/api                  |
 | Akses data     | `src/lib/*`          | Pilih dummy atau API, ubah galat jadi pesan ramah | api, data, types         |
+| Teks (i18n)    | `src/lib/teks/`      | Kamus teks peserta per bahasa (ID, EN)            | types (tipe saja)        |
 | Data dummy     | `src/data/`          | Data contoh di memori                             | types                    |
 
 Aturan arah: halaman tidak memanggil Axios langsung, dan `lib/` tidak mengimpor komponen. Alias impor `@/` mengarah ke `src/`.
@@ -126,6 +127,8 @@ Semua animasi memakai satu kurva `--ease-lembut` dan dimatikan lewat `prefers-re
 **Halaman:** buat file di `src/pages/`, daftarkan rute di `App.tsx` di bawah layout yang sesuai, ambil data lewat `lib/` dengan `useAsync`, dan sediakan skeleton, tampilan galat dengan "Coba lagi", serta keadaan kosong.
 
 **Fitur data:** buat `src/lib/<fitur>.ts` dengan dua cabang (dummy dan API) yang mengembalikan tipe yang sama, lalu tambahkan baris di tabel kontrak di atas.
+
+**Teks dua bahasa (sisi peserta):** jangan menulis `bahasa === 'en' ? ... : ...` di komponen. Tambahkan kunci di `src/lib/teks/id.ts` (acuan bentuk) dan `en.ts`; build gagal bila salah satu kamus kurang kunci. Komponen membaca lewat `const t = useTeks()` dari `lib/bahasa.ts`, file `lib/` di luar React lewat `ambilTeks(bahasa)` dari `lib/teks`. Teks berparameter ditulis sebagai fungsi (`t.detail.kursiTerisi(terdaftar, kuota)`), locale tanggal ada di `t.meta.lokal`. Terjemahan isi event dummy ada di `lib/teks/eventEn.ts` dan dipakai `terjemahEvent()`. Menambah bahasa: buat `xx.ts` bertipe `Teks`, daftarkan di `kamus` pada `lib/teks/index.ts`, dan beri nama di `namaBahasa`. Panel admin masih berbahasa Indonesia saja dan belum memakai kamus.
 
 **Komponen UI:** letakkan di `components/ui/` bila dasar (tanpa logika domain), di `components/` bila membawa tipe domain. Pakai token, jangan hex.
 

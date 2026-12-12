@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { KerangkaBaris, KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { useAsync } from '@/hooks/useAsync'
-import { terjemahEvent, useBahasa } from '@/lib/bahasa'
+import { terjemahEvent, useBahasa, useTeks } from '@/lib/bahasa'
 import { useIndikator } from '@/hooks/useIndikator'
 import { ambilEvent } from '@/lib/events'
 import { formatTanggal, inisial, labelKolaborator, labelKuota, labelTema, sisaKuota, temaEvent } from '@/lib/types'
@@ -16,12 +16,11 @@ import { cn, jeda } from '@/lib/utils'
 
 const tab = ['Tentang', 'Agenda', 'Kolaborator'] as const
 type Tab = (typeof tab)[number]
-const labelTabEn: Record<Tab, string> = { Tentang: 'About', Agenda: 'Agenda', Kolaborator: 'Collaborator' }
 
 export default function EventDetail() {
   const { id = '' } = useParams()
   const { bahasa } = useBahasa()
-  const en = bahasa === 'en'
+  const { umum, detail: t } = useTeks()
   const { state, ulangi } = useAsync(() => ambilEvent(id), [id])
   const [aktif, setAktif] = useState<Tab>('Tentang')
   const [tersalin, setTersalin] = useState(false)
@@ -98,7 +97,7 @@ export default function EventDetail() {
 
   if (state.status === 'loading')
     return (
-      <KerangkaMuat label={en ? 'Loading event details' : 'Memuat detail event'} className="space-y-6">
+      <KerangkaMuat label={t.memuat} className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Skeleton className="h-4 w-28" />
           <div className="flex gap-2">
@@ -156,11 +155,11 @@ export default function EventDetail() {
   if (state.status === 'error')
     return (
       <div className="space-y-3">
-        <Alert gaya="error" judul={en ? 'Unable to load event details' : 'Detail event belum bisa dimuat'}>
+        <Alert gaya="error" judul={t.galatMuat}>
           {state.pesan}
         </Alert>
         <Button variant="secondary" onClick={ulangi}>
-          {en ? 'Try again' : 'Coba lagi'}
+          {umum.cobaLagi}
         </Button>
       </div>
     )
@@ -168,13 +167,11 @@ export default function EventDetail() {
   if (!mentah)
     return (
       <div className="space-y-3">
-        <Alert gaya="warning" judul={en ? 'Event not found' : 'Event tidak ditemukan'}>
-          {en
-            ? 'This event may have been removed or the link is invalid.'
-            : 'Event mungkin sudah dihapus atau alamatnya salah.'}
+        <Alert gaya="warning" judul={umum.eventTidakDitemukan}>
+          {t.tidakDitemukanDeskripsi}
         </Alert>
         <Button asChild variant="secondary">
-          <Link to="/">{en ? 'Back to Events' : 'Kembali ke Daftar Event'}</Link>
+          <Link to="/">{umum.kembaliKeDaftarEvent}</Link>
         </Button>
       </div>
     )
@@ -186,28 +183,21 @@ export default function EventDetail() {
   const info = [
     {
       ikon: CalendarDays,
-      judul: en ? 'Date & Time' : 'Tanggal & Waktu',
+      judul: t.info.tanggal,
       utama: formatTanggal(e.tanggal, bahasa),
       sub: e.jam,
     },
     {
       ikon: MapPin,
-      judul: en ? 'Location' : 'Lokasi',
+      judul: t.info.lokasi,
       utama: e.tempatNama,
-      sub:
-        e.lokasi === 'Lokasi Mitra'
-          ? en
-            ? 'Partner venue'
-            : 'Lokasi mitra'
-          : en
-            ? 'Javara Flagship Store'
-            : 'Toko Javara',
+      sub: e.lokasi === 'Lokasi Mitra' ? t.info.subMitra : t.info.subJavara,
     },
     {
       ikon: Users,
-      judul: en ? 'Quota & Guests' : 'Kuota & Peserta',
-      utama: en ? `${e.terdaftar} registered` : `${e.terdaftar} terdaftar`,
-      sub: en ? `${sisaKuota(mentah)} of ${e.kuota} seats left` : `Sisa ${sisaKuota(mentah)} dari ${e.kuota} kursi`,
+      judul: t.info.kuota,
+      utama: t.info.terdaftar(e.terdaftar),
+      sub: t.info.sisa(sisaKuota(mentah), e.kuota),
     },
   ]
 
@@ -222,50 +212,36 @@ export default function EventDetail() {
             className="size-4 transition-transform duration-200 ease-lembut group-hover:-translate-x-1"
             aria-hidden
           />
-          {en ? 'All Events' : 'Semua Event'}
+          {t.semuaEvent}
         </Link>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={() => void bagikan(e.judul)}>
             <Share2 className="size-4" aria-hidden />
-            {en ? 'Share' : 'Bagikan'}
+            {t.bagikan}
           </Button>
           <Button variant="secondary" onClick={() => void salinTautan()} aria-live="polite">
             {tersalin ? <Check className="size-4" aria-hidden /> : <Link2 className="size-4" aria-hidden />}
-            {tersalin ? (en ? 'Copied' : 'Tersalin') : en ? 'Copy Link' : 'Salin Tautan'}
+            {tersalin ? t.tersalin : t.salinTautan}
           </Button>
         </div>
       </div>
 
       <header className="space-y-3">
         <div className="flex flex-wrap gap-2">
-          <Badge gaya="info">
-            {e.lokasi === 'Lokasi Mitra'
-              ? en
-                ? 'Partner venue'
-                : 'Di lokasi mitra'
-              : en
-                ? 'At Javara Store'
-                : 'Di Javara'}
-          </Badge>
+          <Badge gaya="info">{e.lokasi === 'Lokasi Mitra' ? t.lokasiMitra : t.lokasiJavara}</Badge>
           <Badge gaya={kuota.gaya}>{kuota.teks}</Badge>
         </div>
         <h1 className="font-heading text-[28px] leading-tight font-bold md:text-5xl">{e.judul}</h1>
         <PosterEvent tema={tema} judul={e.judul} className="!aspect-auto h-44 w-full md:h-80 md:!rounded-xl" />
-        <ul className="flex flex-wrap gap-2" aria-label={en ? 'Theme and collaborator' : 'Tema dan kolaborator'}>
+        <ul className="flex flex-wrap gap-2" aria-label={t.temaKolaborator}>
           <li>
             <Badge>{labelTema(tema, bahasa)}</Badge>
           </li>
           <li>
-            <Badge>{en ? 'Free' : 'Gratis'}</Badge>
+            <Badge>{t.gratis}</Badge>
           </li>
           <li>
-            <Badge>
-              {e.kolaborator.trim()
-                ? en
-                  ? `With ${e.kolaborator}`
-                  : `Bersama ${e.kolaborator}`
-                : labelKolaborator('', bahasa)}
-            </Badge>
+            <Badge>{e.kolaborator.trim() ? t.bersama(e.kolaborator) : labelKolaborator('', bahasa)}</Badge>
           </li>
         </ul>
       </header>
@@ -297,27 +273,27 @@ export default function EventDetail() {
         <div className="min-w-0 space-y-5">
           <div
             role="tablist"
-            aria-label={en ? 'Event content' : 'Isi event'}
+            aria-label={t.isiEvent}
             className="relative flex gap-1 overflow-x-auto border-b border-border-default"
           >
-            {tab.map((t) => (
+            {tab.map((n) => (
               <button
-                key={t}
+                key={n}
                 ref={(el) => {
-                  tombolTabRefs.current[t] = el
+                  tombolTabRefs.current[n] = el
                 }}
                 role="tab"
                 type="button"
-                id={`tab-${t}`}
-                aria-selected={aktif === t}
-                aria-controls={`panel-${t}`}
-                onClick={() => setAktif(t)}
+                id={`tab-${n}`}
+                aria-selected={aktif === n}
+                aria-controls={`panel-${n}`}
+                onClick={() => setAktif(n)}
                 className={cn(
                   'min-h-11 shrink-0 cursor-pointer px-4 text-sm font-semibold transition-colors duration-200 ease-lembut',
-                  aktif === t ? 'text-primary' : 'text-text-secondary hover:text-text-primary',
+                  aktif === n ? 'text-primary' : 'text-text-secondary hover:text-text-primary',
                 )}
               >
-                {en ? labelTabEn[t] : t}
+                {t.tab[n]}
               </button>
             ))}
             <span
@@ -337,18 +313,12 @@ export default function EventDetail() {
             {aktif === 'Tentang' && (
               <>
                 <p className="rounded-lg border-l-4 border-accent bg-bg-card p-4 font-medium">
-                  {en
-                    ? `${formatTanggal(e.tanggal, bahasa)} at ${e.tempatNama}. Free admission, limited to ${e.kuota} seats.`
-                    : `${formatTanggal(e.tanggal, bahasa)} di ${e.tempatNama}. Pendaftaran gratis, kursi terbatas ${e.kuota} orang.`}
+                  {t.ringkasan(formatTanggal(e.tanggal, bahasa), e.tempatNama, e.kuota)}
                 </p>
                 {e.deskripsi.trim() ? (
                   <p className="text-base leading-relaxed">{e.deskripsi}</p>
                 ) : (
-                  <p className="text-sm text-text-secondary">
-                    {en
-                      ? 'Further details will be shared on site before the session begins.'
-                      : 'Rincian lengkap kegiatan akan disampaikan saat sesi dimulai di lokasi.'}
-                  </p>
+                  <p className="text-sm text-text-secondary">{t.deskripsiKosong}</p>
                 )}
               </>
             )}
@@ -369,9 +339,7 @@ export default function EventDetail() {
                 </ol>
               ) : (
                 <p className="rounded-lg border border-border-default bg-bg-card/50 p-4 text-sm text-text-secondary">
-                  {en
-                    ? 'The detailed session rundown will be shared on site at the start of the event.'
-                    : 'Susunan sesi lengkap akan disampaikan langsung saat acara dibuka di lokasi.'}
+                  {t.agendaKosong}
                 </p>
               ))}
             {aktif === 'Kolaborator' && (
@@ -385,13 +353,7 @@ export default function EventDetail() {
                 <div>
                   <p className="font-semibold">{labelKolaborator(e.kolaborator, bahasa)}</p>
                   <p className="text-sm text-text-secondary">
-                    {e.kolaborator.trim()
-                      ? en
-                        ? 'Event collaborator'
-                        : 'Kolaborator event'
-                      : en
-                        ? 'Independent Javara Culture session'
-                        : 'Acara mandiri Javara Culture'}
+                    {e.kolaborator.trim() ? t.kolaboratorEvent : t.acaraMandiri}
                   </p>
                 </div>
               </div>
@@ -401,42 +363,38 @@ export default function EventDetail() {
 
         <aside
           id="pendaftaran"
-          aria-label={en ? 'Registration' : 'Pendaftaran'}
+          aria-label={t.pendaftaran}
           className="space-y-4 rounded-xl border border-border-default bg-bg-card p-5 lg:sticky lg:top-24"
         >
           <PosterEvent tema={tema} judul={e.judul} className="!aspect-[4/3]" />
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">{en ? 'Registration Status' : 'Status Pendaftaran'}</h2>
-            <Badge gaya={kuota.gaya}>{penuh ? (en ? 'Full' : 'Penuh') : en ? 'Open' : 'Dibuka'}</Badge>
+            <h2 className="text-lg font-semibold">{t.statusPendaftaran}</h2>
+            <Badge gaya={kuota.gaya}>{penuh ? t.statusPenuh : t.statusDibuka}</Badge>
           </div>
           <p className="flex items-center gap-2 text-sm text-text-secondary">
             <Users className="size-4" aria-hidden />
-            {en ? `${e.terdaftar} of ${e.kuota} seats filled` : `${e.terdaftar} dari ${e.kuota} kursi terisi`}
+            {t.kursiTerisi(e.terdaftar, e.kuota)}
           </p>
           {penuh ? (
             <Button disabled className="w-full" size="lg">
-              {en ? 'Sold Out' : 'Kuota Penuh'}
+              {t.kuotaPenuh}
             </Button>
           ) : (
             <Button asChild variant="highlight" className="w-full" size="lg">
               <Link to={`/event/${e.id}/daftar`}>
                 <Ticket className="size-4" aria-hidden />
-                {en ? 'Register Now' : 'Daftar Sekarang'}
+                {umum.daftarSekarang}
               </Link>
             </Button>
           )}
-          <p className="text-xs text-text-secondary">
-            {en
-              ? 'Free registration. Telegram reminders are optional.'
-              : 'Pendaftaran gratis. Pengingat lewat Telegram bersifat opsional.'}
-          </p>
+          <p className="text-xs text-text-secondary">{t.catatanDaftar}</p>
         </aside>
       </div>
 
       {!penuh && (
         <div className="fixed inset-x-0 bottom-0 z-20 mb-0 border-t border-border-default bg-bg-page/95 px-4 py-3 backdrop-blur lg:hidden">
           <Button asChild variant="highlight" className="w-full" size="lg">
-            <Link to={`/event/${e.id}/daftar`}>{en ? 'Register Now' : 'Daftar Sekarang'}</Link>
+            <Link to={`/event/${e.id}/daftar`}>{umum.daftarSekarang}</Link>
           </Button>
         </div>
       )}
