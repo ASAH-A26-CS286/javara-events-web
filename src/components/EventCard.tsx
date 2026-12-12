@@ -4,12 +4,12 @@ import { PosterEvent } from '@/components/PosterEvent'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { KerangkaBaris, Skeleton } from '@/components/ui/skeleton'
-import { terjemahEvent, useBahasa, type Bahasa } from '@/lib/bahasa'
+import { terjemahEvent, useBahasa, useTeks } from '@/lib/bahasa'
 import { labelKolaborator, labelKuota, sisaKuota, temaEvent, type EventData } from '@/lib/types'
 import { gerakMiring, lepasMiring } from '@/lib/utils'
 
-const tglPendek = (iso: string, bahasa: Bahasa) =>
-  new Date(iso).toLocaleDateString(bahasa === 'en' ? 'en-US' : 'id-ID', {
+const tglPendek = (iso: string, lokal: string) =>
+  new Date(iso).toLocaleDateString(lokal, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -19,7 +19,7 @@ const tglPendek = (iso: string, bahasa: Bahasa) =>
 
 export function EventCard({ event }: { event: EventData }) {
   const { bahasa } = useBahasa()
-  const en = bahasa === 'en'
+  const t = useTeks()
   const tema = temaEvent(event)
   const tampil = terjemahEvent(event, bahasa)
   const kuota = labelKuota(event, bahasa)
@@ -41,7 +41,7 @@ export function EventCard({ event }: { event: EventData }) {
         <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-bg-card px-2.5 py-1 font-medium text-text-primary">
             <CalendarDays className="size-3.5" aria-hidden />
-            {tglPendek(event.tanggal, bahasa)}
+            {tglPendek(event.tanggal, t.meta.lokal)}
           </span>
           <span>{event.jam}</span>
         </div>
@@ -67,12 +67,12 @@ export function EventCard({ event }: { event: EventData }) {
         <div className="mt-auto pt-1">
           {penuh ? (
             <Button asChild variant="secondary" className="w-full">
-              <Link to={`/event/${event.id}`}>{en ? 'View Details' : 'Lihat Detail'}</Link>
+              <Link to={`/event/${event.id}`}>{t.kartuEvent.lihatDetail}</Link>
             </Button>
           ) : (
             <Button asChild className="w-full">
               <Link to={`/event/${event.id}`}>
-                {en ? 'View Details & Register' : 'Lihat Detail & Daftar'}
+                {t.kartuEvent.lihatDetailDaftar}
                 <ArrowRight
                   className="size-4 transition-transform duration-200 ease-lembut group-hover/btn:translate-x-1"
                   aria-hidden

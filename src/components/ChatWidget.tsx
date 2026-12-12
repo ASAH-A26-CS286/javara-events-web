@@ -3,7 +3,7 @@ import { MessageCircle, RotateCcw, Send, Sparkles, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { KerangkaBaris } from '@/components/ui/skeleton'
-import { useBahasa } from '@/lib/bahasa'
+import { useBahasa, useTeks } from '@/lib/bahasa'
 import { GalatBatasChat, kirimPesan, MAKS_PESAN } from '@/lib/chat'
 import { cn } from '@/lib/utils'
 
@@ -14,14 +14,11 @@ interface Pesan {
   sumber?: string
 }
 
-const cepatId = ['Cara daftar?', 'Lokasi Kemang', 'Event apa yang akan datang?']
-const cepatEn = ['How to register?', 'Kemang location', 'Upcoming events?']
-
 // Widget chat anonim di halaman daftar dan detail event (WBS 3.2.6). eventId = konteks event yang sedang dibuka.
 // `diAtasBilah`: naikkan tombol pembuka di atas bilah lengket "Daftar Sekarang" pada layar < lg agar tidak saling menumpuk.
 export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string; diAtasBilah?: boolean }) {
   const { bahasa } = useBahasa()
-  const en = bahasa === 'en'
+  const t = useTeks().chat
   const [buka, setBuka] = useState(false)
   const [pesan, setPesan] = useState<Pesan[]>([])
   const [isi, setIsi] = useState('')
@@ -38,13 +35,11 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
   const sapaan: Pesan = {
     id: 0,
     dari: 'bot',
-    teks: en
-      ? 'Hello! I am the Javara Automated Assistant. Ask me about upcoming events, how to register, or the Javara Store Kemang location.'
-      : 'Halo! Saya Asisten Otomatis Javara. Tanyakan jadwal event, cara daftar, atau lokasi Javara Store Kemang.',
-    sumber: en ? 'Automated assistant' : 'Asisten otomatis',
+    teks: t.sapaan,
+    sumber: t.asisten,
   }
   const daftarPesan = [sapaan, ...pesan]
-  const cepat = en ? cepatEn : cepatId
+  const cepat = t.cepat
   const tampilHitung = isi.length >= MAKS_PESAN - 60
 
   // Gulir hanya area pesan ke bawah; scrollIntoView ikut menggulir halaman di belakang widget.
@@ -114,7 +109,7 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
           id: nomor.current++,
           dari: 'bot',
           teks: h.balasan,
-          sumber: en ? `Automated assistant · Source: ${h.sumber}` : `Asisten otomatis · Sumber: ${h.sumber}`,
+          sumber: t.sumber(h.sumber),
         },
       ])
       setStatus('diam')
@@ -122,12 +117,7 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
       if (err instanceof GalatBatasChat) {
         setGalatInfo({ pesan: err.message, batas: true })
       } else {
-        setGalatInfo({
-          pesan: en
-            ? 'Sorry, the service is currently busy. Please try again in a moment or contact our admin via Telegram.'
-            : 'Maaf, layanan sedang sibuk. Silakan coba lagi beberapa saat lagi atau hubungi admin lewat Telegram.',
-          batas: false,
-        })
+        setGalatInfo({ pesan: t.galatSibuk, batas: false })
       }
       setStatus('gagal')
     }
@@ -157,7 +147,7 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
               className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-success-bg ring-2 ring-primary"
             />
           </span>
-          {en ? 'Ask Javara' : 'Tanya Javara'}
+          {t.nama}
         </button>
       </Button>
     )
@@ -185,11 +175,9 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
             </span>
             <div className="min-w-0">
               <p id={judulId} className="truncate font-heading text-base leading-tight font-bold">
-                {en ? 'Ask Javara' : 'Tanya Javara'}
+                {t.nama}
               </p>
-              <p className="truncate text-xs text-text-on-primary/80">
-                {en ? 'Automated assistant · Anonymous session' : 'Asisten otomatis · Sesi anonim'}
-              </p>
+              <p className="truncate text-xs text-text-on-primary/80">{t.subjudul}</p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
@@ -198,8 +186,8 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
                 type="button"
                 disabled={status === 'memproses'}
                 onClick={resetObrolan}
-                aria-label={en ? 'Reset conversation' : 'Ulangi obrolan'}
-                title={en ? 'Reset conversation' : 'Ulangi obrolan'}
+                aria-label={t.ulangi}
+                title={t.ulangi}
                 className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-text-on-primary/85 transition-colors hover:bg-white/12 hover:text-text-on-primary disabled:pointer-events-none disabled:opacity-45"
               >
                 <RotateCcw className="size-4" aria-hidden />
@@ -208,7 +196,7 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
             <button
               type="button"
               onClick={() => setBuka(false)}
-              aria-label={en ? 'Close chat' : 'Tutup chat'}
+              aria-label={t.tutup}
               className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-text-on-primary/90 transition-colors hover:bg-white/12 hover:text-text-on-primary"
             >
               <X className="size-5" aria-hidden />
@@ -219,7 +207,7 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
         <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4" aria-live="polite" data-lenis-prevent>
           <Badge gaya="info" className="gap-1.5">
             <span aria-hidden className="size-1.5 rounded-full bg-info" />
-            {en ? 'Automated assistant · No login required' : 'Asisten otomatis · Tanpa login'}
+            {t.lencana}
           </Badge>
 
           {daftarPesan.map((m) => (
@@ -234,7 +222,7 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
             >
               <p className="whitespace-pre-line">{m.teks}</p>
               <p className={cn('mt-1.5 text-[11px]', m.dari === 'user' ? 'opacity-80' : 'text-text-secondary')}>
-                {m.dari === 'user' ? (en ? 'You' : 'Anda') : m.sumber}
+                {m.dari === 'user' ? t.anda : m.sumber}
               </p>
             </div>
           ))}
@@ -244,11 +232,9 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
               className="w-[78%] animate-muncul-lembut space-y-2 rounded-2xl rounded-bl-sm border border-border-default/80 bg-white px-3.5 py-3 text-sm shadow-2xs"
               role="status"
             >
-              <span className="sr-only">{en ? 'Processing your question' : 'Sedang memproses pertanyaan Anda'}</span>
+              <span className="sr-only">{t.memprosesSr}</span>
               <KerangkaBaris baris={3} />
-              <p className="text-xs text-text-secondary">
-                {en ? 'Assistant is replying...' : 'Asisten otomatis sedang menjawab...'}
-              </p>
+              <p className="text-xs text-text-secondary">{t.menjawab}</p>
             </div>
           )}
 
@@ -263,22 +249,11 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
               )}
             >
               <p className={cn('leading-relaxed', galatInfo?.batas && 'text-text-primary')}>
-                {galatInfo?.pesan ??
-                  (en
-                    ? 'Sorry, the service is currently busy. Please try again in a moment or contact our admin via Telegram.'
-                    : 'Maaf, layanan sedang sibuk. Silakan coba lagi beberapa saat lagi atau hubungi admin lewat Telegram.')}
+                {galatInfo?.pesan ?? t.galatSibuk}
               </p>
-              <p className="text-xs font-medium opacity-90">
-                {galatInfo?.batas
-                  ? en
-                    ? 'Rate limit reached · Please wait a moment'
-                    : 'Batas pesan tercapai · Mohon tunggu sejenak'
-                  : en
-                    ? 'Failed to process'
-                    : 'Gagal memproses'}
-              </p>
+              <p className="text-xs font-medium opacity-90">{galatInfo?.batas ? t.batasTercapai : t.gagalMemproses}</p>
               <Button variant="secondary" className="h-11 bg-white" onClick={() => kirim(terakhir, true)}>
-                {en ? 'Try again' : 'Coba ulang'}
+                {t.cobaUlang}
               </Button>
             </div>
           )}
@@ -313,13 +288,13 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
               value={isi}
               onChange={(e) => setIsi(e.target.value)}
               maxLength={MAKS_PESAN}
-              aria-label={en ? 'Write a question' : 'Tulis pertanyaan'}
-              placeholder={en ? 'Write a question...' : 'Tulis pertanyaan...'}
+              aria-label={t.tulisLabel}
+              placeholder={t.tulisPlaceholder}
               className="h-11 min-w-0 flex-1 rounded-xl border border-border-default bg-bg-page/65 px-3.5 text-sm transition-colors placeholder:text-text-secondary/80 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/15 focus:outline-none"
             />
             <Button
               type="submit"
-              aria-label={en ? 'Send message' : 'Kirim pesan'}
+              aria-label={t.kirim}
               className="w-11 shrink-0 rounded-xl px-0"
               disabled={!isi.trim() || status === 'memproses'}
             >

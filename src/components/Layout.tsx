@@ -5,14 +5,14 @@ import { PilihBahasa } from '@/components/PilihBahasa'
 import { HalamanTransisi } from '@/components/Transisi'
 import { useIndikator } from '@/hooks/useIndikator'
 import { Button } from '@/components/ui/button'
-import { useBahasa } from '@/lib/bahasa'
+import { useBahasa, useTeks } from '@/lib/bahasa'
 import { cn } from '@/lib/utils'
 
 const menu = [
-  { to: '/#event', id: 'event', idLabel: 'Event', enLabel: 'Events' },
-  { to: '/#tentang', id: 'tentang', idLabel: 'Tentang', enLabel: 'About' },
-  { to: '/#faq', id: 'faq', idLabel: 'FAQ', enLabel: 'FAQ' },
-]
+  { to: '/#event', id: 'event' },
+  { to: '/#tentang', id: 'tentang' },
+  { to: '/#faq', id: 'faq' },
+] as const
 
 // Tinggi navbar (h-[68px]) dan gelombang di dasar hero beranda; dipakai untuk menentukan kapan berubah jadi floating bar.
 const TINGGI_NAVBAR = 68
@@ -37,7 +37,7 @@ function Logo({ className = 'h-14', terang = false, label }: { className?: strin
 export function Layout() {
   const { pathname } = useLocation()
   const { bahasa } = useBahasa()
-  const en = bahasa === 'en'
+  const t = useTeks()
   const beranda = pathname === '/'
   const detail = /^\/event\/[^/]+$/.test(pathname)
   const [buka, setBuka] = useState(false)
@@ -95,7 +95,7 @@ export function Layout() {
   const melayang = !beranda || fase === 'lewat'
   const terang = beranda && !melayang && !buka
   const kaca = terang && fase === 'hero'
-  const labelLogo = en ? 'Javara Events, go to home' : 'Javara Events, ke beranda'
+  const labelLogo = t.layout.keBeranda
 
   // Geser garis indikator menu aktif di navbar desktop (ikut menyesuaikan ulang saat bahasa/mode melayang berubah).
   useIndikator(garisNavRef, () => (beranda && aktifSeksi ? navItemRefs.current[aktifSeksi] : null), [
@@ -133,10 +133,7 @@ export function Layout() {
             )}
           >
             <Logo className={melayang ? 'h-12' : 'h-14'} terang={terang} label={labelLogo} />
-            <nav
-              className="relative hidden flex-1 items-center gap-9 md:flex"
-              aria-label={en ? 'Main navigation' : 'Menu utama'}
-            >
+            <nav className="relative hidden flex-1 items-center gap-9 md:flex" aria-label={t.layout.menuUtama}>
               {menu.map((m) => {
                 const sedangAktif = beranda && aktifSeksi === m.id
                 return (
@@ -161,7 +158,7 @@ export function Layout() {
                       )
                     }
                   >
-                    {en ? m.enLabel : m.idLabel}
+                    {t.layout.menu[m.id]}
                   </NavLink>
                 )
               })}
@@ -186,7 +183,7 @@ export function Layout() {
                 )}
               >
                 <Ticket aria-hidden className={cn('size-4', !terang && 'text-highlight')} />
-                {en ? 'Register Event' : 'Daftar Event'}
+                {t.umum.daftarEvent}
               </Link>
               <button
                 type="button"
@@ -196,7 +193,7 @@ export function Layout() {
                 )}
                 aria-expanded={buka}
                 aria-controls="menu-ponsel"
-                aria-label={buka ? (en ? 'Close menu' : 'Tutup menu') : en ? 'Open menu' : 'Buka menu'}
+                aria-label={buka ? t.layout.tutupMenu : t.layout.bukaMenu}
                 onClick={() => setBuka((b) => !b)}
               >
                 {buka ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
@@ -207,7 +204,7 @@ export function Layout() {
             <nav
               id="menu-ponsel"
               className="animate-turun border-t border-border-default/70 px-4 pt-2 pb-4 md:hidden"
-              aria-label={en ? 'Main navigation' : 'Menu utama'}
+              aria-label={t.layout.menuUtama}
             >
               {menu.map((m) => (
                 <Link
@@ -219,12 +216,12 @@ export function Layout() {
                     beranda && aktifSeksi === m.id && 'font-semibold text-primary',
                   )}
                 >
-                  {en ? m.enLabel : m.idLabel}
+                  {t.layout.menu[m.id]}
                 </Link>
               ))}
               <Button asChild className="mt-2 w-full">
                 <Link to="/#event" onClick={() => setBuka(false)}>
-                  {en ? 'Register Event' : 'Daftar Event'}
+                  {t.umum.daftarEvent}
                 </Link>
               </Button>
             </nav>
@@ -248,21 +245,17 @@ export function Layout() {
         <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 pt-8 pb-24 text-sm text-text-secondary md:flex-row md:items-center md:justify-between md:px-6 md:pb-8">
           <div className="space-y-1">
             <Logo className="h-20" label={labelLogo} />
-            <p>
-              {en
-                ? 'Indonesian food classes and culinary experiences by Javara Culture. Capstone prototype A26-CS286.'
-                : 'Kelas dan pengalaman pangan dari Javara Culture. Prototype capstone A26-CS286.'}
-            </p>
+            <p>{t.layout.footerDeskripsi}</p>
           </div>
-          <nav className="flex flex-wrap gap-x-5" aria-label={en ? 'Footer links' : 'Tautan footer'}>
+          <nav className="flex flex-wrap gap-x-5" aria-label={t.layout.tautanFooter}>
             <Link to="/#event" className="flex min-h-11 items-center hover:text-text-primary">
-              {en ? 'Events' : 'Event'}
+              {t.layout.footerEvent}
             </Link>
             <Link to="/#faq" className="flex min-h-11 items-center hover:text-text-primary">
               FAQ
             </Link>
             <Link to="/admin/login" className="flex min-h-11 items-center hover:text-text-primary">
-              {en ? 'Admin Login' : 'Masuk Admin'}
+              {t.layout.admin}
             </Link>
           </nav>
         </div>
