@@ -11,6 +11,7 @@ export interface BarisEvent {
   kolaborator: string // string kosong = event mandiri (tanpa kolaborator; filter `collaborator=none`)
   status?: StatusEventBE
   lokasi: Lokasi
+  tanggal: string // ISO YYYY-MM-DD (WIB), dipakai filter rentang tanggal kustom
   bulan: string // "2026-11"
   target: number
   pendaftar: number
@@ -48,6 +49,7 @@ const events: BarisEvent[] = [
     kolaborator: 'Chef Raka Pratama',
     status: 'completed',
     lokasi: K,
+    tanggal: '2026-08-15',
     bulan: '2026-08',
     target: 30,
     pendaftar: 26,
@@ -60,6 +62,7 @@ const events: BarisEvent[] = [
     kolaborator: 'Kedai Mitra Menteng',
     status: 'completed',
     lokasi: M,
+    tanggal: '2026-09-12',
     bulan: '2026-09',
     target: 25,
     pendaftar: 19,
@@ -72,6 +75,7 @@ const events: BarisEvent[] = [
     kolaborator: 'Komunitas Fermentasi Jakarta',
     status: 'completed',
     lokasi: K,
+    tanggal: '2026-09-26',
     bulan: '2026-09',
     target: 30,
     pendaftar: 27,
@@ -84,6 +88,7 @@ const events: BarisEvent[] = [
     kolaborator: '',
     status: 'completed',
     lokasi: K,
+    tanggal: '2026-10-10',
     bulan: '2026-10',
     target: 25,
     pendaftar: 18,
@@ -96,6 +101,7 @@ const events: BarisEvent[] = [
     kolaborator: 'Komunitas Jamu Tradisional',
     status: 'completed',
     lokasi: K,
+    tanggal: '2026-10-24',
     bulan: '2026-10',
     target: 20,
     pendaftar: 20,
@@ -108,6 +114,7 @@ const events: BarisEvent[] = [
     kolaborator: 'Chef Raka Pratama',
     status: 'completed',
     lokasi: K,
+    tanggal: '2026-11-07',
     bulan: '2026-11',
     target: 30,
     pendaftar: 24,
@@ -120,6 +127,7 @@ const events: BarisEvent[] = [
     kolaborator: 'Komunitas Fermentasi Jakarta',
     status: 'published',
     lokasi: K,
+    tanggal: '2026-11-21',
     bulan: '2026-11',
     target: 30,
     pendaftar: 27,
@@ -132,6 +140,7 @@ const events: BarisEvent[] = [
     kolaborator: 'Kedai Mitra Menteng',
     status: 'completed',
     lokasi: M,
+    tanggal: '2026-11-28',
     bulan: '2026-11',
     target: 25,
     pendaftar: 20,
@@ -144,6 +153,7 @@ const events: BarisEvent[] = [
     kolaborator: '',
     status: 'published',
     lokasi: M,
+    tanggal: '2026-12-05',
     bulan: '2026-12',
     target: 25,
     pendaftar: 21,
@@ -156,6 +166,7 @@ const events: BarisEvent[] = [
     kolaborator: 'Komunitas Fermentasi Jakarta',
     status: 'published',
     lokasi: M,
+    tanggal: '2026-12-19',
     bulan: '2026-12',
     target: 20,
     pendaftar: 17,
@@ -373,6 +384,8 @@ async function ambilSemuaFeedback(api: typeof import('@/lib/api').api): Promise<
 
 // ---------- Filter dan agregasi (dihitung di klien dari baris event) ----------
 
+export const PERIODE_KUSTOM = 'kustom'
+
 export const PERIODE = [
   { nilai: 'semua', label: 'Semua periode', bulan: null },
   { nilai: 'nov-des', label: 'Nov – Des 2026', bulan: ['2026-11', '2026-12'] },
@@ -383,11 +396,27 @@ export const PERIODE = [
 export interface Filter {
   lokasi: 'semua' | Lokasi
   periode: string
+  tanggalAwal?: string // ISO YYYY-MM-DD (dipakai saat periode === 'kustom')
+  tanggalAkhir?: string // ISO YYYY-MM-DD (dipakai saat periode === 'kustom')
   tema: 'semua' | string
   kolaborator: 'semua' | 'none' | string
 }
 
-/** Daftar opsi filter periode: preset bawaan + bulan lain dari BE jika ada di luar Agu–Des 2026. */
+const TANGGAL_ISO_RE = /^\d{4}-\d{2}-\d{2}$/
+
+/** Validasi rentang tanggal kustom dashboard (selaras start_date & end_date pada GET /dashboard/summary). */
+export function validasiRentangTanggal(tanggalAwal?: string, tanggalAkhir?: string): string | null {
+  const awal = (tanggalAwal ?? '').trim()
+  const akhir = (tanggalAkhir ?? '').trim()
+  if (awal && !TANGGAL_ISO_RE.test(awal)) return 'Format tanggal awal tidak valid.'
+  if (akhir && !TANGGAL_ISO_RE.test(akhir)) return 'Format tanggal akhir tidak valid.'
+  if (awal && akhir && akhir < awal) {
+    return 'Tanggal akhir tidak boleh lebih awal dari tanggal awal.'
+  }
+  return null
+}
+
+/** Daftar opsi filter periode: preset bawaan + bulan lain dari BE + rentang tanggal kustom. */
 export function opsiPeriode(ev: BarisEvent[]): { nilai: string; label: string }[] {
   const semuaBulan = [...new Set(ev.map((e) => e.bulan))].sort()
   const bulanPreset = new Set<string>(PERIODE.flatMap((p) => (p.bulan ? [...p.bulan] : [])))
@@ -396,7 +425,11 @@ export function opsiPeriode(ev: BarisEvent[]): { nilai: string; label: string }[
     .filter((b) => !bulanPreset.has(b))
     .reverse()
     .map((b) => ({ nilai: b, label: `${labelBulan(b) ?? b} ${b.slice(0, 4)}` }))
-  return [...presetCocok.map(({ nilai, label }) => ({ nilai, label })), ...tambahan]
+  return [
+    ...presetCocok.map(({ nilai, label }) => ({ nilai, label })),
+    ...tambahan,
+    { nilai: PERIODE_KUSTOM, label: 'Rentang tanggal kustom' },
+  ]
 }
 
 /** Daftar opsi filter kolaborator (termasuk `none` untuk event mandiri Javara sesuai kesepakatan WBS 4.6.1). */
@@ -411,11 +444,20 @@ export function opsiKolaborator(ev: BarisEvent[]): { nilai: string; label: strin
 }
 
 export function terapkanFilter(data: DataDashboard, f: Filter): DataDashboard {
+  if (f.periode === PERIODE_KUSTOM && validasiRentangTanggal(f.tanggalAwal, f.tanggalAkhir)) {
+    return { events: [], feedback: [], isSynthetic: data.isSynthetic }
+  }
+  const awal = (f.tanggalAwal ?? '').trim()
+  const akhir = (f.tanggalAkhir ?? '').trim()
   const preset = PERIODE.find((p) => p.nilai === f.periode)
-  const cocokPeriode = (b: string) => {
+  const cocokPeriode = (e: BarisEvent) => {
     if (f.periode === 'semua') return true
-    if (preset) return preset.bulan ? (preset.bulan as readonly string[]).includes(b) : true
-    return b === f.periode
+    if (f.periode === PERIODE_KUSTOM) {
+      const tgl = e.tanggal || `${e.bulan}-01`
+      return (!awal || tgl >= awal) && (!akhir || tgl <= akhir)
+    }
+    if (preset) return preset.bulan ? (preset.bulan as readonly string[]).includes(e.bulan) : true
+    return e.bulan === f.periode
   }
   const cocokKolaborator = (k: string) => {
     if (f.kolaborator === 'semua') return true
@@ -427,7 +469,7 @@ export function terapkanFilter(data: DataDashboard, f: Filter): DataDashboard {
       (f.lokasi === 'semua' || e.lokasi === f.lokasi) &&
       (f.tema === 'semua' || e.tema === f.tema) &&
       cocokKolaborator(e.kolaborator) &&
-      cocokPeriode(e.bulan),
+      cocokPeriode(e),
   )
   const ids = new Set(ev.map((e) => e.id))
   return { events: ev, feedback: data.feedback.filter((x) => ids.has(x.eventId)), isSynthetic: data.isSynthetic }

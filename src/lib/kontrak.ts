@@ -268,18 +268,22 @@ export interface BarisBE {
   attendances_count?: number
 }
 
-export const barisDariBE = (b: BarisBE): BarisEvent => ({
-  id: b.id ?? b.event_id ?? '',
-  judul: b.title,
-  tema: normalisasiTema(b.theme, b.title),
-  kolaborator: b.collaborator ?? '',
-  status: b.status,
-  lokasi: lokasiDariBE[b.location_type] ?? 'Lokasi Mitra',
-  bulan: bagianWib(b.scheduled_at).tanggal.slice(0, 7),
-  target: b.target_participants,
-  pendaftar: b.total_registrations ?? b.registrations_count ?? 0,
-  hadir: b.total_attendances ?? b.attendances_count ?? 0,
-})
+export const barisDariBE = (b: BarisBE): BarisEvent => {
+  const tanggal = bagianWib(b.scheduled_at).tanggal
+  return {
+    id: b.id ?? b.event_id ?? '',
+    judul: b.title,
+    tema: normalisasiTema(b.theme, b.title),
+    kolaborator: b.collaborator ?? '',
+    status: b.status,
+    lokasi: lokasiDariBE[b.location_type] ?? 'Lokasi Mitra',
+    tanggal,
+    bulan: tanggal.slice(0, 7),
+    target: b.target_participants,
+    pendaftar: b.total_registrations ?? b.registrations_count ?? 0,
+    hadir: b.total_attendances ?? b.attendances_count ?? 0,
+  }
+}
 
 export interface FeedbackBE {
   id: string
