@@ -88,7 +88,7 @@ BrowserRouter
 
 - **Autentikasi admin:** `AuthProvider` menyimpan token di `sessionStorage` (kunci `javara_admin_token`), sehingga sesi hilang saat tab ditutup. `RequireAuth` mengalihkan ke `/admin/login` bila token kosong. Mode dummy menerima satu akun tetap (lihat README); autentikasi sungguhan ada di back-end.
 - **Beranda satu halaman:** menu Event, Tentang, dan FAQ adalah anchor (`/#event`, `/#tentang`, `/#faq`). Halaman Bantuan peserta dihapus karena isinya sama dengan FAQ.
-- **Panel admin** tidak ditaut dari navbar; pintu masuknya tautan "Masuk Admin" di footer.
+- **Panel admin** tidak ditaut dari mana pun di sisi peserta (navbar maupun footer); masuk dengan membuka `/admin/login` langsung.
 
 ## Sistem desain
 
