@@ -26,7 +26,7 @@ npm run build    # tsc -b lalu vite build; harus lolos sebelum commit
 npm run lint     # Oxlint
 ```
 
-Tidak ada test runner. Cek manual di browser, termasuk lebar 360px dan 1280px. Lint saat ini punya 4 peringatan lama (`lib/auth.tsx` 2x, `components/Layout.tsx`, `pages/admin/Pendaftar.tsx`); jangan menambah yang baru.
+Tidak ada test runner. Cek manual di browser, termasuk lebar 360px dan 1280px. Lint saat ini punya 3 peringatan lama (`lib/auth.tsx` 2x, `components/Layout.tsx`); jangan menambah yang baru.
 
 ## Teknologi
 
@@ -36,6 +36,7 @@ Vite, React 19, TypeScript, React Router v7, Tailwind CSS v4, Axios, Radix Slot,
 
 - `src/pages/` halaman peserta, `src/pages/admin/` halaman admin. Rute didaftarkan di `src/App.tsx`.
 - `src/components/` komponen bersama (`Layout`, `AdminLayout`, `EventCard`, `PosterEvent`, `ChatWidget`, `Transisi`), `src/components/ui/` komponen dasar bergaya shadcn (button, badge, alert, field, skeleton).
+- `src/lib/teks/` kamus teks peserta per bahasa (`id.ts` acuan bentuk, `en.ts`). Teks antarmuka peserta selalu lewat `useTeks()` (komponen) atau `ambilTeks(bahasa)` (file `lib/`), bukan ternary `bahasa === 'en'`. Panel admin masih Indonesia saja. Rincian di `ARCHITECTURE.md` bagian "Menambah hal baru".
 - `src/lib/*` satu file per fitur (`events`, `registrasi`, `pendaftar`, `chat`, `promo`, `dashboard`, `auth`, `gulir`). Tiap file data memilih dummy atau API lewat `VITE_USE_DUMMY` (default `true`). Halaman tidak boleh memanggil Axios langsung, selalu lewat file di `lib/`.
 - `src/data/dummyEvents.ts` data dummy; hanya hidup di memori, hilang saat reload.
 - `src/hooks/useAsync.ts` pola loading, error, sukses, dan "Coba lagi". Pakai untuk setiap pengambilan data; tiap halaman wajib punya ketiga state itu.
@@ -44,7 +45,7 @@ Vite, React 19, TypeScript, React Router v7, Tailwind CSS v4, Axios, Radix Slot,
 ## Navigasi dan akses
 
 - Beranda `/` satu halaman gulir: menu **Event, Tentang, FAQ** adalah anchor (`/#event`, `/#tentang`, `/#faq`). Halaman Bantuan peserta sudah dihapus karena sama dengan FAQ; `/bantuan` dialihkan ke `/#faq`. Jangan membuat halaman bantuan peserta lagi.
-- Panel admin tidak ditaut dari navbar. Pintu masuknya tautan "Masuk Admin" di footer, atau langsung `/admin/login`. Akun dummy ada di `README.md`. Halaman admin dilindungi `RequireAuth` (token di sessionStorage), jadi buka `/admin` tanpa login akan kembali ke login.
+- Panel admin tidak ditaut dari sisi peserta (navbar maupun footer; tautan "Masuk Admin" di footer sudah dihapus). Pintu masuknya hanya membuka `/admin/login` langsung. Akun dummy ada di `README.md`. Halaman admin dilindungi `RequireAuth` (token di sessionStorage), jadi buka `/admin` tanpa login akan kembali ke login.
 - `/admin/bantuan` (panduan admin dan arti metrik) tetap ada.
 
 ## Aturan desain (UI kit Javara)
