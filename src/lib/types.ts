@@ -1,4 +1,4 @@
-import type { Bahasa } from '@/lib/bahasa'
+import { ambilTeks, type Bahasa } from '@/lib/teks'
 
 export type Lokasi = 'Javara Store Kemang' | 'Lokasi Mitra'
 
@@ -35,40 +35,20 @@ export function labelKuota(
   bahasa: Bahasa = 'id',
 ): { teks: string; gaya: 'success' | 'warning' | 'error' } {
   const sisa = sisaKuota(e)
-  if (bahasa === 'en') {
-    if (sisa === 0) return { teks: 'Sold Out', gaya: 'error' }
-    if (sisa <= 5) return { teks: `Almost Full · ${sisa} ${sisa === 1 ? 'seat' : 'seats'} left`, gaya: 'warning' }
-    return { teks: `Open · ${sisa} of ${e.kuota} seats`, gaya: 'success' }
-  }
-  if (sisa === 0) return { teks: 'Kuota Penuh', gaya: 'error' }
-  if (sisa <= 5) return { teks: `Hampir Penuh · ${sisa} kursi`, gaya: 'warning' }
-  return { teks: `Kuota Tersedia · ${sisa} dari ${e.kuota} kursi`, gaya: 'success' }
+  const t = ambilTeks(bahasa).kuota
+  if (sisa === 0) return { teks: t.penuh, gaya: 'error' }
+  if (sisa <= 5) return { teks: t.hampirPenuh(sisa), gaya: 'warning' }
+  return { teks: t.tersedia(sisa, e.kuota), gaya: 'success' }
 }
 
 export const formatTanggal = (iso: string, bahasa: Bahasa = 'id') =>
-  new Date(iso).toLocaleDateString(bahasa === 'en' ? 'en-US' : 'id-ID', {
+  new Date(iso).toLocaleDateString(ambilTeks(bahasa).meta.lokal, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     timeZone: 'Asia/Jakarta',
   })
-
-const namaTemaId: Record<Tema, string> = {
-  shop: 'Belanja',
-  eat: 'Kuliner',
-  learn: 'Kelas & Belajar',
-  artisan_collab: 'Kolaborasi Artisan',
-  workshop_tasting: 'Workshop & Cicip',
-}
-
-const namaTemaEn: Record<Tema, string> = {
-  shop: 'Shop',
-  eat: 'Eat',
-  learn: 'Learn',
-  artisan_collab: 'Artisan Collab',
-  workshop_tasting: 'Workshop & Tasting',
-}
 
 export function isTemaValid(nilai: string): nilai is Tema {
   return (DAFTAR_TEMA as readonly string[]).includes(nilai)
@@ -77,7 +57,7 @@ export function isTemaValid(nilai: string): nilai is Tema {
 /** Mengembalikan label ramah manusia (ID/EN) untuk enum tema v1.2, dengan fallback aman bila BE mengirim string lain. */
 export function labelTema(t: string, bahasa: Bahasa = 'id'): string {
   const kunci = t.trim().toLowerCase()
-  if (isTemaValid(kunci)) return bahasa === 'en' ? namaTemaEn[kunci] : namaTemaId[kunci]
+  if (isTemaValid(kunci)) return ambilTeks(bahasa).tema[kunci]
   return t
 }
 
@@ -112,7 +92,7 @@ export function temaEvent(e: Pick<EventData, 'judul'> & { tema?: Tema }): Tema {
 export function labelKolaborator(kolaborator?: string | null, bahasa: Bahasa = 'id'): string {
   const bersih = (kolaborator ?? '').trim()
   if (bersih) return bersih
-  return bahasa === 'en' ? 'Javara Culture (Independent)' : 'Javara Culture (Mandiri)'
+  return ambilTeks(bahasa).kolaboratorMandiri
 }
 
 export const inisial = (nama: string) =>

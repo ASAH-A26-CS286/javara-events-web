@@ -1,4 +1,5 @@
-import { useBahasa, type Bahasa } from '@/lib/bahasa'
+import { useBahasa, useTeks, type Bahasa } from '@/lib/bahasa'
+import { daftarBahasa, namaBahasa } from '@/lib/teks'
 import { cn } from '@/lib/utils'
 
 /** Ikon bendera bulat SVG inline (tajam di Windows Chrome, tidak bergantung pada emoji OS). */
@@ -36,11 +37,12 @@ function Bendera({ kode }: { kode: Bahasa }) {
  */
 export function PilihBahasa({ terang = false, className }: { terang?: boolean; className?: string }) {
   const { bahasa, setBahasa } = useBahasa()
+  const t = useTeks()
 
   return (
     <div
       role="group"
-      aria-label={bahasa === 'en' ? 'Choose language' : 'Pilih bahasa'}
+      aria-label={t.pilihBahasa.label}
       className={cn(
         'relative inline-grid h-11 grid-cols-2 items-center rounded-full p-1 ring-1 transition-colors duration-300 ease-lembut',
         terang ? 'bg-text-primary/40 ring-text-on-primary/35 backdrop-blur-sm' : 'bg-bg-page/85 ring-border-default/80',
@@ -52,17 +54,17 @@ export function PilihBahasa({ terang = false, className }: { terang?: boolean; c
         className={cn(
           'pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full shadow-xs transition-[transform,background-color] duration-300 ease-lembut',
           terang ? 'bg-bg-page' : 'bg-primary',
-          bahasa === 'en' ? 'translate-x-full' : 'translate-x-0',
+          daftarBahasa.indexOf(bahasa) === 1 ? 'translate-x-full' : 'translate-x-0',
         )}
       />
-      {(['id', 'en'] as const).map((kode) => {
+      {daftarBahasa.map((kode) => {
         const aktif = bahasa === kode
         return (
           <button
             key={kode}
             type="button"
             aria-pressed={aktif}
-            aria-label={kode === 'id' ? 'Bahasa Indonesia' : 'English'}
+            aria-label={namaBahasa[kode]}
             onClick={() => setBahasa(kode)}
             className={cn(
               'relative z-10 inline-flex h-full cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-semibold tracking-wide transition-colors duration-200 ease-lembut',

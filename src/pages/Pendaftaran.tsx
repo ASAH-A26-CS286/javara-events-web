@@ -22,7 +22,7 @@ import { Progress } from '@/components/ui/progress'
 import { KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { useAsync } from '@/hooks/useAsync'
 import { pesanGalat } from '@/lib/api'
-import { terjemahEvent, useBahasa } from '@/lib/bahasa'
+import { terjemahEvent, useBahasa, useTeks } from '@/lib/bahasa'
 import { ambilEvent } from '@/lib/events'
 import { gulirKe } from '@/lib/gulir'
 import { daftarEvent, validasi, type FormPendaftaran, type GalatForm } from '@/lib/registrasi'
@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils'
 export default function Pendaftaran() {
   const { id = '' } = useParams()
   const { bahasa } = useBahasa()
-  const en = bahasa === 'en'
+  const { umum, pendaftaran: t } = useTeks()
   const navigate = useNavigate()
   const { state, ulangi } = useAsync(() => ambilEvent(id), [id])
   const [form, setForm] = useState<FormPendaftaran>({ nama: '', kontak: '', telegram: false })
@@ -46,10 +46,7 @@ export default function Pendaftaran() {
 
   if (state.status === 'loading')
     return (
-      <KerangkaMuat
-        label={en ? 'Loading registration form' : 'Memuat form pendaftaran'}
-        className="mx-auto max-w-5xl space-y-6"
-      >
+      <KerangkaMuat label={t.memuat} className="mx-auto max-w-5xl space-y-6">
         <Skeleton className="h-4 w-48" />
         <div className="space-y-2">
           <Skeleton className="h-8 w-64 md:h-10" />
@@ -85,11 +82,11 @@ export default function Pendaftaran() {
   if (state.status === 'error')
     return (
       <div className="mx-auto max-w-xl space-y-3">
-        <Alert gaya="error" judul={en ? 'Unable to load form' : 'Form belum bisa dimuat'}>
+        <Alert gaya="error" judul={t.galatMuat}>
           {state.pesan}
         </Alert>
         <Button variant="secondary" onClick={ulangi}>
-          {en ? 'Try again' : 'Coba lagi'}
+          {umum.cobaLagi}
         </Button>
       </div>
     )
@@ -98,9 +95,9 @@ export default function Pendaftaran() {
   if (!mentah)
     return (
       <div className="mx-auto max-w-xl space-y-3">
-        <Alert gaya="warning" judul={en ? 'Event not found' : 'Event tidak ditemukan'} />
+        <Alert gaya="warning" judul={umum.eventTidakDitemukan} />
         <Button asChild variant="secondary">
-          <Link to="/">{en ? 'Back to Events' : 'Kembali ke Daftar Event'}</Link>
+          <Link to="/">{umum.kembaliKeDaftarEvent}</Link>
         </Button>
       </div>
     )
@@ -108,11 +105,11 @@ export default function Pendaftaran() {
   if (sisaKuota(mentah) === 0)
     return (
       <div className="mx-auto max-w-xl space-y-3">
-        <Alert gaya="warning" judul={en ? 'This event is already full' : 'Kuota event ini sudah penuh'}>
-          {en ? 'Please pick another available session.' : 'Silakan pilih event lain.'}
+        <Alert gaya="warning" judul={t.penuhJudul}>
+          {t.penuhDeskripsi}
         </Alert>
         <Button asChild variant="secondary">
-          <Link to="/">{en ? 'View other events' : 'Lihat event lain'}</Link>
+          <Link to="/">{umum.lihatEventLain}</Link>
         </Button>
       </div>
     )
@@ -174,42 +171,33 @@ export default function Pendaftaran() {
             className="size-4 transition-transform duration-200 ease-lembut group-hover:-translate-x-1"
             aria-hidden
           />
-          {en ? 'Back to event details' : 'Kembali ke detail event'}
+          {t.kembali}
         </Link>
 
         {/* Penanda 2 langkah pendaftaran */}
-        <ol
-          aria-label={en ? 'Registration steps' : 'Langkah pendaftaran'}
-          className="flex items-center gap-2 text-xs font-medium"
-        >
+        <ol aria-label={umum.langkah.label} className="flex items-center gap-2 text-xs font-medium">
           <li className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-text-on-primary">
             <span className="tabular-nums">1</span>
-            <span>{en ? 'Your Details' : 'Isi Data'}</span>
+            <span>{umum.langkah.isiData}</span>
           </li>
           <li aria-hidden className="h-px w-4 bg-border-default" />
           <li className="inline-flex items-center gap-1.5 rounded-full bg-bg-card px-3 py-1 text-text-secondary">
             <span className="tabular-nums">2</span>
-            <span>{en ? 'Pass & Telegram' : 'Kode & Telegram'}</span>
+            <span>{umum.langkah.kodeTelegram}</span>
           </li>
         </ol>
       </div>
 
       <header className="space-y-1.5">
-        <h1 className="font-heading text-[28px] leading-tight font-bold tracking-tight md:text-4xl">
-          {en ? 'Event Registration' : 'Form Pendaftaran'}
-        </h1>
-        <p className="text-sm text-text-secondary">
-          {en
-            ? 'No account required — enter your name and active contact to secure your free seat.'
-            : 'Tanpa perlu membuat akun — isi nama lengkap dan kontak aktif untuk mengamankan kursi gratis.'}
-        </p>
+        <h1 className="font-heading text-[28px] leading-tight font-bold tracking-tight md:text-4xl">{t.judul}</h1>
+        <p className="text-sm text-text-secondary">{t.deskripsi}</p>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[1.25fr_0.95fr] lg:items-start">
         {/* Kolom Kiri: Formulir pendaftaran bergaya kartu putih shadcn */}
         <Card className="bg-white">
           <CardHeader className="border-b border-border-default/70 pb-4">
-            <CardTitle className="text-lg">{en ? 'Participant Details' : 'Data Peserta'}</CardTitle>
+            <CardTitle className="text-lg">{t.dataPeserta}</CardTitle>
             <CardDescription className="text-xs">
               {event.judul} · {formatTanggal(event.tanggal, bahasa)} · {event.jam}
             </CardDescription>
@@ -218,17 +206,12 @@ export default function Pendaftaran() {
           <CardContent className="pt-5">
             <form ref={formRef} onSubmit={kirim} noValidate className="scroll-mt-24 space-y-5">
               {jumlahGalat > 0 && (
-                <Alert
-                  gaya="error"
-                  judul={en ? 'Registration cannot be submitted yet' : 'Pendaftaran belum bisa dikirim'}
-                >
-                  {en
-                    ? `Please check the ${jumlahGalat} highlighted ${jumlahGalat === 1 ? 'field' : 'fields'} and try again.`
-                    : `Periksa ${jumlahGalat} kolom yang ditandai merah, lalu kirim lagi.`}
+                <Alert gaya="error" judul={t.galatFormJudul}>
+                  {t.galatFormIsi(jumlahGalat)}
                 </Alert>
               )}
               {galatServer && (
-                <Alert gaya="error" judul={en ? 'Registration failed' : 'Pendaftaran gagal'}>
+                <Alert gaya="error" judul={t.gagal}>
                   {galatServer}
                 </Alert>
               )}
@@ -236,7 +219,7 @@ export default function Pendaftaran() {
               {/* Nama Lengkap */}
               <div className="space-y-1.5">
                 <label htmlFor={namaId} className="block text-sm font-medium text-text-primary">
-                  {en ? 'Full Name *' : 'Nama Lengkap *'}
+                  {t.nama.label}
                 </label>
                 <div className="relative">
                   <User
@@ -246,7 +229,7 @@ export default function Pendaftaran() {
                   <input
                     id={namaId}
                     type="text"
-                    placeholder={en ? 'Enter your full name' : 'Masukkan nama lengkap'}
+                    placeholder={t.nama.placeholder}
                     autoComplete="name"
                     value={form.nama}
                     disabled={mengirim}
@@ -263,17 +246,14 @@ export default function Pendaftaran() {
                   />
                 </div>
                 <p id={`${namaId}-pesan`} className={cn('text-xs', galat.nama ? 'text-error' : 'text-text-secondary')}>
-                  {galat.nama ??
-                    (en
-                      ? 'Shown on the attendance list during check-in.'
-                      : 'Akan tampil di daftar hadir saat check-in.')}
+                  {galat.nama ?? t.nama.bantuan}
                 </p>
               </div>
 
               {/* No. HP atau Email */}
               <div className="space-y-1.5">
                 <label htmlFor={kontakId} className="block text-sm font-medium text-text-primary">
-                  {en ? 'Phone Number or Email *' : 'No. HP atau Email *'}
+                  {t.kontak.label}
                 </label>
                 <div className="relative">
                   {adalahEmail ? (
@@ -290,7 +270,7 @@ export default function Pendaftaran() {
                   <input
                     id={kontakId}
                     type="text"
-                    placeholder={en ? '0812xxxxxxxx or name@email.com' : '0812xxxxxxxx atau nama@email.com'}
+                    placeholder={t.kontak.placeholder}
                     autoComplete="tel"
                     inputMode="email"
                     value={form.kontak}
@@ -311,8 +291,7 @@ export default function Pendaftaran() {
                   id={`${kontakId}-pesan`}
                   className={cn('text-xs', galat.kontak ? 'text-error' : 'text-text-secondary')}
                 >
-                  {galat.kontak ??
-                    (en ? 'Used by admin for attendance confirmation.' : 'Dipakai admin untuk konfirmasi kehadiran.')}
+                  {galat.kontak ?? t.kontak.bantuan}
                 </p>
               </div>
 
@@ -345,32 +324,24 @@ export default function Pendaftaran() {
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-text-primary">
                       <Send className="size-3.5 shrink-0 text-info" aria-hidden />
-                      {en
-                        ? 'Send event reminders and feedback request via Telegram'
-                        : 'Kirim pengingat dan permintaan feedback via Telegram'}
+                      {t.telegram.judul}
                     </span>
                     <Badge gaya="info" className="px-2 py-0.5 text-[11px]">
-                      {en ? 'Optional' : 'Opsional'}
+                      {t.telegram.opsional}
                     </Badge>
                   </span>
-                  <span className="block text-xs leading-relaxed text-text-secondary">
-                    {en
-                      ? 'Optional. You can opt out anytime by sending /stop to the bot.'
-                      : 'Opsional. Anda bisa berhenti kapan saja dengan perintah /stop di bot.'}
-                  </span>
+                  <span className="block text-xs leading-relaxed text-text-secondary">{t.telegram.deskripsi}</span>
                 </span>
               </label>
 
               <Button type="submit" variant="highlight" size="lg" className="w-full" loading={mengirim}>
                 {!mengirim && <Ticket className="size-4" aria-hidden />}
-                {mengirim ? (en ? 'Submitting...' : 'Mengirim...') : en ? 'Register Now' : 'Daftar Sekarang'}
+                {mengirim ? t.mengirim : umum.daftarSekarang}
               </Button>
 
               <p className="flex items-center justify-center gap-1.5 text-center text-xs text-text-secondary">
                 <ShieldCheck className="size-3.5 shrink-0 text-accent" aria-hidden />
-                {en
-                  ? 'Free admission · Your contact is used solely for Javara event check-in.'
-                  : 'Gratis · Kontak hanya digunakan untuk konfirmasi kehadiran event Javara.'}
+                {t.catatanPrivasi}
               </p>
             </form>
           </CardContent>
@@ -387,9 +358,7 @@ export default function Pendaftaran() {
               <Badge gaya={kuota.gaya}>{kuota.teks}</Badge>
             </div>
             <CardTitle className="pt-1 font-heading text-xl leading-snug">{event.judul}</CardTitle>
-            <CardDescription className="text-xs">
-              {en ? `With ${event.kolaborator}` : `Bersama ${event.kolaborator}`}
-            </CardDescription>
+            <CardDescription className="text-xs">{t.bersama(event.kolaborator)}</CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-4 border-t border-border-default/70 pt-4">
@@ -410,13 +379,7 @@ export default function Pendaftaran() {
                 <div className="min-w-0">
                   <p className="font-medium text-text-primary">{event.tempatNama}</p>
                   <p className="text-xs text-text-secondary">
-                    {event.lokasi === 'Lokasi Mitra'
-                      ? en
-                        ? 'Partner venue'
-                        : 'Lokasi mitra'
-                      : en
-                        ? 'Javara Flagship Store'
-                        : 'Javara Store Kemang'}
+                    {event.lokasi === 'Lokasi Mitra' ? t.lokasiMitra : t.lokasiJavara}
                   </p>
                 </div>
               </li>
@@ -424,13 +387,9 @@ export default function Pendaftaran() {
                 <div className="flex items-center justify-between text-xs">
                   <span className="inline-flex items-center gap-1.5 font-medium text-text-secondary">
                     <Users className="size-3.5" aria-hidden />
-                    {en
-                      ? `${event.terdaftar}/${event.kuota} registered`
-                      : `${event.terdaftar}/${event.kuota} terdaftar`}
+                    {t.terdaftar(event.terdaftar, event.kuota)}
                   </span>
-                  <span className="font-semibold text-accent tabular-nums">
-                    {en ? `${sisa} seats left` : `Sisa ${sisa} kursi`}
-                  </span>
+                  <span className="font-semibold text-accent tabular-nums">{t.sisa(sisa)}</span>
                 </div>
                 <Progress value={persenTerisi} className="h-1.5" indicatorClassName="bg-accent" />
               </li>
