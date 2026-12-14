@@ -7,7 +7,7 @@ Front-end web untuk **Javara Event Hub**: pendaftaran event untuk peserta (bilin
 - **Core:** Vite 8, React 19, TypeScript (`strict: true`), React Router v7
 - **Styling & UI:** Tailwind CSS v4 (token desain di `src/index.css`), komponen **shadcn/ui** berbasis Radix UI (`Button`, `Badge`, `Alert`, `Field`, `Skeleton`, `Card`, `Chart`, `Select`, `Sheet`, `Accordion`, `Tooltip`, `Progress`, `Table`, `Separator`), `class-variance-authority`, ikon standar **`lucide-react`**
 - **Visualisasi & Interaksi:** Recharts (grafik dashboard), Lenis (gulir halus), efek paralaks & _micro 3D tilt_ yang menghormati `prefers-reduced-motion`
-- **Tipografi:** Fontsource Variable — **Lora** (judul & angka metrik) dan **Plus Jakarta Sans** (isi, formulir, tabel)
+- **Tipografi:** Fontsource Variable: **Lora** (judul & angka metrik) dan **Plus Jakarta Sans** (isi, formulir, tabel)
 - **HTTP & Kualitas Kode:** Axios, Oxlint, Prettier (`prettier-plugin-tailwindcss`), Husky + `lint-staged` (otomatis menjalankan `oxlint --fix`, `prettier --write`, dan `tsc -b` saat commit)
 
 ## Instalasi & Menjalankan
@@ -46,7 +46,11 @@ npm run build
 firebase deploy --only hosting
 ```
 
+Deploy otomatis lewat GitHub Actions (`.github/workflows/`): push ke `main` men-deploy ke kanal `live`, dan tiap PR dari repo ini mendapat kanal pratinjau. Langkah build membaca `VITE_API_URL` dan `VITE_USE_DUMMY` dari **Secrets** repo (Settings → Secrets and variables → Actions), bukan dari `.env`. `VITE_TELEGRAM_BOT` dibaca dari **Variables** repo (tab di sebelah Secrets) karena username bot bukan rahasia; bila variabel itu belum dibuat, build memakai nilai bawaan `JavaraEventBot`.
+
 ## Akun Admin (Mode Dummy)
+
+Panel admin tidak ditaut dari halaman peserta. Buka `/admin/login` langsung (mis. `http://localhost:5173/admin/login`).
 
 - **Email:** `admin@javara.co.id`
 - **Kata sandi:** `javara2026` _(tersedia tombol isi cepat akun demo pada mode dummy)_
@@ -72,7 +76,7 @@ Pada mode API (`VITE_USE_DUMMY=false`), login memanggil `POST /auth/login` dan t
 | `/admin/login`     | Halaman masuk split-screen dengan panel editorial Javara, ikon input, tombol tampilkan/sembunyikan kata sandi, dan pintasan akun demo (khusus mode dummy)                                                        |
 | `/admin`           | Kerangka _Inset Sidebar_ (`sidebar-08`), 4 KPI, filter status + pencarian, tabel & kartu mobile, form buat/ubah event di slide-over **Sheet** (dropdown shadcn, panduan proaktif _Set ke Draft_), deep-link aksi |
 | `/admin/pendaftar` | Pemilih event shadcn (`?event=<id>`), 4 KPI + live progress kehadiran, filter _Semua / Belum Hadir / Sudah Hadir_, check-in ramah HP 360px, dan **ekspor daftar hadir CSV 1-klik**                               |
-| `/admin/promosi`   | Studio Generator Promosi AI (`?event=<id>`), alert wajib _"Draft AI — wajib ditinjau"_, poster 4:5 & 9:16 (_micro 3D tilt_ + modal **Lightbox**), sunting caption + progress bar `0/2.200`, salin & unduh PNG    |
+| `/admin/promosi`   | Studio Generator Promosi AI (`?event=<id>`), alert wajib _"Draft AI: wajib ditinjau"_, poster 4:5 & 9:16 (_micro 3D tilt_ + modal **Lightbox**), sunting caption + progress bar `0/2.200`, salin & unduh PNG     |
 | `/admin/dashboard` | 4 KPI (Fill, Attendance, Achievement, Positive Feedback) + ikon & tooltip definisi, grafik lokasi & tren bulanan (akordeon tabel), filter dinamis, dan panel feedback AI dengan tab **`Negatif` \| `Positif`**   |
 | `/admin/bantuan`   | Strip 4 langkah alur kerja cepat (pintasan langsung ke tiap menu admin) + akordeon panduan operasional dan definisi rumus metrik dashboard                                                                       |
 

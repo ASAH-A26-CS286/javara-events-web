@@ -5,7 +5,7 @@ export { EVENT_SESI_HABIS, pesanGalat }
 
 // Base URL BE: atur lewat VITE_API_URL (lihat .env.example). Semua endpoint di bawah /api/v1.
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1',
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1',
   timeout: 15000,
 })
 

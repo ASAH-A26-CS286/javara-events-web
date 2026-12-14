@@ -35,7 +35,7 @@ const judulBagian = 'font-heading text-3xl font-bold leading-tight md:text-5xl'
 const Label = ({ children }: { children: string }) => (
   <p className="mb-3 text-xs font-bold tracking-[0.14em] text-accent uppercase">{children}</p>
 )
-const BOT = import.meta.env.VITE_TELEGRAM_BOT ?? 'JavaraEventBot'
+const BOT = import.meta.env.VITE_TELEGRAM_BOT || 'JavaraEventBot'
 
 /** Judul dengan efek tirai editorial (text mask reveal) per baris, otomatis mati saat reduced motion. */
 function JudulTirai({

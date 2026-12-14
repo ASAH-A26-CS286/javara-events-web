@@ -36,7 +36,6 @@ export const en: Teks = {
       'Indonesian food classes and culinary experiences by Javara Culture. Capstone prototype A26-CS286.',
     tautanFooter: 'Footer links',
     footerEvent: 'Events',
-    admin: 'Admin Login',
   },
 
   tema: {

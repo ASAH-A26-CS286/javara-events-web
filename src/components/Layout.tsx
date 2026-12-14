@@ -254,9 +254,6 @@ export function Layout() {
             <Link to="/#faq" className="flex min-h-11 items-center hover:text-text-primary">
               FAQ
             </Link>
-            <Link to="/admin/login" className="flex min-h-11 items-center hover:text-text-primary">
-              {t.layout.admin}
-            </Link>
           </nav>
         </div>
       </footer>
