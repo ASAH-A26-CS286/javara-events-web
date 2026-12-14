@@ -40,7 +40,6 @@ export const id = {
     footerDeskripsi: 'Kelas dan pengalaman pangan dari Javara Culture. Prototype capstone A26-CS286.',
     tautanFooter: 'Tautan footer',
     footerEvent: 'Event',
-    admin: 'Masuk Admin',
   },
 
   /** Label enum tema v1.2. */
