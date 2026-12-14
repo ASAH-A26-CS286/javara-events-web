@@ -1,4 +1,4 @@
-import { barisDariBE, buka, feedbackDariBE, type BarisBE, type FeedbackBE } from '@/lib/kontrak'
+import { ambilSemuaHalaman, barisDariBE, buka, feedbackDariBE, type BarisBE, type FeedbackBE } from '@/lib/kontrak'
 import type { Lokasi, StatusEventBE, Tema } from '@/lib/types'
 
 export type { Lokasi }
@@ -359,7 +359,11 @@ export async function ambilDashboard(): Promise<DataDashboard> {
   const { api } = await import('@/lib/api')
   // Baris event diambil dari ringkasan BE; angka rasio tetap dihitung di FE dari baris ini.
   // Event draft & cancelled dikecualikan dari KPI performa aktif sesuai kesepakatan WBS 4.6.1.
-  const [ringkasan, mentah] = await Promise.all([api.get('/dashboard/summary'), ambilSemuaFeedback(api)])
+  const [ringkasan, mentah] = await Promise.all([
+    api.get('/dashboard/summary'),
+    // /feedbacks berpaginasi; panel feedback & persen positif per event butuh semua butir.
+    ambilSemuaHalaman<FeedbackBE>(api, '/feedbacks'),
+  ])
   const isi = buka<{ events?: BarisBE[]; is_synthetic_data?: boolean }>(ringkasan.data)
   const barisAktif = (isi.events ?? []).map(barisDariBE).filter((e) => adalahStatusAktifDashboard(e.status))
   return {
@@ -367,19 +371,6 @@ export async function ambilDashboard(): Promise<DataDashboard> {
     feedback: feedbackDariBE(mentah),
     isSynthetic: isi.is_synthetic_data ?? true,
   }
-}
-
-// /feedbacks berpaginasi (maks 100 per halaman); ambil semua halaman, dibatasi 20 halaman.
-async function ambilSemuaFeedback(api: typeof import('@/lib/api').api): Promise<FeedbackBE[]> {
-  const semua: FeedbackBE[] = []
-  for (let page = 1; page <= 20; page++) {
-    const d = buka<{ items?: FeedbackBE[]; pagination?: { total_pages?: number } }>(
-      (await api.get('/feedbacks', { params: { limit: 100, page } })).data,
-    )
-    semua.push(...(d.items ?? []))
-    if (page >= (d.pagination?.total_pages ?? 1)) break
-  }
-  return semua
 }
 
 // ---------- Filter dan agregasi (dihitung di klien dari baris event) ----------
