@@ -91,6 +91,8 @@ export const en: Teks = {
       kosongJudul: 'No events for this theme yet',
       kosongDeskripsi: 'Try picking another theme, or check our FAQ section.',
       lihatSemua: 'View all events',
+      ringkasJumlah: (tampil, total) => `Showing ${tampil} of ${total} events`,
+      muatLagi: 'Load more',
     },
     pita: {
       butir: [

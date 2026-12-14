@@ -96,6 +96,8 @@ export const id = {
       kosongJudul: 'Belum ada event untuk tema ini',
       kosongDeskripsi: 'Coba pilih tema lain, atau lihat jawaban di bagian FAQ.',
       lihatSemua: 'Lihat semua event',
+      ringkasJumlah: (tampil: number, total: number) => `Menampilkan ${tampil} dari ${total} event`,
+      muatLagi: 'Muat lebih banyak',
     },
     pita: {
       butir: [
