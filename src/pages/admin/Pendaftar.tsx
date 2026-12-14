@@ -22,10 +22,13 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Paginasi } from '@/components/ui/pagination'
 import { KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAsync } from '@/hooks/useAsync'
+import { usePaginasi } from '@/hooks/usePaginasi'
 import { pesanGalat } from '@/lib/api'
+import { gulirBilaTerlewat } from '@/lib/gulir'
 import { adminDaftarEvents } from '@/lib/events'
 import { ambilPendaftar, tandaiHadir, type Pendaftar } from '@/lib/pendaftar'
 import { hpRe } from '@/lib/registrasi'
@@ -33,6 +36,9 @@ import { formatTanggal, inisial } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 type FilterHadir = 'semua' | 'belum' | 'hadir'
+
+/** Jumlah baris per halaman tabel pendaftar. */
+const PENDAFTAR_PER_HALAMAN = 10
 
 const gayaTelegram: Record<
   Pendaftar['telegram'],
@@ -121,6 +127,7 @@ export default function PendaftarPage() {
   const [filterHadir, setFilterHadir] = useState<FilterHadir>('semua')
   const timerInfoRef = useRef<number | null>(null)
   const timerCsvRef = useRef<number | null>(null)
+  const awalDaftarRef = useRef<HTMLDivElement>(null)
   const selectEventId = useId()
 
   useEffect(() => {
@@ -168,6 +175,14 @@ export default function PendaftarPage() {
       return (p.nama + ' ' + p.kontak).toLowerCase().includes(q)
     })
   }, [semua, cari, filterHadir])
+
+  // Halaman kembali ke 1 hanya saat event, filter, atau kata kunci berubah. Check-in tidak memindah halaman
+  // walaupun `tampil` dibuat ulang; bila baris terakhir hilang dari filter "Belum Hadir", halaman dijepit otomatis.
+  const halamanPendaftar = usePaginasi(
+    tampil,
+    PENDAFTAR_PER_HALAMAN,
+    `${event?.id ?? ''}|${filterHadir}|${cari.trim().toLowerCase()}`,
+  )
 
   async function ubahHadir(p: Pendaftar & { hadir: boolean }) {
     if (!event) return
@@ -560,7 +575,7 @@ export default function PendaftarPage() {
               )}
 
               {tampil.length > 0 && (
-                <>
+                <div ref={awalDaftarRef} className="scroll-mt-4">
                   {/* Desktop: Tabel shadcn bersih dengan sorotan baris hadir */}
                   <div className="hidden md:block">
                     <Table>
@@ -574,7 +589,7 @@ export default function PendaftarPage() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {tampil.map((p) => {
+                        {halamanPendaftar.isi.map((p) => {
                           const adalahEmail = p.kontak.includes('@')
                           return (
                             <TableRow
@@ -648,7 +663,7 @@ export default function PendaftarPage() {
 
                   {/* Mobile: kartu check-in ramah jempol (>= 44px) untuk staf di lokasi */}
                   <ul className="divide-y divide-border-default/70 md:hidden">
-                    {tampil.map((p) => {
+                    {halamanPendaftar.isi.map((p) => {
                       const adalahEmail = p.kontak.includes('@')
                       return (
                         <li
@@ -712,7 +727,18 @@ export default function PendaftarPage() {
                       )
                     })}
                   </ul>
-                </>
+
+                  <Paginasi
+                    {...halamanPendaftar}
+                    satuan="pendaftar"
+                    label="Halaman daftar pendaftar"
+                    onUbah={(h) => {
+                      halamanPendaftar.keHalaman(h)
+                      gulirBilaTerlewat(awalDaftarRef.current)
+                    }}
+                    className="border-t border-border-default/70 px-4 py-2 md:px-5"
+                  />
+                </div>
               )}
             </CardContent>
           </Card>

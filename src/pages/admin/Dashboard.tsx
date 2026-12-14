@@ -28,6 +28,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart'
+import { Paginasi } from '@/components/ui/pagination'
 import { Progress } from '@/components/ui/progress'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
@@ -35,6 +36,7 @@ import { KerangkaBaris, KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAsync } from '@/hooks/useAsync'
+import { usePaginasi } from '@/hooks/usePaginasi'
 import {
   DEFINISI,
   PERIODE_KUSTOM,
@@ -55,6 +57,7 @@ import {
   type Filter,
   type Lokasi,
 } from '@/lib/dashboard'
+import { gulirBilaTerlewat } from '@/lib/gulir'
 import { labelTema } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -77,6 +80,10 @@ const configTren = {
   fill: { label: 'Fill Rate', color: 'var(--color-primary)' },
   attendance: { label: 'Attendance Rate', color: 'var(--color-accent)' },
 } satisfies ChartConfig
+
+/** Jumlah butir per halaman di Panel Feedback. */
+const FEEDBACK_PER_HALAMAN = 5
+const EVENT_PER_HALAMAN = 5
 
 const kurangiGerak = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -472,8 +479,10 @@ function GrafikTren({ events }: { events: BarisEvent[] }) {
 
 function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: Feedback[] }) {
   const [tabSentimen, setTabSentimen] = useState<'negatif' | 'positif'>('negatif')
-  const [tampilkanSemua, setTampilkanSemua] = useState(false)
+  const judulPerEventRef = useRef<HTMLHeadingElement>(null)
+  const judulDaftarRef = useRef<HTMLDivElement>(null)
   const perEvent = useMemo(() => positifPerEvent(events, feedback), [events, feedback])
+  const halamanEvent = usePaginasi(perEvent, EVENT_PER_HALAMAN)
   const judulDari = useMemo(() => new Map(events.map((e) => [e.id, e.judul])), [events])
 
   const { negatif, positif } = useMemo(() => {
@@ -489,7 +498,8 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
   }, [events, feedback])
 
   const daftarAktif = tabSentimen === 'negatif' ? negatif : positif
-  const terlihat = tampilkanSemua ? daftarAktif : daftarAktif.slice(0, 3)
+  // Pindah tab atau filter mengganti identitas `daftarAktif`, sehingga halaman otomatis kembali ke 1.
+  const halamanFeedback = usePaginasi(daftarAktif, FEEDBACK_PER_HALAMAN)
   const adalahNegatif = tabSentimen === 'negatif'
 
   return (
@@ -514,43 +524,57 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
 
       <CardContent className="space-y-5 pt-5">
         <div>
-          <h3 className="font-sans text-sm font-semibold text-text-primary">% Feedback Positif per Event</h3>
+          <h3 ref={judulPerEventRef} className="font-sans text-sm font-semibold text-text-primary">
+            % Feedback Positif per Event
+          </h3>
           {perEvent.length === 0 ? (
             <p className="mt-2 text-sm text-text-secondary">
               Belum ada feedback pada filter ini. Feedback masuk lewat Telegram H+1 setelah event.
             </p>
           ) : (
-            <ul className="mt-3 space-y-3">
-              {perEvent.map((p) => {
-                const nilai = (p.positif / p.total) * 100
-                const warnaBar = nilai >= 75 ? 'bg-success' : nilai >= 50 ? 'bg-warning' : 'bg-error'
-                const warnaTeks = nilai >= 75 ? 'text-success' : nilai >= 50 ? 'text-warning' : 'text-error'
-                return (
-                  <li key={p.id} className="space-y-1.5 text-sm">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="truncate font-medium text-text-primary">{p.judul}</span>
-                      <span className={cn('shrink-0 font-semibold tabular-nums', warnaTeks)}>
-                        {persen(rasio(p.positif, p.total))}{' '}
-                        <span className="font-normal text-text-secondary">({p.total})</span>
-                      </span>
-                    </div>
-                    <Progress
-                      value={nilai}
-                      className="h-1.5"
-                      indicatorClassName={warnaBar}
-                      aria-label={`${p.judul}: ${persen(rasio(p.positif, p.total))} positif`}
-                    />
-                  </li>
-                )
-              })}
-            </ul>
+            <>
+              <ul className="mt-3 space-y-3">
+                {halamanEvent.isi.map((p) => {
+                  const nilai = (p.positif / p.total) * 100
+                  const warnaBar = nilai >= 75 ? 'bg-success' : nilai >= 50 ? 'bg-warning' : 'bg-error'
+                  const warnaTeks = nilai >= 75 ? 'text-success' : nilai >= 50 ? 'text-warning' : 'text-error'
+                  return (
+                    <li key={p.id} className="space-y-1.5 text-sm">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="truncate font-medium text-text-primary">{p.judul}</span>
+                        <span className={cn('shrink-0 font-semibold tabular-nums', warnaTeks)}>
+                          {persen(rasio(p.positif, p.total))}{' '}
+                          <span className="font-normal text-text-secondary">({p.total})</span>
+                        </span>
+                      </div>
+                      <Progress
+                        value={nilai}
+                        className="h-1.5"
+                        indicatorClassName={warnaBar}
+                        aria-label={`${p.judul}: ${persen(rasio(p.positif, p.total))} positif`}
+                      />
+                    </li>
+                  )
+                })}
+              </ul>
+              <Paginasi
+                {...halamanEvent}
+                satuan="event"
+                label="Halaman persentase feedback positif per event"
+                onUbah={(h) => {
+                  halamanEvent.keHalaman(h)
+                  gulirBilaTerlewat(judulPerEventRef.current)
+                }}
+                className="mt-3"
+              />
+            </>
           )}
         </div>
 
         <Separator />
 
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div ref={judulDaftarRef} className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-sans text-sm font-semibold text-text-primary">
               Feedback {adalahNegatif ? 'negatif' : 'positif'} terbaru
             </h3>
@@ -571,10 +595,7 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
                     key={tab.id}
                     type="button"
                     aria-pressed={aktif}
-                    onClick={() => {
-                      setTabSentimen(tab.id)
-                      setTampilkanSemua(false)
-                    }}
+                    onClick={() => setTabSentimen(tab.id)}
                     className={cn(
                       'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-all duration-200 ease-lembut',
                       aktif
@@ -601,14 +622,14 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
             </div>
           </div>
 
-          {terlihat.length === 0 ? (
+          {halamanFeedback.total === 0 ? (
             <p className="text-sm text-text-secondary">
               Tidak ada feedback {adalahNegatif ? 'negatif' : 'positif'} pada filter ini.
             </p>
           ) : (
             <>
               <ul className="space-y-3">
-                {terlihat.map((f) => (
+                {halamanFeedback.isi.map((f) => (
                   <li
                     key={f.id}
                     className={cn(
@@ -637,23 +658,15 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
                 ))}
               </ul>
 
-              {daftarAktif.length > 3 && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="h-9 w-full text-xs"
-                  onClick={() => setTampilkanSemua((v) => !v)}
-                >
-                  <span>{tampilkanSemua ? 'Tampilkan 3 terbaru' : `Lihat semua (${daftarAktif.length})`}</span>
-                  <ChevronDown
-                    aria-hidden
-                    className={cn(
-                      'size-3.5 transition-transform duration-200 ease-lembut',
-                      tampilkanSemua && 'rotate-180',
-                    )}
-                  />
-                </Button>
-              )}
+              <Paginasi
+                {...halamanFeedback}
+                satuan="feedback"
+                label={`Halaman feedback ${adalahNegatif ? 'negatif' : 'positif'}`}
+                onUbah={(h) => {
+                  halamanFeedback.keHalaman(h)
+                  gulirBilaTerlewat(judulDaftarRef.current)
+                }}
+              />
             </>
           )}
         </div>
