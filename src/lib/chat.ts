@@ -20,7 +20,7 @@ export class GalatBatasChat extends Error {
 }
 
 const pakaiDummy = import.meta.env.VITE_USE_DUMMY !== 'false'
-const BOT = import.meta.env.VITE_TELEGRAM_BOT ?? 'JavaraEventBot'
+const BOT = import.meta.env.VITE_TELEGRAM_BOT || 'JavaraEventBot'
 export const MAKS_PESAN = 500
 export const BATAS_PESAN_PER_MENIT = 10
 const JENDELA_BATAS_MS = 60_000

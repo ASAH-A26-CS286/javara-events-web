@@ -21,7 +21,7 @@ import type { HasilPendaftaran } from '@/lib/registrasi'
 import { formatTanggal, type EventData } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-const BOT = import.meta.env.VITE_TELEGRAM_BOT ?? 'JavaraEventBot'
+const BOT = import.meta.env.VITE_TELEGRAM_BOT || 'JavaraEventBot'
 
 interface StateSukses {
   hasil: HasilPendaftaran
