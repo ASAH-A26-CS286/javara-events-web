@@ -1,5 +1,5 @@
 import { isGalatHttp } from '@/lib/galat'
-import { buka, bukaDaftar, eventDariBE, eventKeBE, type EventBE } from '@/lib/kontrak'
+import { ambilSemuaHalaman, buka, eventDariBE, eventKeBE, type EventBE } from '@/lib/kontrak'
 import { jumlahPendaftarTambahanDummy } from '@/lib/pendaftar'
 import { dummyEvents } from '@/data/dummyEvents'
 import type { EventData } from '@/lib/types'
@@ -20,8 +20,9 @@ export async function ambilEvents(): Promise<EventData[]> {
     return db.filter((e) => e.status === 'aktif').map(denganTambahanDummy)
   }
   // status=published agar admin yang sedang login tidak melihat draft di halaman publik.
+  // GET /events berpaginasi (default 20); filter tema & urutan di Beranda dihitung di klien, jadi ambil semua halaman.
   const { api } = await import('@/lib/api')
-  return bukaDaftar<EventBE>((await api.get('/events', { params: { status: 'published' } })).data).map(eventDariBE)
+  return (await ambilSemuaHalaman<EventBE>(api, '/events', { status: 'published' })).map(eventDariBE)
 }
 
 export async function ambilEvent(id: string): Promise<EventData | null> {
@@ -48,7 +49,7 @@ export async function adminDaftarEvents(): Promise<EventData[]> {
   }
   // ASUMSI: GET /events dengan token admin mengembalikan semua status (kontrak menulis "Publik / Admin").
   const { api } = await import('@/lib/api')
-  return bukaDaftar<EventBE>((await api.get('/events')).data).map(eventDariBE)
+  return (await ambilSemuaHalaman<EventBE>(api, '/events')).map(eventDariBE)
 }
 
 export async function adminSimpanEvent(data: EventData, baru: boolean): Promise<EventData> {

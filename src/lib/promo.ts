@@ -168,7 +168,11 @@ const templat = [
 export async function ambilDraftTerbaru(eventId: string): Promise<DraftPromo | null> {
   if (pakaiDummy) return null
   const { api } = await import('@/lib/api')
-  const daftar = bukaDaftar<DraftBE>((await api.get(`/events/${eventId}/promo-drafts`)).data)
+  // Riwayat berpaginasi dan terurut terbaru dulu; cukup minta 1 butir supaya BE tidak membuat signed URL
+  // untuk draft lama yang tidak ditampilkan.
+  const daftar = bukaDaftar<DraftBE>(
+    (await api.get(`/events/${eventId}/promo-drafts`, { params: { page: 1, limit: 1 } })).data,
+  )
   return daftar.length > 0 ? draftDariBE(daftar[0]) : null
 }
 

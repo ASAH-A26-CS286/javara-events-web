@@ -1,4 +1,4 @@
-import { bukaDaftar, pendaftarDariBE, type KehadiranBE, type PendaftarBE } from '@/lib/kontrak'
+import { ambilSemuaHalaman, pendaftarDariBE, type KehadiranBE, type PendaftarBE } from '@/lib/kontrak'
 
 export interface Pendaftar {
   id: string
@@ -147,13 +147,15 @@ export async function ambilPendaftar(eventId: string, terdaftar: number): Promis
   }
   const { api } = await import('@/lib/api')
   // Ambil registrasi dan kehadiran secara paralel lalu gabungkan berdasarkan registration_id (WBS 4.2.2 & 4.2.3).
-  const [resReg, resHadir] = await Promise.all([
-    api.get(`/events/${eventId}/registrations`),
-    api.get(`/events/${eventId}/attendances`),
+  // Keduanya berpaginasi (default 20). Semua halaman diambil karena status Telegram hanya ada di registrasi,
+  // status hadir hanya di kehadiran, dan ringkasan, filter hadir, serta ekspor CSV butuh seluruh data.
+  // Tabel lalu dipaginasi di klien (`usePaginasi`).
+  const [daftarReg, daftarHadir] = await Promise.all([
+    ambilSemuaHalaman<PendaftarBE>(api, `/events/${eventId}/registrations`),
+    ambilSemuaHalaman<KehadiranBE>(api, `/events/${eventId}/attendances`),
   ])
-  const daftarHadir = bukaDaftar<KehadiranBE>(resHadir.data)
   const petaHadir = new Map(daftarHadir.map((a) => [a.registration_id, Boolean(a.is_attended)]))
-  return bukaDaftar<PendaftarBE>(resReg.data).map((p) => pendaftarDariBE(p, petaHadir))
+  return daftarReg.map((p) => pendaftarDariBE(p, petaHadir))
 }
 
 export async function tandaiHadir(eventId: string, id: string, hadir: boolean): Promise<void> {

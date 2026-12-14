@@ -21,12 +21,14 @@ import { Field, TextareaField } from '@/components/ui/field'
 import { Progress } from '@/components/ui/progress'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet } from '@/components/ui/sheet'
+import { Paginasi } from '@/components/ui/pagination'
 import { KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAsync } from '@/hooks/useAsync'
+import { usePaginasi } from '@/hooks/usePaginasi'
 import { pesanGalat } from '@/lib/api'
 import { adminDaftarEvents, adminHapusEvent, adminSimpanEvent } from '@/lib/events'
-import { gulirKe } from '@/lib/gulir'
+import { gulirBilaTerlewat, gulirKe } from '@/lib/gulir'
 import {
   DAFTAR_TEMA,
   formatTanggal,
@@ -57,6 +59,9 @@ interface FormEvent {
 }
 type Galat = Partial<Record<keyof FormEvent, string>>
 type FilterStatus = 'semua' | 'aktif' | 'draft'
+
+/** Jumlah baris per halaman tabel event. */
+const EVENT_PER_HALAMAN = 10
 
 const kosong: FormEvent = {
   id: '',
@@ -259,6 +264,11 @@ export default function KelolaEvent() {
       )
     })
   }, [semua, filterStatus, cari])
+
+  // Halaman kembali ke 1 hanya saat tab status atau kata kunci berubah. Simpan/hapus memuat ulang daftar
+  // (`ulangi`), tetapi halaman tetap; bila halaman terakhir jadi kosong setelah hapus, halaman dijepit otomatis.
+  const halamanEvent = usePaginasi(tersaring, EVENT_PER_HALAMAN, `${filterStatus}|${cari.trim().toLowerCase()}`)
+  const awalDaftarRef = useRef<HTMLDivElement>(null)
 
   const sibuk = proses !== 'diam'
   const jumlahGalat = Object.values(galat).filter(Boolean).length
@@ -498,7 +508,7 @@ export default function KelolaEvent() {
           )}
 
           {state.status === 'success' && tersaring.length > 0 && (
-            <>
+            <div ref={awalDaftarRef}>
               {/* Desktop: Tabel shadcn lebar penuh */}
               <div className="hidden lg:block">
                 <Table>
@@ -512,7 +522,7 @@ export default function KelolaEvent() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {tersaring.map((e) => {
+                    {halamanEvent.isi.map((e) => {
                       const persen = e.kuota > 0 ? Math.min(100, Math.round((e.terdaftar / e.kuota) * 100)) : 0
                       const penuh = e.terdaftar >= e.kuota
                       const sedangDipilih = sheetBuka && !baru && form.id === e.id
@@ -601,7 +611,7 @@ export default function KelolaEvent() {
 
               {/* Mobile & Tablet: daftar kartu lega dengan target sentuh >= 44px */}
               <div className="divide-y divide-border-default/70 lg:hidden">
-                {tersaring.map((e) => {
+                {halamanEvent.isi.map((e) => {
                   const persen = e.kuota > 0 ? Math.min(100, Math.round((e.terdaftar / e.kuota) * 100)) : 0
                   const penuh = e.terdaftar >= e.kuota
                   return (
@@ -655,7 +665,18 @@ export default function KelolaEvent() {
                   )
                 })}
               </div>
-            </>
+
+              <Paginasi
+                {...halamanEvent}
+                satuan="event"
+                label="Halaman daftar event"
+                onUbah={(h) => {
+                  halamanEvent.keHalaman(h)
+                  gulirBilaTerlewat(awalDaftarRef.current)
+                }}
+                className="border-t border-border-default/70 px-4 py-2 lg:px-5"
+              />
+            </div>
           )}
         </CardContent>
       </Card>

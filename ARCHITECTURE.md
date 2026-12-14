@@ -11,7 +11,7 @@ Browser
   └─ React SPA (Vite)
        ├─ pages/        layar (peserta dan admin)
        ├─ components/   komponen bersama + ui/ (dasar bergaya shadcn)
-       ├─ hooks/        useAsync
+       ├─ hooks/        useAsync, usePaginasi
        └─ lib/          satu file per fitur ──► dummy (src/data) ATAU API back-end
                                                   │
                                        Axios (src/lib/api.ts) ──► /api/v1/*
@@ -94,7 +94,7 @@ BrowserRouter
 ## Sistem desain
 
 - **Token:** semua warna, font, radius, dan breakpoint hidup di blok `@theme` pada `src/index.css`, disalin dari variable collection Color di Figma (`color/primary` menjadi `--color-primary`). Pakai class token (`bg-primary`, `text-text-secondary`), bukan hex mentah.
-- **Komponen dasar** di `components/ui/` memakai class-variance-authority. `Button` punya empat gaya (primary, secondary, highlight, destructive), dua ukuran, dan state `loading`. `Skeleton` dengan `KerangkaBaris` dan `KerangkaMuat` untuk keadaan memuat.
+- **Komponen dasar** di `components/ui/` memakai class-variance-authority. `Button` punya empat gaya (primary, secondary, highlight, destructive), dua ukuran, dan state `loading`. `Skeleton` dengan `KerangkaBaris` dan `KerangkaMuat` untuk keadaan memuat. `Paginasi` (`pagination.tsx`) dipasangkan dengan hook `usePaginasi` untuk daftar panjang di memori: kembali ke halaman 1 saat daftar berubah (filter/tab), nomor halaman disembunyikan di wadah sempit lewat container query, dan tombol ujung memakai `aria-disabled` agar fokus keyboard tidak hilang. Dipakai di Panel Feedback Dashboard, tabel Kelola Event, dan tabel Pendaftar; Kelola Event dan Pendaftar memberi `kunciReset` (filter dan cari) supaya simpan, hapus, atau check-in tidak mengembalikan ke halaman 1. Data dari BE yang berpaginasi diambil utuh lewat `ambilSemuaHalaman()` di `lib/kontrak.ts` (rincian di `API.md` bagian Aturan umum). Setelah pindah halaman, `gulirBilaTerlewat()` di `lib/gulir.ts` menggulir ke awal daftar hanya bila awalnya sudah keluar layar.
 - **Breakpoint:** mobile-first 360 (default), 768 (`md`), 1280 (`xl`). Target sentuh minimal 44 px.
 - **Sumber desain:** page `Final UI` di Figma. Kode dan Figma harus selaras; rujukannya ada di Dokumen Alasan Desain.
 

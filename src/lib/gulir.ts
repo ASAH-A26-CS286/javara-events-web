@@ -37,6 +37,16 @@ export function hentikanGulirHalus() {
   lenis = null
 }
 
+/**
+ * Gulir ke awal sebuah daftar hanya bila awalnya sudah tergulir lewat dari layar (mis. setelah pindah halaman
+ * paginasi dari bawah daftar). Bila masih terlihat, posisi gulir dibiarkan agar layar tidak melompat.
+ */
+export function gulirBilaTerlewat(el: HTMLElement | null, jarak = 16) {
+  if (!el) return
+  const atas = el.getBoundingClientRect().top
+  if (atas < 0) gulirKe(window.scrollY + atas - jarak)
+}
+
 /** Gulir ke elemen, selector, atau posisi angka. `segera` = lompat tanpa animasi (dipakai saat pindah halaman). */
 export function gulirKe(target: HTMLElement | string | number, { segera = false } = {}) {
   if (lenis) {

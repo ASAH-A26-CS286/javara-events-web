@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -36,6 +36,8 @@ const Label = ({ children }: { children: string }) => (
   <p className="mb-3 text-xs font-bold tracking-[0.14em] text-accent uppercase">{children}</p>
 )
 const BOT = import.meta.env.VITE_TELEGRAM_BOT || 'JavaraEventBot'
+/** Jumlah kartu event yang tampil di awal dan yang ditambahkan setiap klik "Muat lebih banyak". */
+const EVENT_PER_MUAT = 6
 
 /** Judul dengan efek tirai editorial (text mask reveal) per baris, otomatis mati saat reduced motion. */
 function JudulTirai({
@@ -509,8 +511,20 @@ export default function EventList() {
   const t = beranda.event
   const { state, ulangi } = useAsync(ambilEvents, [])
   const [aktif, setAktif] = useState<'Semua' | Tema>('Semua')
+  const [jumlahTampil, setJumlahTampil] = useState(EVENT_PER_MUAT)
   const pilRef = useRef<HTMLSpanElement>(null)
   const chipRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const kartuRefs = useRef<(HTMLDivElement | null)[]>([])
+  // Indeks kartu pertama hasil "Muat lebih banyak"; fokus keyboard dipindah ke sana setelah kartu dirender.
+  const fokusKeRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    const indeks = fokusKeRef.current
+    if (indeks === null) return
+    fokusKeRef.current = null
+    // Tautan judul kartu (tautan poster memakai tabIndex -1). preventScroll: kartu baru tepat di bawah kartu lama.
+    kartuRefs.current[indeks]?.querySelector<HTMLElement>('a:not([tabindex="-1"])')?.focus({ preventScroll: true })
+  }, [jumlahTampil])
 
   const semua = state.status === 'success' ? state.data : null
   const tema = useMemo<('Semua' | Tema)[]>(() => ['Semua', ...new Set((semua ?? []).map(temaEvent))], [semua])
@@ -543,7 +557,10 @@ export default function EventList() {
                 }}
                 type="button"
                 aria-pressed={aktif === f}
-                onClick={() => setAktif(f)}
+                onClick={() => {
+                  setAktif(f)
+                  setJumlahTampil(EVENT_PER_MUAT)
+                }}
                 className={cn(
                   'relative z-10 h-11 cursor-pointer rounded-full border px-5 text-sm font-medium transition-[color,background-color,border-color,scale] duration-200 ease-lembut active:scale-95',
                   // Latar accent di chip aktif adalah cadangan; begitu pil terpasang (data-siap), latar diserahkan ke pil.
@@ -584,7 +601,13 @@ export default function EventList() {
                       <h3 className="text-lg font-semibold">{t.kosongJudul}</h3>
                       <p className="text-text-secondary">{t.kosongDeskripsi}</p>
                       <div className="flex flex-wrap justify-center gap-2">
-                        <Button variant="secondary" onClick={() => setAktif('Semua')}>
+                        <Button
+                          variant="secondary"
+                          onClick={() => {
+                            setAktif('Semua')
+                            setJumlahTampil(EVENT_PER_MUAT)
+                          }}
+                        >
                           {t.lihatSemua}
                         </Button>
                         <Button asChild variant="highlight">
@@ -593,15 +616,48 @@ export default function EventList() {
                       </div>
                     </div>
                   )
-                // key = filter aktif, supaya kartu dirender ulang dan animasi muncul diputar lagi saat filter berganti
+                // Data tetap diambil utuh (filter tema & Hero dihitung di klien); yang dibatasi hanya kartu yang dirender.
+                const terlihat = daftar.slice(0, jumlahTampil)
+                const masihAda = terlihat.length < daftar.length
                 return (
-                  <div key={aktif} className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                    {daftar.map((e, n) => (
-                      <div key={e.id} data-muncul style={jeda(n % 3, 110)}>
-                        <EventCard event={e} />
+                  <>
+                    {/* key = filter aktif, supaya kartu dirender ulang dan animasi muncul diputar lagi saat filter berganti.
+                        Kartu hasil "Muat lebih banyak" ditambahkan tanpa merender ulang kartu lama. */}
+                    <div key={aktif} className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                      {terlihat.map((e, n) => (
+                        <div
+                          key={e.id}
+                          ref={(el) => {
+                            kartuRefs.current[n] = el
+                          }}
+                          data-muncul
+                          style={jeda(n % 3, 110)}
+                        >
+                          <EventCard event={e} />
+                        </div>
+                      ))}
+                    </div>
+
+                    {daftar.length > EVENT_PER_MUAT && (
+                      <div className="mt-10 flex flex-col items-center gap-3 text-center">
+                        <p className="text-sm text-text-secondary tabular-nums" aria-live="polite">
+                          {t.ringkasJumlah(terlihat.length, daftar.length)}
+                        </p>
+                        {masihAda && (
+                          <Button
+                            variant="secondary"
+                            className="w-full sm:w-auto"
+                            onClick={() => {
+                              fokusKeRef.current = terlihat.length
+                              setJumlahTampil((j) => j + EVENT_PER_MUAT)
+                            }}
+                          >
+                            {t.muatLagi}
+                          </Button>
+                        )}
                       </div>
-                    ))}
-                  </div>
+                    )}
+                  </>
                 )
               })()}
           </div>

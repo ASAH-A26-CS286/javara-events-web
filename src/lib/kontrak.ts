@@ -25,6 +25,56 @@ export function bukaDaftar<T>(body: unknown): T[] {
   return []
 }
 
+// ---------- Paginasi daftar ----------
+
+/** Meta paginasi offset BE: `data = { items, pagination }` (api-contract §3.2, `src/lib/pagination.ts` di BE). */
+export interface MetaHalamanBE {
+  page: number
+  limit: number
+  total_items: number
+  total_pages: number
+}
+
+/** `limit` terbesar yang diterima BE (`MAX_PAGE_LIMIT`); tanpa `limit`, BE hanya mengirim 20 butir. */
+export const LIMIT_MAKS_BE = 100
+/** Rem pengaman ambil-semua: 50 × 100 = 5.000 butir per daftar. */
+const HALAMAN_MAKS_AMBIL_SEMUA = 50
+
+type KlienApi = typeof import('@/lib/api').api
+
+/**
+ * Ambil seluruh butir dari endpoint daftar berhalaman. Halaman 1 diambil dulu untuk tahu `total_pages`,
+ * lalu sisanya paralel. Butir yang muncul dua kali (data bergeser di antara dua request offset) dibuang
+ * berdasarkan `id`. Respons lama berupa array tanpa `pagination` tetap terbaca sebagai satu halaman.
+ */
+export async function ambilSemuaHalaman<T extends { id?: string }>(
+  api: KlienApi,
+  url: string,
+  params: Record<string, unknown> = {},
+): Promise<T[]> {
+  const ambil = async (page: number) => {
+    const isi = buka<unknown>((await api.get(url, { params: { ...params, page, limit: LIMIT_MAKS_BE } })).data)
+    const meta = (isi as { pagination?: Partial<MetaHalamanBE> } | null)?.pagination
+    return { items: bukaDaftar<T>(isi), totalHalaman: meta?.total_pages ?? 1 }
+  }
+
+  const pertama = await ambil(1)
+  const totalHalaman = Math.min(pertama.totalHalaman, HALAMAN_MAKS_AMBIL_SEMUA)
+  if (pertama.totalHalaman > HALAMAN_MAKS_AMBIL_SEMUA)
+    console.warn(`${url}: ${pertama.totalHalaman} halaman, hanya ${HALAMAN_MAKS_AMBIL_SEMUA} yang diambil.`)
+  const sisa = await Promise.all(Array.from({ length: Math.max(0, totalHalaman - 1) }, (_, i) => ambil(i + 2)))
+
+  const terlihat = new Set<string>()
+  return [pertama, ...sisa]
+    .flatMap((h) => h.items)
+    .filter((x) => {
+      if (!x.id) return true
+      if (terlihat.has(x.id)) return false
+      terlihat.add(x.id)
+      return true
+    })
+}
+
 // ---------- Waktu (payload UTC, tampilan WIB) ----------
 
 function bagianWib(iso: string) {
