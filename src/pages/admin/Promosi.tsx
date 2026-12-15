@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import {
+  AlertCircle,
   CalendarDays,
   Check,
   Clock,
@@ -334,8 +335,10 @@ export default function Promosi() {
   const timerSalinRef = useRef<number | null>(null)
   const timerUnduhRef = useRef<number | null>(null)
   const timerSimpanRef = useRef<number | null>(null)
+  const captionRef = useRef<HTMLTextAreaElement | null>(null)
   const selectEventId = useId()
   const captionId = useId()
+  const captionGalatId = useId()
 
   useEffect(() => {
     return () => {
@@ -387,7 +390,12 @@ export default function Promosi() {
   }
 
   async function simpanCaption() {
-    if (!draftAktif || !caption.trim()) return
+    if (!draftAktif) return
+    if (!caption.trim()) {
+      setTersimpan(false)
+      captionRef.current?.focus()
+      return
+    }
     setProses('simpan')
     setGalat(null)
     try {
@@ -465,6 +473,7 @@ export default function Promosi() {
   }
 
   const sibuk = proses !== 'diam'
+  const captionKosong = Boolean(draftAktif && !caption.trim())
   const persenCaption = Math.min(100, Math.round((caption.length / MAKS_CAPTION) * 100))
   const jumlahKata = caption.trim() ? caption.trim().split(/\s+/).length : 0
   const captionBerubah = Boolean(draftAktif && caption !== draftAktif.caption)
@@ -821,14 +830,38 @@ export default function Promosi() {
                       )}
                     </div>
 
-                    <textarea
-                      id={captionId}
-                      value={caption}
-                      onChange={(e) => setSuntingan({ draftId: draftAktif.draftId, teks: e.target.value })}
-                      maxLength={MAKS_CAPTION}
-                      rows={8}
-                      className="min-h-48 w-full resize-y rounded-lg border border-border-default bg-bg-page/60 px-3.5 py-3 text-sm leading-relaxed text-text-primary transition-colors placeholder:text-text-secondary/75 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/15 focus:outline-none"
-                    />
+                    <div>
+                      <textarea
+                        ref={captionRef}
+                        id={captionId}
+                        value={caption}
+                        required
+                        aria-invalid={captionKosong ? 'true' : 'false'}
+                        aria-describedby={captionKosong ? captionGalatId : undefined}
+                        onChange={(e) => {
+                          setSuntingan({ draftId: draftAktif.draftId, teks: e.target.value })
+                          if (tersimpan) setTersimpan(false)
+                          if (tersalin) setTersalin(false)
+                        }}
+                        maxLength={MAKS_CAPTION}
+                        rows={8}
+                        className={cn(
+                          'block min-h-48 w-full resize-y rounded-lg border px-3.5 py-3 text-sm leading-relaxed text-text-primary transition-colors placeholder:text-text-secondary/75 focus:bg-white focus:ring-2 focus:outline-none',
+                          captionKosong
+                            ? 'border-error bg-error-bg/25 focus:border-error focus:ring-error/20'
+                            : 'border-border-default bg-bg-page/60 focus:border-primary focus:ring-primary/15',
+                        )}
+                      />
+
+                      <div id={captionGalatId} aria-live="polite">
+                        {captionKosong && (
+                          <p className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-error">
+                            <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                            <span>Caption tidak boleh kosong. Isi teks promosi atau klik Reset ke draf AI.</span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
 
                     {/* Progress bar kapasitas karakter Instagram (0 / 2.200) */}
                     <div className="space-y-1.5 pt-0.5">
@@ -863,7 +896,7 @@ export default function Promosi() {
                         type="button"
                         variant="highlight"
                         loading={proses === 'simpan'}
-                        disabled={sibuk || !caption.trim()}
+                        disabled={sibuk}
                         onClick={simpanCaption}
                         className="flex-1 whitespace-nowrap sm:flex-initial"
                       >
