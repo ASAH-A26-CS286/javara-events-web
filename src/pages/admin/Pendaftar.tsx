@@ -16,12 +16,12 @@ import {
   Users,
   X,
 } from 'lucide-react'
+import { PemilihEvent } from '@/components/PemilihEvent'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Paginasi } from '@/components/ui/pagination'
 import { KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -244,18 +244,14 @@ export default function PendaftarPage() {
             <label htmlFor={selectEventId} className="block text-xs font-medium text-text-secondary">
               Event Aktif
             </label>
-            <Select value={event.id} onValueChange={gantiEvent}>
-              <SelectTrigger id={selectEventId} className="bg-white">
-                <SelectValue placeholder="Pilih event" />
-              </SelectTrigger>
-              <SelectContent>
-                {daftarEvent.map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
-                    {e.judul}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <PemilihEvent
+              id={selectEventId}
+              daftar={daftarEvent}
+              nilai={event.id}
+              onUbah={gantiEvent}
+              className="bg-white"
+              rataKanan
+            />
           </div>
         )}
       </header>
