@@ -2,6 +2,11 @@
 
 Front-end web untuk **Javara Event Hub**: pendaftaran event untuk peserta (bilingual **ID / EN**) dan panel admin (kelola event, pendaftar & kehadiran, generator promosi AI, dashboard performa & feedback, serta panduan admin). Bagian dari capstone Asah 2026 (Dicoding × GoTo, Tim **A26-CS286**) bertema digitalisasi UMKM dengan use case **Javara**. Cakupan WBS area **2 (Desain UI/UX)**, **3 (Front-End)**, **10.1.1 / 10.1.3 (Integrasi FE ↔ BE)**, dan **12.1.2 (Dokumentasi Web)**.
 
+## Panduan Pengguna
+
+- [Panduan Pendaftaran Peserta](docs/panduan-peserta.md): mencari event, Tanya Javara, mendaftar, menautkan Telegram, feedback, dan `/stop`
+- [Panduan Pengoperasian Admin](docs/panduan-admin.md): login, membuat event, generator promosi AI, check-in, dan membaca dashboard
+
 ## Teknologi
 
 - **Core:** Vite 8, React 19, TypeScript (`strict: true`), React Router v7
