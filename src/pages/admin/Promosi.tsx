@@ -19,12 +19,12 @@ import {
   X,
   ZoomIn,
 } from 'lucide-react'
+import { PemilihEvent } from '@/components/PemilihEvent'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { KerangkaBaris, KerangkaMuat, Skeleton } from '@/components/ui/skeleton'
 import { useAsync } from '@/hooks/useAsync'
 import { pesanGalat } from '@/lib/api'
@@ -533,18 +533,14 @@ export default function Promosi() {
                   <label htmlFor={selectEventId} className="block text-xs font-medium text-text-secondary">
                     Event Sumber Data
                   </label>
-                  <Select value={event.id} onValueChange={gantiEvent} disabled={sibuk}>
-                    <SelectTrigger id={selectEventId} className="bg-bg-page/55">
-                      <SelectValue placeholder="Pilih event" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {daftar.map((e) => (
-                        <SelectItem key={e.id} value={e.id}>
-                          {e.judul}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <PemilihEvent
+                    id={selectEventId}
+                    daftar={daftar}
+                    nilai={event.id}
+                    onUbah={gantiEvent}
+                    disabled={sibuk}
+                    className="bg-bg-page/55"
+                  />
                 </div>
 
                 <Button
