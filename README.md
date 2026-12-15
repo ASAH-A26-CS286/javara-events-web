@@ -4,6 +4,8 @@
 
 Front-end web **Javara Events**: pendaftaran event untuk peserta (bilingual **ID / EN**) dan panel admin (kelola event, pendaftar & kehadiran, generator promosi AI, dashboard performa & feedback, serta panduan admin). Cakupan WBS: area **2 (Desain UI/UX)**, **3 (Front-End)**, **10.1.1 / 10.1.3 (Integrasi FE ↔ BE)**, dan **12.1.2 (Dokumentasi Web)**.
 
+Situs tampil dengan nama **Javara Culture** (judul tab dan metadata) karena ditujukan untuk peserta Javara. **Javara Events** adalah nama sistem capstone ini, dipakai di repo, dokumentasi, dan panel admin.
+
 > Bagian dari **Javara Events** (Capstone Asah 2026, Dicoding × GoTo, Tim **A26-CS286**):
 > [web](https://github.com/ASAH-A26-CS286/javara-events-web) · [api](https://github.com/ASAH-A26-CS286/javara-events-api) · [ai](https://github.com/ASAH-A26-CS286/javara-events-ai) · [data](https://github.com/ASAH-A26-CS286/javara-events-data) · Live: [asah-a26-cs286.web.app](https://asah-a26-cs286.web.app) · PIC: **Farrel (Front-End)**
 

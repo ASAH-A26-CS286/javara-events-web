@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Front-end **Javara Event Hub** (capstone Asah 2026, Dicoding x GoTo, use case Javara). Pendaftaran event untuk peserta dan panel admin. Cakupan WBS area 2 (UI/UX) dan 3 (Front-End). Pemilik bagian ini: Farrel. Back-end dikerjakan anggota tim lain (Bardana). Tenggat capstone: 20 Desember 2026.
+Front-end **Javara Events** (situs tampil sebagai **Javara Culture**; capstone Asah 2026, Dicoding x GoTo, use case Javara). Pendaftaran event untuk peserta dan panel admin. Cakupan WBS area 2 (UI/UX) dan 3 (Front-End). Pemilik bagian ini: Farrel. Back-end dikerjakan anggota tim lain (Bardana). Tenggat capstone: 20 Desember 2026.
 
 ## Dokumen di repo
 

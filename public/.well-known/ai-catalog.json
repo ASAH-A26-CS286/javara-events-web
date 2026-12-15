@@ -1,7 +1,7 @@
 {
   "specVersion": "1.0",
   "host": {
-    "displayName": "Javara Culture Event Hub",
+    "displayName": "Javara Culture",
     "documentationUrl": "https://asah-a26-cs286.web.app/llms.txt",
     "logoUrl": "https://asah-a26-cs286.web.app/logo-javara.png"
   },
@@ -23,7 +23,7 @@
       "displayName": "Javara Events Public API Docs",
       "type": "application/openapi+json",
       "url": "https://javara-events-api-625892590530.asia-southeast2.run.app/api/v1/docs",
-      "description": "OpenAPI 3 documentation for Javara Event Management, registration, and Tanya Javara web chat endpoints.",
+      "description": "OpenAPI 3 documentation for Javara Events event management, registration, and Tanya Javara web chat endpoints.",
       "representativeQueries": [
         "List upcoming published events at Javara Culture",
         "Check API endpoints for Javara event registration",
