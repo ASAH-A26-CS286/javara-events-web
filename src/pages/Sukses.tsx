@@ -169,7 +169,7 @@ export default function Sukses() {
         </CardContent>
       </Card>
 
-      {/* Kartu Aktivasi Pengingat Telegram (WBS 3.2.5) */}
+      {/* Kartu Aktivasi Pengingat Telegram */}
       {hasil.telegramLink ? (
         <Card className="border-info/40 bg-white">
           <CardHeader className="pb-3">

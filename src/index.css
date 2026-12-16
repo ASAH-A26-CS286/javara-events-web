@@ -3,8 +3,8 @@
 @import '@fontsource-variable/plus-jakarta-sans';
 
 /*
-  Token desain Javara (WBS 2.1.2), disalin dari variable collection "Color" di Figma.
-  Nama token Figma color/primary → --color-primary, dst. Lihat dokumen alasan desain WBS 2.1.3.
+  Token desain Javara, disalin dari variable collection "Color" di Figma.
+  Nama token Figma color/primary → --color-primary, dst. Lihat dokumen alasan desain.
 */
 @theme {
   --color-primary: #6b3e26;

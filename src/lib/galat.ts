@@ -14,7 +14,7 @@ export function isGalatHttp(error: unknown): error is BentukGalatAxios {
   return Boolean(error && typeof error === 'object' && (error as BentukGalatAxios).isAxiosError === true)
 }
 
-// Pesan galat yang ramah untuk status loading/sukses/gagal (WBS 3.1.2), tanpa menarik bundel axios di muat awal.
+// Pesan galat yang ramah untuk status loading/sukses/gagal, tanpa menarik bundel axios di muat awal.
 export function pesanGalat(error: unknown): string {
   if (isGalatHttp(error)) {
     if (error.code === 'ECONNABORTED') return 'Server terlalu lama merespons. Coba lagi sebentar lagi.'

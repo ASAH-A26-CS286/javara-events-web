@@ -4,7 +4,7 @@ Dokumen ini menyatukan apa yang **dikirim dan diharapkan** front-end dari back-e
 
 ## Status pemetaan ke kontrak BE v1.2 (8 Des 2026)
 
-Bentuk data di bagian detail di bawah adalah bentuk **di dalam FE**. Saat `VITE_USE_DUMMY=false`, `src/lib/kontrak.ts` dan modul `src/lib/*` menerjemahkannya langsung ke kontrak BE v1.2 (`api-contract.md` + OpenAPI `javara-events-api` PR #18, #20, #21, #22 & kesepakatan WBS 4.6.1): nama field `snake_case`, bungkus `{ success, data }`, dan galat `{ error: { code, message } }`.
+Bentuk data di bagian detail di bawah adalah bentuk **di dalam FE**. Saat `VITE_USE_DUMMY=false`, `src/lib/kontrak.ts` dan modul `src/lib/*` menerjemahkannya langsung ke kontrak BE v1.2 (`api-contract.md` + OpenAPI `javara-events-api` PR #18, #20, #21, #22 & kesepakatan endpoint agregasi dashboard): nama field `snake_case`, bungkus `{ success, data }`, dan galat `{ error: { code, message } }`.
 
 | Hal                  | Di dalam FE (`src/lib/*`)                                                                          | Di kontrak BE v1.2 (`/api/v1/...`)                                                                                                                                                                                 |
 | -------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

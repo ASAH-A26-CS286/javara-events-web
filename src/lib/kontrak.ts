@@ -1,6 +1,6 @@
 // Pemetaan antara kontrak API back-end v1.2 (snake_case Inggris, dibungkus { success, data }) dan bentuk data
 // front-end (camelCase Indonesia). Halaman dan komponen hanya mengenal bentuk FE; semua penerjemahan ada di sini.
-// Sumber kontrak: api-contract.md v1.2 + Swagger OpenAPI javara-events-api (PR #18, #20, #21, #22) & kesepakatan WBS 4.6.1.
+// Sumber kontrak: api-contract.md v1.2 + Swagger OpenAPI javara-events-api (PR #18, #20, #21, #22) & kesepakatan endpoint agregasi dashboard.
 import { normalisasiTema, type EventData, type Lokasi, type StatusEventBE } from '@/lib/types'
 import type { Pendaftar } from '@/lib/pendaftar'
 import type { HasilPendaftaran, FormPendaftaran } from '@/lib/registrasi'

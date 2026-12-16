@@ -3,20 +3,6 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useTeks } from '@/lib/bahasa'
 
-export function Placeholder({ judul, wbs, tanpaKembali }: { judul: string; wbs: string; tanpaKembali?: boolean }) {
-  return (
-    <section className="space-y-4">
-      <h1 className="text-[28px] font-bold md:text-4xl">{judul}</h1>
-      <p className="text-text-secondary">Halaman ini disiapkan untuk {wbs}.</p>
-      {!tanpaKembali && (
-        <Button asChild variant="secondary">
-          <Link to="/">Kembali ke Daftar Event</Link>
-        </Button>
-      )}
-    </section>
-  )
-}
-
 export function NotFound() {
   const t = useTeks().tidakDitemukan
   return (

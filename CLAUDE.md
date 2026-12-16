@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Front-end **Javara Event Hub** (capstone Asah 2026, Dicoding x GoTo, use case Javara). Pendaftaran event untuk peserta dan panel admin. Cakupan WBS area 2 (UI/UX) dan 3 (Front-End). Pemilik bagian ini: Farrel. Back-end dikerjakan anggota tim lain (Bardana). Tenggat capstone: 20 Desember 2026.
+Front-end **Javara Events** (situs tampil sebagai **Javara Culture**; capstone Asah 2026, Dicoding x GoTo, use case Javara). Pendaftaran event untuk peserta dan panel admin. Cakupan: desain UI/UX dan front-end. Pemilik bagian ini: Farrel. Back-end dikerjakan anggota tim lain (Bardana). Tenggat capstone: 20 Desember 2026.
 
 ## Dokumen di repo
 
@@ -11,7 +11,7 @@ Baca ini sebelum mengubah kode; jangan menduplikasi isinya di sini.
 | `README.md`       | Menjalankan, `.env`, akun admin dummy, daftar halaman                                                                |
 | `ARCHITECTURE.md` | Lapisan kode, aliran data dummy/API, rute, sistem desain, gerak, keputusan penting, cara menambah halaman atau fitur |
 | `API.md`          | Kontrak request/response 15 endpoint, aturan galat, dan pertanyaan terbuka untuk back-end                            |
-| `QA-CHECKLIST.md` | Daftar kasus uji manual UI untuk Zaky (WBS 11.1.2)                                                                   |
+| `QA-CHECKLIST.md` | Daftar kasus uji manual UI untuk Zaky                                                                                |
 | `ASET.md`         | Sumber dan status izin logo mitra serta foto pihak ketiga di `public/`                                               |
 
 Bila mengubah bentuk data atau memanggil endpoint baru, ubah `API.md` dan file `src/lib/` yang bersangkutan sekaligus.
@@ -85,7 +85,7 @@ Kontras sesuai tabel di dokumen alasan desain. Tiap input punya label, tombol ik
 ## Figma dan dokumen desain
 
 - File Figma: `figma.com/design/eE2vxG2uXhOYgexw5k3t7d/Javara`. Satu-satunya acuan adalah page `Final UI`: sampul, fondasi, dokumentasi komponen dan interaksi, komponen master, layar peserta dan admin (desktop dan mobile), dan layar kondisi. Page berawalan `Arsip` hanya riwayat, jangan dijadikan acuan. Kode dan Figma harus tetap selaras; kalau mengubah tampilan, perbarui page Final UI. Skeleton shimmer tidak digambar di Figma, acuannya kode.
-- Dokumen alasan desain (WBS 2.1.3): acuan utamanya file `D:\Capstone Project Asah 2026\Documents\Dokumen Alasan Desain Javara (WBS 2.1.3) - 27 Nov 2026.docx`. Perbarui bila ada keputusan desain baru, termasuk tabel Riwayat perubahan. PDF versi 22 Nov di folder yang sama hanya riwayat. Dua Claude Doc sebelumnya tidak bisa dibuka lagi setelah ganti akun, jadi simpan selalu sebagai file.
+- Dokumen alasan desain: acuan utamanya file `D:\Capstone Project Asah 2026\Documents\Dokumen Alasan Desain Javara (WBS 2.1.3) - 27 Nov 2026.docx`. Perbarui bila ada keputusan desain baru, termasuk tabel Riwayat perubahan. PDF versi 22 Nov di folder yang sama hanya riwayat. Dua Claude Doc sebelumnya tidak bisa dibuka lagi setelah ganti akun, jadi simpan selalu sebagai file.
 - **Akses Figma lewat Claude:** konektor Figma harus tersambung dengan akun Figma yang punya hak edit pada file Javara. Akun yang hanya punya hak lihat akan ditolak saat membuat sesi. Bila ditolak, cek akun lewat `whoami`, lalu sambungkan ulang konektor dengan akun pemilik file.
 
 ## Git
@@ -94,16 +94,7 @@ Commit dalam Bahasa Indonesia, singkat, menjelaskan perubahan yang terlihat. Jal
 
 ## Pelacakan tugas (Notion)
 
-Papan Notion "Pengerjaan Capstone Project" (tab Team Sprint) memuat tugas WBS tiap anggota. Per 22 Nov 2026, status tugas Farrel tertinggal dari kondisi sebenarnya dan perlu diperbarui secara manual:
-
-| Tugas                                                        | Kondisi sebenarnya                             |
-| ------------------------------------------------------------ | ---------------------------------------------- |
-| 2.2.1 Mockup halaman peserta, 2.2.2 Mockup halaman admin     | Selesai, ada di page Final UI                  |
-| 3.1.1 Setup Vite, React, Router, Tailwind, shadcn/ui, Axios  | Selesai                                        |
-| 3.1.2 Layout responsif, routing, status loading/sukses/gagal | Selesai                                        |
-| 3.2.1 Daftar dan detail event                                | Selesai dengan data dummy; integrasi API belum |
-
-Tugas FE lain (form pendaftaran, chat, kelola event, pendaftar, promosi, dashboard) juga sudah ada di kode dengan data dummy. Lampirkan tautan Figma, dokumen desain, dan commit di halaman tugas sebagai bukti.
+Papan Notion "Pengerjaan Capstone Project" (tab Team Sprint) memuat tugas tiap anggota. Statusnya diperbarui manual, jadi cocokkan dengan kondisi kode sebelum melapor. Lampirkan tautan Figma, dokumen desain, dan commit di halaman tugas sebagai bukti.
 
 ## Belum dikerjakan
 
@@ -113,10 +104,10 @@ Tugas FE lain (form pendaftaran, chat, kelola event, pendaftar, promosi, dashboa
 - Pastikan foto `public/hero-rempah.webp` dan logo di `public/mitra/` boleh dipakai sebelum publikasi dan demo. Sumber dan status izinnya dicatat di `ASET.md`.
 - Foto event dan foto kolaborator asli (poster dan avatar saat ini gradien tema lewat `PosterEvent` dan `warnaTema`).
 - Halaman admin (Kelola Event, Pendaftar, Promosi, Dashboard) belum dilihat langsung di browser setelah skeleton shimmer dipasang; baru lolos build.
-- Daftar kasus uji manual sudah tersedia di `QA-CHECKLIST.md` (untuk WBS 11.1.2). Dokumen opsional lain yang belum dibuat: `CONTRIBUTING.md` (menunggu alur kerja tim disepakati), `DEPLOYMENT.md`, `CHANGELOG.md`.
+- Daftar kasus uji manual sudah tersedia di `QA-CHECKLIST.md`. Dokumen opsional lain yang belum dibuat: `CONTRIBUTING.md` (menunggu alur kerja tim disepakati), `DEPLOYMENT.md`, `CHANGELOG.md`.
 
 ## Lingkungan kerja (Windows)
 
-- Folder induk `D:\Capstone Project Asah 2026` bukan repo git; repo ada di `javara-events-web/`. `Documents/` berisi PDF WBS, brief, dan ekspor dokumen desain; `Design/` berisi logo dan screenshot referensi.
+- Folder induk `D:\Capstone Project Asah 2026` bukan repo git; repo ada di `javara-events-web/`. `Documents/` berisi PDF rencana proyek, brief, dan ekspor dokumen desain; `Design/` berisi logo dan screenshot referensi.
 - Untuk melihat web di panel browser Claude, konfigurasi server ada di `D:\Capstone Project Asah 2026\.claude\launch.json` (nama `javara-web`, port 5173, di luar repo sehingga tidak ikut commit).
 - Shell yang dipakai Git Bash; heredoc dengan tanda kutip campuran sering gagal, jadi tulis skrip Python ke berkas sementara bila perlu.

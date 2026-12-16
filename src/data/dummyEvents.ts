@@ -1,6 +1,6 @@
 import type { EventData } from '@/lib/types'
 
-// Data dummy (synthetic) untuk pengembangan sebelum kontrak API (WBS 1.1.3) selesai.
+// Data dummy (synthetic) untuk pengembangan sebelum kontrak API selesai.
 export const dummyEvents: EventData[] = [
   {
     id: 'kelas-rempah-nusantara',

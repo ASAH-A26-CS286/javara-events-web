@@ -2,7 +2,7 @@ import { ambilTeks, type Bahasa } from '@/lib/teks'
 
 export type Lokasi = 'Javara Store Kemang' | 'Lokasi Mitra'
 
-/** 5 enum tema baku kontrak data & BE v1.2 (WBS 1.1.4 & 4.2.1). */
+/** 5 enum tema baku kontrak data & BE v1.2. */
 export const DAFTAR_TEMA = ['shop', 'eat', 'learn', 'artisan_collab', 'workshop_tasting'] as const
 export type Tema = (typeof DAFTAR_TEMA)[number]
 
