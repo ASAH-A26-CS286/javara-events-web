@@ -155,7 +155,7 @@ Deploy otomatis lewat GitHub Actions (`.github/workflows/`): push ke `main` men-
 public/
   mitra/          Logo 8 mitra kolaborasi Javara (sumber & izin: ASET.md)
 src/
-  components/     Layout, AdminLayout, BahasaProvider, PilihBahasa, EventCard, PosterEvent, ChatWidget, Transisi, RequireAuth
+  components/     Layout, AdminLayout, BahasaProvider, PilihBahasa, EventCard, PosterEvent, PemilihEvent, ChatWidget, Transisi, RequireAuth
   components/ui/  Komponen shadcn/ui bertema Javara (accordion, alert, badge, button, card, chart, field, pagination, progress, select, separator, sheet, skeleton, table, tooltip)
   hooks/          useAsync (pola loading, error, sukses, dan "Coba lagi"), useIndikator, usePaginasi, useParallax
   lib/            Akses data per fitur (events, registrasi, pendaftar, chat, promo, dashboard), api, auth, bahasa, kontrak, gulir, types, utils
