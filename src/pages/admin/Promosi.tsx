@@ -490,7 +490,7 @@ export default function Promosi() {
         </p>
       </header>
 
-      {/* Alert wajib WBS — dipertahankan utuh agar admin selalu meninjau hasil AI sebelum publikasi */}
+      {/* Alert wajib — dipertahankan utuh agar admin selalu meninjau hasil AI sebelum publikasi */}
       <Alert gaya="warning" judul="Draft AI — wajib ditinjau">
         Periksa akurasi tanggal, lokasi Kemang/mitra, nama kolaborator, dan kesesuaian brand sebelum disalin atau
         diunduh.

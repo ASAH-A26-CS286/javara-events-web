@@ -1,31 +1,31 @@
-# Daftar Kasus Uji UI — Javara Events Web (WBS 11.1.2)
+# Daftar Kasus Uji UI — Javara Events Web
 
-Dokumen ini adalah daftar kasus uji manual dari PJ Front-End (**Farrel**) untuk pengujian UI & pesan umpan balik oleh **Zaky** (WBS `11.1.2`), cek akses lewat HP (`10.2.7`), serta uji skenario gagal & kemudahan penggunaan (`11.3.2`, `11.3.3`).
+Dokumen ini adalah daftar kasus uji manual dari PJ Front-End (**Farrel**) untuk pengujian UI & pesan umpan balik oleh **Zaky**, cek akses lewat HP, serta uji skenario gagal & kemudahan penggunaan.
 
 ## Cara Menjalankan Pengujian
 
 1. Jalankan aplikasi: `npm install && npm run dev` (`http://localhost:5173`).
 2. Pastikan mode yang diuji dicatat:
    - **Mode Dummy (`VITE_USE_DUMMY=true`):** data hanya di memori (reset saat reload). Cocok untuk uji UI bertahap sebelum BE siap.
-   - **Mode API (`VITE_USE_DUMMY=false`):** gunakan `VITE_API_URL` menuju BE aktif untuk uji integrasi (`10.1.1` / `11.3.1`).
+   - **Mode API (`VITE_USE_DUMMY=false`):** gunakan `VITE_API_URL` menuju BE aktif untuk uji integrasi.
 3. Uji minimal pada **dua lebar layar**:
    - **Mobile:** `360px` (DevTools Responsive atau HP langsung — pastikan tidak ada gulir horizontal).
    - **Desktop:** `1280px`.
 
 ### Data Pemicu Skenario Khusus (Mode Dummy)
 
-| Skenario                                | Input / Target                                                        | Hasil yang Diharapkan                                                                             |
-| --------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Login admin valid                       | `admin@javara.co.id` / `javara2026` (atau tombol isi akun demo)       | Masuk ke `/admin`                                                                                 |
-| Event status draft                      | `/event/jelajah-gula-aren-kopi`                                       | Tidak muncul di Beranda; buka URL langsung tampil _"Event tidak ditemukan"_                       |
-| Event kuota penuh                       | `Festival Jamu Nusantara` (`/event/festival-jamu-nusantara`)          | Tombol di detail _"Kuota Penuh"_ (nonaktif); buka `/daftar` langsung tampil alert kuota penuh     |
-| Pendaftaran duplikat                    | Kontak `081234567890` di form daftar                                  | Gagal dengan pesan _"Kontak ini sudah terdaftar di event tersebut."_                              |
-| Gagal upload gambar promosi (WBS 4.5.5) | Generate **pertama kali** untuk `Workshop Fermentasi Kluwek & Tempe`  | Caption tetap tampil; panel poster menampilkan _"Gambar gagal dibuat"_ + tombol _"Ulangi Gambar"_ |
-| Cegah hapus event berpendaftar          | Klik tombol Hapus pada event dengan peserta > 0 di Sheet Kelola Event | Muncul panduan proaktif _"Tidak bisa dihapus (X pendaftar)"_ + tombol pintas **`Set ke Draft`**   |
+| Skenario                       | Input / Target                                                        | Hasil yang Diharapkan                                                                             |
+| ------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Login admin valid              | `admin@javara.co.id` / `javara2026` (atau tombol isi akun demo)       | Masuk ke `/admin`                                                                                 |
+| Event status draft             | `/event/jelajah-gula-aren-kopi`                                       | Tidak muncul di Beranda; buka URL langsung tampil _"Event tidak ditemukan"_                       |
+| Event kuota penuh              | `Festival Jamu Nusantara` (`/event/festival-jamu-nusantara`)          | Tombol di detail _"Kuota Penuh"_ (nonaktif); buka `/daftar` langsung tampil alert kuota penuh     |
+| Pendaftaran duplikat           | Kontak `081234567890` di form daftar                                  | Gagal dengan pesan _"Kontak ini sudah terdaftar di event tersebut."_                              |
+| Gagal upload gambar promosi    | Generate **pertama kali** untuk `Workshop Fermentasi Kluwek & Tempe`  | Caption tetap tampil; panel poster menampilkan _"Gambar gagal dibuat"_ + tombol _"Ulangi Gambar"_ |
+| Cegah hapus event berpendaftar | Klik tombol Hapus pada event dengan peserta > 0 di Sheet Kelola Event | Muncul panduan proaktif _"Tidak bisa dihapus (X pendaftar)"_ + tombol pintas **`Set ke Draft`**   |
 
 ---
 
-## 1. Umum, Navigasi, Bahasa, & Aksesibilitas (WBS 3.1.2)
+## 1. Umum, Navigasi, Bahasa, & Aksesibilitas
 
 | ID   | Skenario                       | Langkah Uji                                                             | Hasil yang Diharapkan                                                                                                          | 360px | 1280px | Catatan |
 | ---- | ------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----- | ------ | ------- |
@@ -40,7 +40,7 @@ Dokumen ini adalah daftar kasus uji manual dari PJ Front-End (**Farrel**) untuk 
 
 ---
 
-## 2. Halaman Peserta — Beranda & Detail Event (WBS 3.2.1)
+## 2. Halaman Peserta — Beranda & Detail Event
 
 | ID   | Skenario                      | Langkah Uji                                                                                                              | Hasil yang Diharapkan                                                                                                                                                                                         | 360px | 1280px | Catatan |
 | ---- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ------- |
@@ -56,7 +56,7 @@ Dokumen ini adalah daftar kasus uji manual dari PJ Front-End (**Farrel**) untuk 
 
 ---
 
-## 3. Pendaftaran & Halaman Sukses + Telegram (WBS 3.2.2–3.2.5)
+## 3. Pendaftaran & Halaman Sukses + Telegram
 
 | ID   | Skenario                          | Langkah Uji                                                                                                    | Hasil yang Diharapkan                                                                                                                                                                                                | 360px | 1280px | Catatan |
 | ---- | --------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ------- |
@@ -68,7 +68,7 @@ Dokumen ini adalah daftar kasus uji manual dari PJ Front-End (**Farrel**) untuk 
 
 ---
 
-## 4. Widget Chat "Tanya Javara" (WBS 3.2.6)
+## 4. Widget Chat "Tanya Javara"
 
 | ID   | Skenario                    | Langkah Uji                                                                                                                                                | Hasil yang Diharapkan                                                                                                          | 360px | 1280px | Catatan |
 | ---- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----- | ------ | ------- |
@@ -82,7 +82,7 @@ Dokumen ini adalah daftar kasus uji manual dari PJ Front-End (**Farrel**) untuk 
 
 ---
 
-## 5. Panel Admin — Login, Sidebar, & Kelola Event (WBS 3.3.1–3.3.2)
+## 5. Panel Admin — Login, Sidebar, & Kelola Event
 
 | ID   | Skenario                      | Langkah Uji                                                                                                                                        | Hasil yang Diharapkan                                                                                                                                                                | 360px | 1280px | Catatan |
 | ---- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ------ | ------- |
@@ -97,7 +97,7 @@ Dokumen ini adalah daftar kasus uji manual dari PJ Front-End (**Farrel**) untuk 
 
 ---
 
-## 6. Panel Admin — Pendaftar & Kehadiran (WBS 3.3.3)
+## 6. Panel Admin — Pendaftar & Kehadiran
 
 | ID   | Skenario                  | Langkah Uji                                                                                                                                   | Hasil yang Diharapkan                                                                                                                                                                                                                  | 360px | 1280px | Catatan |
 | ---- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ------- |
@@ -109,7 +109,7 @@ Dokumen ini adalah daftar kasus uji manual dari PJ Front-End (**Farrel**) untuk 
 
 ---
 
-## 7. Panel Admin — Generator Promosi AI (WBS 3.4.1–3.4.2)
+## 7. Panel Admin — Generator Promosi AI
 
 | ID   | Skenario                           | Langkah Uji                                                                                                               | Hasil yang Diharapkan                                                                                                                         | 360px | 1280px | Catatan |
 | ---- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ------- |
@@ -122,7 +122,7 @@ Dokumen ini adalah daftar kasus uji manual dari PJ Front-End (**Farrel**) untuk 
 
 ---
 
-## 8. Panel Admin — Dashboard & Bantuan (WBS 3.5.1, 3.5.2, 3.6.2)
+## 8. Panel Admin — Dashboard & Bantuan
 
 | ID   | Skenario                          | Langkah Uji                                                                                                               | Hasil yang Diharapkan                                                                                                                    | 360px | 1280px | Catatan |
 | ---- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ------- |

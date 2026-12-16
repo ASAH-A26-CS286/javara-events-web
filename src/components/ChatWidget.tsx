@@ -14,7 +14,7 @@ interface Pesan {
   sumber?: string
 }
 
-// Widget chat anonim di halaman daftar dan detail event (WBS 3.2.6). eventId = konteks event yang sedang dibuka.
+// Widget chat anonim di halaman daftar dan detail event. eventId = konteks event yang sedang dibuka.
 // `diAtasBilah`: naikkan tombol pembuka di atas bilah lengket "Daftar Sekarang" pada layar < lg agar tidak saling menumpuk.
 export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string; diAtasBilah?: boolean }) {
   const { bahasa } = useBahasa()

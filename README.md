@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ASAH-A26-CS286/javara-events-web/actions/workflows/ci.yml/badge.svg)](https://github.com/ASAH-A26-CS286/javara-events-web/actions/workflows/ci.yml)
 
-Front-end web **Javara Events**: pendaftaran event untuk peserta (bilingual **ID / EN**) dan panel admin (kelola event, pendaftar & kehadiran, generator promosi AI, dashboard performa & feedback, serta panduan admin). Cakupan WBS: area **2 (Desain UI/UX)**, **3 (Front-End)**, **10.1.1 / 10.1.3 (Integrasi FE ↔ BE)**, dan **12.1.2 (Dokumentasi Web)**.
+Front-end web **Javara Events**: pendaftaran event untuk peserta (bilingual **ID / EN**) dan panel admin (kelola event, pendaftar & kehadiran, generator promosi AI, dashboard performa & feedback, serta panduan admin). Cakupan repo ini: **desain UI/UX**, **front-end**, **integrasi FE ↔ BE**, dan **dokumentasi web**.
 
 Situs tampil dengan nama **Javara Culture** (judul tab dan metadata) karena ditujukan untuk peserta Javara. **Javara Events** adalah nama sistem capstone ini, dipakai di repo, dokumentasi, dan panel admin.
 

@@ -96,7 +96,7 @@ export function sesiId(): string {
   }
 }
 
-// Jawaban dummy berbasis kata kunci, meniru routing intent (WBS 6.2.1) sampai /chat asli tersedia.
+// Jawaban dummy berbasis kata kunci, meniru routing intent sampai /chat asli tersedia.
 async function jawabDummy(pesan: string, eventId: string | undefined, bahasa: Bahasa): Promise<BalasanChat> {
   await new Promise((r) => setTimeout(r, 900))
   const t = pesan.toLowerCase()

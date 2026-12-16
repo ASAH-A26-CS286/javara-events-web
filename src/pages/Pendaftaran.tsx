@@ -295,7 +295,7 @@ export default function Pendaftaran() {
                 </p>
               </div>
 
-              {/* Kartu centang opsional Telegram (WBS 3.2.4) */}
+              {/* Kartu centang opsional Telegram */}
               <label
                 htmlFor={telegramId}
                 className={cn(

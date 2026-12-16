@@ -146,7 +146,7 @@ export async function ambilPendaftar(eventId: string, terdaftar: number): Promis
     })
   }
   const { api } = await import('@/lib/api')
-  // Ambil registrasi dan kehadiran secara paralel lalu gabungkan berdasarkan registration_id (WBS 4.2.2 & 4.2.3).
+  // Ambil registrasi dan kehadiran secara paralel lalu gabungkan berdasarkan registration_id.
   // Keduanya berpaginasi (default 20). Semua halaman diambil karena status Telegram hanya ada di registrasi,
   // status hadir hanya di kehadiran, dan ringkasan, filter hadir, serta ekspor CSV butuh seluruh data.
   // Tabel lalu dipaginasi di klien (`usePaginasi`).
