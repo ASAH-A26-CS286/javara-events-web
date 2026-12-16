@@ -70,11 +70,6 @@ Situs live memakai **mode API**. Untuk menjalankan mode API secara lokal, jalank
 
 ## 4. Penggunaan
 
-### Panduan Pengguna
-
-- [Panduan Pendaftaran Peserta](docs/panduan-peserta.md): mencari event, Tanya Javara, mendaftar, menautkan Telegram, feedback, dan `/stop`
-- [Panduan Pengoperasian Admin](docs/panduan-admin.md): login, membuat event, generator promosi AI, check-in, dan membaca dashboard
-
 ### Masuk ke Panel Admin
 
 Panel admin tidak ditaut dari halaman peserta. Buka `/admin/login` langsung (mis. `http://localhost:5173/admin/login` atau https://asah-a26-cs286.web.app/admin/login).
@@ -157,7 +152,6 @@ Deploy otomatis lewat GitHub Actions (`.github/workflows/`): push ke `main` men-
 ## 8. Struktur Folder
 
 ```text
-docs/             Panduan pengguna (peserta dan admin)
 public/
   mitra/          Logo 8 mitra kolaborasi Javara (sumber & izin: ASET.md)
 src/
