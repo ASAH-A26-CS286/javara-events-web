@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { BahasaProvider } from '@/components/BahasaProvider'
 import { Layout } from '@/components/Layout'
 import { RequireAuth } from '@/components/RequireAuth'
@@ -33,6 +33,11 @@ function MuatHalaman() {
       </div>
     </KerangkaMuat>
   )
+}
+
+function AlihkanEventJamak({ akhiran = '' }: { akhiran?: string }) {
+  const { id } = useParams()
+  return <Navigate to={id ? `/event/${encodeURIComponent(id)}${akhiran}` : '/'} replace />
 }
 
 function JudulRute() {
@@ -75,6 +80,11 @@ export default function App() {
               <Route path="event/:id" element={<EventDetail />} />
               <Route path="event/:id/daftar" element={<Pendaftaran />} />
               <Route path="event/:id/sukses" element={<Sukses />} />
+              {/* Kompatibilitas tautan jamak /events/:id dari chatbot, bot Telegram, dan caption promosi BE */}
+              <Route path="events" element={<Navigate to="/#event" replace />} />
+              <Route path="events/:id" element={<AlihkanEventJamak />} />
+              <Route path="events/:id/daftar" element={<AlihkanEventJamak akhiran="/daftar" />} />
+              <Route path="events/:id/sukses" element={<AlihkanEventJamak akhiran="/sukses" />} />
               {/* Halaman Bantuan peserta digabung ke FAQ Beranda; tautan lama tetap berfungsi */}
               <Route path="bantuan" element={<Navigate to="/#faq" replace />} />
               <Route path="*" element={<NotFound />} />

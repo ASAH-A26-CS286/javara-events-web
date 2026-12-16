@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { MessageCircle, RotateCcw, Send, Sparkles, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,113 @@ interface Pesan {
   dari: 'user' | 'bot'
   teks: string
   sumber?: string
+}
+
+const ORIGIN_PRODUKSI = 'https://asah-a26-cs286.web.app'
+const POLA_TAUTAN =
+  /\[([^\]\n]+)\]\(((?:https?:\/\/|\/(?:events?|bantuan|#))[^\s)]+)\)|(https?:\/\/[^\s<>"']+)|(^|[\s(])((?:t\.me\/[A-Za-z0-9_/?=&.-]+|\/(?:events?\/[A-Za-z0-9_-]+(?:\/(?:daftar|sukses))?|bantuan|#faq)))/gi
+
+function pisahTandaBacaAkhir(mentah: string): [string, string] {
+  let url = mentah
+  let sisa = ''
+  while (url.length > 0) {
+    const akhir = url[url.length - 1]
+    if (/[.,;:!?]/.test(akhir)) {
+      sisa = akhir + sisa
+      url = url.slice(0, -1)
+    } else if (akhir === ')' && (url.match(/\(/g)?.length ?? 0) < (url.match(/\)/g)?.length ?? 0)) {
+      sisa = akhir + sisa
+      url = url.slice(0, -1)
+    } else {
+      break
+    }
+  }
+  return [url, sisa]
+}
+
+function normalisasiPathInternal(path: string): string {
+  if (/^\/events\/?$/.test(path)) return '/#event'
+  return path.replace(/^\/events\//, '/event/')
+}
+
+function pecahTujuanTautan(mentah: string): { internal: string } | { eksternal: string } | null {
+  if (mentah.startsWith('/')) {
+    return { internal: normalisasiPathInternal(mentah) }
+  }
+  const kandidat = /^https?:\/\//i.test(mentah) ? mentah : `https://${mentah}`
+  try {
+    const u = new URL(kandidat)
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
+    const originSekarang = typeof window !== 'undefined' ? window.location.origin : ''
+    if (u.origin === originSekarang || u.origin === ORIGIN_PRODUKSI) {
+      return { internal: `${normalisasiPathInternal(u.pathname)}${u.search}${u.hash}` }
+    }
+    return { eksternal: u.toString() }
+  } catch {
+    return null
+  }
+}
+
+/** Ubah URL penuh, tautan Markdown, `t.me/...`, dan path `/event(s)/...` dalam teks chat menjadi tautan yang bisa diklik. */
+function renderTeksPesan(teks: string, dariUser: boolean, onKlikInternal: () => void): ReactNode {
+  const hasil: ReactNode[] = []
+  const re = new RegExp(POLA_TAUTAN.source, 'gi')
+  let terakhir = 0
+  let kunci = 0
+  const kelasTautan = dariUser
+    ? 'font-medium text-text-on-primary underline decoration-text-on-primary/70 underline-offset-2 hover:decoration-text-on-primary focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-on-primary'
+    : 'font-medium text-primary underline decoration-primary/55 underline-offset-2 transition-colors hover:decoration-primary focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+
+  for (const cocok of teks.matchAll(re)) {
+    const indeks = cocok.index ?? 0
+    if (indeks > terakhir) hasil.push(<Fragment key={kunci++}>{teks.slice(terakhir, indeks)}</Fragment>)
+
+    const [, labelMd, urlMd, urlPenuh, awalanSpasi, jalurPendek] = cocok
+    if (awalanSpasi) hasil.push(<Fragment key={kunci++}>{awalanSpasi}</Fragment>)
+
+    let label = ''
+    let urlMentah = ''
+    let tandaBaca = ''
+    if (labelMd && urlMd) {
+      label = labelMd
+      urlMentah = urlMd
+    } else {
+      const [bersih, sisa] = pisahTandaBacaAkhir(urlPenuh ?? jalurPendek ?? '')
+      label = bersih
+      urlMentah = bersih
+      tandaBaca = sisa
+    }
+
+    const tujuan = pecahTujuanTautan(urlMentah)
+    const bungkusUrl = label === urlMentah ? 'break-all' : 'break-words'
+    if (tujuan && 'internal' in tujuan) {
+      hasil.push(
+        <Link key={kunci++} to={tujuan.internal} onClick={onKlikInternal} className={cn(kelasTautan, bungkusUrl)}>
+          {label}
+        </Link>,
+      )
+    } else if (tujuan && 'eksternal' in tujuan) {
+      hasil.push(
+        <a
+          key={kunci++}
+          href={tujuan.eksternal}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(kelasTautan, bungkusUrl)}
+        >
+          {label}
+        </a>,
+      )
+    } else {
+      hasil.push(<Fragment key={kunci++}>{label}</Fragment>)
+    }
+
+    if (tandaBaca) hasil.push(<Fragment key={kunci++}>{tandaBaca}</Fragment>)
+    terakhir = indeks + cocok[0].length
+  }
+
+  if (terakhir < teks.length) hasil.push(<Fragment key={kunci++}>{teks.slice(terakhir)}</Fragment>)
+  return hasil.length > 0 ? hasil : teks
 }
 
 // Widget chat anonim di halaman daftar dan detail event (WBS 3.2.6). eventId = konteks event yang sedang dibuka.
@@ -220,7 +328,13 @@ export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string;
                   : 'rounded-2xl rounded-bl-sm border border-border-default/80 bg-white text-text-primary shadow-2xs',
               )}
             >
-              <p className="whitespace-pre-line">{m.teks}</p>
+              <p className="break-words whitespace-pre-line">
+                {renderTeksPesan(m.teks, m.dari === 'user', () => {
+                  if (typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches) {
+                    setBuka(false)
+                  }
+                })}
+              </p>
               <p className={cn('mt-1.5 text-[11px]', m.dari === 'user' ? 'opacity-80' : 'text-text-secondary')}>
                 {m.dari === 'user' ? t.anda : m.sumber}
               </p>
