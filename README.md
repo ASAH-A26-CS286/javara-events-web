@@ -1,4 +1,4 @@
-# Javara Events Web
+# javara-events-web
 
 [![CI](https://github.com/ASAH-A26-CS286/javara-events-web/actions/workflows/ci.yml/badge.svg)](https://github.com/ASAH-A26-CS286/javara-events-web/actions/workflows/ci.yml)
 
@@ -134,7 +134,7 @@ Keputusan desain lengkap terdokumentasi di **Dokumen Alasan Desain Javara** dan 
 
 ---
 
-## 6. Pengujian
+## 6. Pengujian & Kualitas Kode
 
 - **Otomatis (CI):** setiap PR dan push ke `main` menjalankan `format:check`, `lint`, `typecheck`, dan `build` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Status terbaru terlihat di badge CI di atas.
 - **Manual:** repo ini belum punya test runner. Kasus uji UI (54 kasus, di lebar 360px dan 1280px, mode dummy dan mode API) ada di [QA-CHECKLIST.md](QA-CHECKLIST.md). Hasil pengujiannya belum dicatat di berkas itu.
@@ -183,7 +183,9 @@ Dokumen pendamping:
 
 ---
 
-## 9. Sumber Aset & Lisensi
+## 9. Sumber Data, Aset & Lisensi
+
+**Sumber data.** Mode dummy memakai data sintetis di `src/data/dummyEvents.ts`. Mode API (situs live) mengambil data dari `javara-events-api`, yang di-seed dari data sintetis [`javara-events-data`](https://github.com/ASAH-A26-CS286/javara-events-data).
 
 **Aset pihak ketiga.** Logo 8 mitra (`public/mitra/`) dan foto hero (`public/hero-rempah.webp`) bukan buatan tim. Sumber dan izinnya dicatat di [ASET.md](ASET.md); per versi ini semuanya masih berstatus _belum dikonfirmasi_. Logo Javara (`public/logo-javara*.png`) adalah milik Javara dan dipakai untuk keperluan prototipe capstone.
 
