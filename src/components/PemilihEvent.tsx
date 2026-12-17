@@ -114,7 +114,7 @@ export function PemilihEvent({
     const rect = el.getBoundingClientRect()
     const vw = window.innerWidth
     const vh = window.innerHeight
-    const lebarIdeal = Math.max(rect.width, Math.min(384, vw - JARAK_TEPI * 2))
+    const lebarIdeal = Math.max(rect.width, Math.min(448, vw - JARAK_TEPI * 2))
     const width = Math.min(lebarIdeal, vw - JARAK_TEPI * 2)
     const leftMentah = rataKanan ? rect.right - width : rect.left
     const left = Math.max(JARAK_TEPI, Math.min(leftMentah, vw - width - JARAK_TEPI))
@@ -231,17 +231,20 @@ export function PemilihEvent({
         id={id}
         type="button"
         disabled={disabled}
+        title={terpilih?.judul}
         aria-expanded={buka}
         aria-controls={panelId}
         aria-haspopup="listbox"
         onClick={() => (buka ? tutupPanel(false) : bukaPanel())}
         className={cn(
-          'flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-border-input bg-bg-page px-3 text-left text-sm text-text-primary transition-colors duration-200 ease-lembut hover:border-primary/70 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-bg-card disabled:text-text-secondary',
+          'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-border-input bg-bg-page px-3 py-2 text-left text-sm text-text-primary transition-colors duration-200 ease-lembut hover:border-primary/70 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-bg-card disabled:text-text-secondary',
           buka && 'border-primary ring-1 ring-primary',
           className,
         )}
       >
-        <span className={cn('min-w-0 flex-1 truncate', !terpilih && 'text-text-secondary')}>
+        <span
+          className={cn('line-clamp-2 min-w-0 flex-1 leading-snug break-words', !terpilih && 'text-text-secondary')}
+        >
           {terpilih ? terpilih.judul : placeholder}
         </span>
         <ChevronDown
@@ -358,7 +361,7 @@ export function PemilihEvent({
                       <div className="min-w-0 flex-1">
                         <p
                           className={cn(
-                            'truncate text-sm leading-snug',
+                            'text-sm leading-snug break-words',
                             sedangTerpilih ? 'font-semibold text-primary' : 'font-medium text-text-primary',
                           )}
                         >
