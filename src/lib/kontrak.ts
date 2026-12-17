@@ -125,7 +125,7 @@ const lokasiDariBE: Record<EventBE['location_type'], Lokasi> = {
   javara_store_kemang: 'Javara Store Kemang',
   partner_location: 'Lokasi Mitra',
 }
-const lokasiKeBE: Record<Lokasi, EventBE['location_type']> = {
+export const lokasiKeBE: Record<Lokasi, EventBE['location_type']> = {
   'Javara Store Kemang': 'javara_store_kemang',
   'Lokasi Mitra': 'partner_location',
 }
@@ -325,10 +325,18 @@ export interface BarisBE {
   total_attendances?: number
   registrations_count?: number
   attendances_count?: number
+  total_feedbacks?: number
+  positive_feedbacks?: number
+  negative_feedbacks?: number
+  unclassified_feedbacks?: number
 }
 
 export const barisDariBE = (b: BarisBE): BarisEvent => {
   const tanggal = bagianWib(b.scheduled_at).tanggal
+  const feedbackPositif = b.positive_feedbacks ?? 0
+  const feedbackNegatif = b.negative_feedbacks ?? 0
+  const feedbackBelumKlasifikasi = b.unclassified_feedbacks ?? 0
+  const feedbackTotal = b.total_feedbacks ?? feedbackPositif + feedbackNegatif + feedbackBelumKlasifikasi
   return {
     id: b.id ?? b.event_id ?? '',
     judul: b.title,
@@ -341,16 +349,33 @@ export const barisDariBE = (b: BarisBE): BarisEvent => {
     target: b.target_participants,
     pendaftar: b.total_registrations ?? b.registrations_count ?? 0,
     hadir: b.total_attendances ?? b.attendances_count ?? 0,
+    feedbackTotal,
+    feedbackPositif,
+    feedbackNegatif,
+    feedbackBelumKlasifikasi,
   }
 }
 
 export interface FeedbackBE {
   id: string
   event_id: string
+  event_title?: string | null
   text: string
   sentiment: 'positive' | 'negative' | 'positif' | 'negatif' | 'unclassified' | null
   confidence: number | null
   created_at?: string | null
+}
+
+export interface HalamanFeedbackBE {
+  items?: FeedbackBE[]
+  summary?: {
+    total?: number
+    positive?: number
+    negative?: number
+    unclassified?: number
+    positive_feedback_rate?: number | null
+  }
+  pagination?: Partial<MetaHalamanBE>
 }
 
 function normalisasiSentimen(s: FeedbackBE['sentiment']): 'positif' | 'negatif' | null {
@@ -368,6 +393,7 @@ export function feedbackDariBE(daftar: FeedbackBE[]): Feedback[] {
     hasil.push({
       id: f.id,
       eventId: f.event_id,
+      eventJudul: f.event_title ?? undefined,
       sentimen,
       confidence: f.confidence ?? 0,
       teks: f.text,

@@ -41,7 +41,9 @@ import {
   DEFINISI,
   PERIODE_KUSTOM,
   ambilDashboard,
+  ambilHalamanFeedback,
   jumlahkan,
+  jumlahkanFeedback,
   labelBulan,
   opsiKolaborator,
   opsiPeriode,
@@ -53,10 +55,12 @@ import {
   validasiRentangTanggal,
   type BarisEvent,
   type DataDashboard,
-  type Feedback,
   type Filter,
+  type HasilHalamanFeedback,
   type Lokasi,
+  type RingkasanFeedback,
 } from '@/lib/dashboard'
+import { pesanGalat } from '@/lib/galat'
 import { gulirBilaTerlewat } from '@/lib/gulir'
 import { labelTema } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -485,29 +489,56 @@ function GrafikTren({ events }: { events: BarisEvent[] }) {
   )
 }
 
-function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: Feedback[] }) {
+function PanelFeedback({
+  events,
+  filter,
+  ringkasanFeedback,
+}: {
+  events: BarisEvent[]
+  filter: Filter
+  ringkasanFeedback: RingkasanFeedback
+}) {
   const [tabSentimen, setTabSentimen] = useState<'negatif' | 'positif'>('negatif')
+  const [halamanState, setHalamanState] = useState<{ kunci: string; halaman: number }>({ kunci: '', halaman: 1 })
+  const [cobaLagi, setCobaLagi] = useState(0)
+  const [muatan, setMuatan] = useState<
+    { kunci: string; hasil: HasilHalamanFeedback } | { kunci: string; galat: string } | null
+  >(null)
+
   const judulPerEventRef = useRef<HTMLHeadingElement>(null)
   const judulDaftarRef = useRef<HTMLDivElement>(null)
-  const perEvent = useMemo(() => positifPerEvent(events, feedback), [events, feedback])
+  const perEvent = useMemo(() => positifPerEvent(events), [events])
   const halamanEvent = usePaginasi(perEvent, EVENT_PER_HALAMAN)
   const judulDari = useMemo(() => new Map(events.map((e) => [e.id, e.judul])), [events])
 
-  const { negatif, positif } = useMemo(() => {
-    const bulanDari = new Map(events.map((e) => [e.id, e.bulan]))
-    const urut = (a: Feedback, b: Feedback) =>
-      (b.dibuatPada ?? '').localeCompare(a.dibuatPada ?? '') ||
-      (bulanDari.get(b.eventId) ?? '').localeCompare(bulanDari.get(a.eventId) ?? '') ||
-      b.confidence - a.confidence
-    return {
-      negatif: feedback.filter((f) => f.sentimen === 'negatif').sort(urut),
-      positif: feedback.filter((f) => f.sentimen === 'positif').sort(urut),
-    }
-  }, [events, feedback])
+  const kunciFilter = JSON.stringify([
+    filter.lokasi,
+    filter.periode,
+    filter.tanggalAwal ?? '',
+    filter.tanggalAkhir ?? '',
+    filter.tema,
+    filter.kolaborator,
+  ])
+  const kunciTab = `${kunciFilter}:${tabSentimen}`
+  // Pindah tab atau ubah filter otomatis mengembalikan halaman ke 1 tanpa setState di dalam useEffect.
+  const halamanAktif = halamanState.kunci === kunciTab ? halamanState.halaman : 1
+  const kunciPermintaan = `${kunciTab}:${halamanAktif}:${cobaLagi}`
 
-  const daftarAktif = tabSentimen === 'negatif' ? negatif : positif
-  // Pindah tab atau filter mengganti identitas `daftarAktif`, sehingga halaman otomatis kembali ke 1.
-  const halamanFeedback = usePaginasi(daftarAktif, FEEDBACK_PER_HALAMAN)
+  useEffect(() => {
+    const controller = new AbortController()
+    ambilHalamanFeedback(filter, tabSentimen, halamanAktif, FEEDBACK_PER_HALAMAN, events, controller.signal)
+      .then((hasil) => {
+        if (!controller.signal.aborted) setMuatan({ kunci: kunciPermintaan, hasil })
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) setMuatan({ kunci: kunciPermintaan, galat: pesanGalat(err) })
+      })
+    return () => controller.abort()
+  }, [kunciPermintaan, filter, tabSentimen, halamanAktif, events])
+
+  const sedangMuat = muatan?.kunci !== kunciPermintaan
+  const hasilFeedback = muatan && muatan.kunci === kunciPermintaan && 'hasil' in muatan ? muatan.hasil : null
+  const galatFeedback = muatan && muatan.kunci === kunciPermintaan && 'galat' in muatan ? muatan.galat : null
   const adalahNegatif = tabSentimen === 'negatif'
 
   return (
@@ -593,8 +624,8 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
             >
               {(
                 [
-                  { id: 'negatif', label: 'Negatif', jumlah: negatif.length },
-                  { id: 'positif', label: 'Positif', jumlah: positif.length },
+                  { id: 'negatif', label: 'Negatif', jumlah: ringkasanFeedback.negatif },
+                  { id: 'positif', label: 'Positif', jumlah: ringkasanFeedback.positif },
                 ] as const
               ).map((tab) => {
                 const aktif = tabSentimen === tab.id
@@ -630,14 +661,36 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
             </div>
           </div>
 
-          {halamanFeedback.total === 0 ? (
+          {sedangMuat ? (
+            <KerangkaMuat label="Memuat daftar feedback" className="space-y-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="space-y-2 rounded-xl border border-border-default p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                    <Skeleton className="h-3.5 w-16" />
+                  </div>
+                  <KerangkaBaris baris={2} />
+                  <Skeleton className="h-3 w-44" />
+                </div>
+              ))}
+            </KerangkaMuat>
+          ) : galatFeedback ? (
+            <div className="space-y-3">
+              <Alert gaya="error" judul="Daftar feedback belum bisa dimuat">
+                {galatFeedback}
+              </Alert>
+              <Button variant="secondary" onClick={() => setCobaLagi((n) => n + 1)}>
+                Coba lagi
+              </Button>
+            </div>
+          ) : !hasilFeedback || hasilFeedback.total === 0 ? (
             <p className="text-sm text-text-secondary">
               Tidak ada feedback {adalahNegatif ? 'negatif' : 'positif'} pada filter ini.
             </p>
           ) : (
             <>
               <ul className="space-y-3">
-                {halamanFeedback.isi.map((f) => (
+                {hasilFeedback.isi.map((f) => (
                   <li
                     key={f.id}
                     className={cn(
@@ -660,18 +713,22 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
                     </div>
                     <p className="mt-2 leading-relaxed text-text-primary">“{f.teks}”</p>
                     <p className="mt-1.5 text-xs text-text-secondary">
-                      {judulDari.get(f.eventId)} · {f.sumber}
+                      {f.eventJudul ?? judulDari.get(f.eventId)} · {f.sumber}
                     </p>
                   </li>
                 ))}
               </ul>
 
               <Paginasi
-                {...halamanFeedback}
+                halaman={hasilFeedback.halaman}
+                totalHalaman={hasilFeedback.totalHalaman}
+                dari={hasilFeedback.dari}
+                sampai={hasilFeedback.sampai}
+                total={hasilFeedback.total}
                 satuan="feedback"
                 label={`Halaman feedback ${adalahNegatif ? 'negatif' : 'positif'}`}
                 onUbah={(h) => {
-                  halamanFeedback.keHalaman(h)
+                  setHalamanState({ kunci: kunciTab, halaman: h })
                   gulirBilaTerlewat(judulDaftarRef.current)
                 }}
               />
@@ -701,8 +758,9 @@ function Isi({ data }: { data: DataDashboard }) {
     filter.periode === PERIODE_KUSTOM ? validasiRentangTanggal(filter.tanggalAwal, filter.tanggalAkhir) : null
   const hasil = useMemo(() => terapkanFilter(data, filter), [data, filter])
   const s = jumlahkan(hasil.events)
-  const total = hasil.feedback.length
-  const positif = hasil.feedback.filter((f) => f.sentimen === 'positif').length
+  const fb = jumlahkanFeedback(hasil.events)
+  const total = fb.terklasifikasi
+  const positif = fb.positif
   const adaFilterAktif =
     filter.lokasi !== 'semua' || filter.periode !== 'semua' || filter.tema !== 'semua' || filter.kolaborator !== 'semua'
 
@@ -931,7 +989,7 @@ function Isi({ data }: { data: DataDashboard }) {
               <GrafikLokasi events={hasil.events} />
               <GrafikTren events={hasil.events} />
             </div>
-            <PanelFeedback events={hasil.events} feedback={hasil.feedback} />
+            <PanelFeedback events={hasil.events} filter={filter} ringkasanFeedback={fb} />
           </div>
         </>
       )}

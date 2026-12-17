@@ -1,9 +1,9 @@
-import { ambilSemuaHalaman, barisDariBE, buka, feedbackDariBE, type BarisBE, type FeedbackBE } from '@/lib/kontrak'
+import { barisDariBE, buka, feedbackDariBE, lokasiKeBE, type BarisBE, type HalamanFeedbackBE } from '@/lib/kontrak'
 import type { Lokasi, StatusEventBE, Tema } from '@/lib/types'
 
 export type { Lokasi }
 
-/** Satu baris performa event. Angka hadir diisi dari tanda hadir di halaman Pendaftar. */
+/** Satu baris performa event. Angka hadir dan ringkasan feedback dihitung di server (`GET /dashboard/summary`). */
 export interface BarisEvent {
   id: string
   judul: string
@@ -16,12 +16,17 @@ export interface BarisEvent {
   target: number
   pendaftar: number
   hadir: number
+  feedbackTotal: number
+  feedbackPositif: number
+  feedbackNegatif: number
+  feedbackBelumKlasifikasi: number
 }
 
 /** Hasil klasifikasi sentimen oleh model AI. confidence 0-1. */
 export interface Feedback {
   id: string
   eventId: string
+  eventJudul?: string
   sentimen: 'positif' | 'negatif'
   confidence: number
   teks: string
@@ -31,7 +36,6 @@ export interface Feedback {
 
 export interface DataDashboard {
   events: BarisEvent[]
-  feedback: Feedback[]
   isSynthetic: boolean
 }
 
@@ -40,8 +44,12 @@ const tunda = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const K: Lokasi = 'Javara Store Kemang'
 const M: Lokasi = 'Lokasi Mitra'
+type BarisEventDasar = Omit<
+  BarisEvent,
+  'feedbackTotal' | 'feedbackPositif' | 'feedbackNegatif' | 'feedbackBelumKlasifikasi'
+>
 // Data synthetic tim dengan 5 enum tema v1.2 dan kolaborator (termasuk mandiri). Bukan data transaksi nyata.
-const events: BarisEvent[] = [
+const events: BarisEventDasar[] = [
   {
     id: 'e1',
     judul: 'Kelas Rempah Nusantara',
@@ -351,24 +359,31 @@ export async function ambilDashboard(): Promise<DataDashboard> {
   if (pakaiDummy) {
     await tunda(700)
     return {
-      events: events.filter((e) => adalahStatusAktifDashboard(e.status)).map((e) => ({ ...e })),
-      feedback: feedback.map((f) => ({ ...f })),
+      events: events
+        .filter((e) => adalahStatusAktifDashboard(e.status))
+        .map((e) => {
+          const fb = feedback.filter((f) => f.eventId === e.id)
+          const feedbackPositif = fb.filter((f) => f.sentimen === 'positif').length
+          const feedbackNegatif = fb.filter((f) => f.sentimen === 'negatif').length
+          return {
+            ...e,
+            feedbackTotal: fb.length,
+            feedbackPositif,
+            feedbackNegatif,
+            feedbackBelumKlasifikasi: 0,
+          }
+        }),
       isSynthetic: true,
     }
   }
   const { api } = await import('@/lib/api')
-  // Baris event diambil dari ringkasan BE; angka rasio tetap dihitung di FE dari baris ini.
-  // Event draft & cancelled dikecualikan dari KPI performa aktif sesuai kesepakatan endpoint agregasi dashboard.
-  const [ringkasan, mentah] = await Promise.all([
-    api.get('/dashboard/summary'),
-    // /feedbacks berpaginasi; panel feedback & persen positif per event butuh semua butir.
-    ambilSemuaHalaman<FeedbackBE>(api, '/feedbacks'),
-  ])
+  // Baris event (beserta jumlah feedback per event) diambil dari ringkasan BE dalam 1 request;
+  // daftar ulasan Panel Feedback diambil per halaman lewat `ambilHalamanFeedback`.
+  const ringkasan = await api.get('/dashboard/summary')
   const isi = buka<{ events?: BarisBE[]; is_synthetic_data?: boolean }>(ringkasan.data)
   const barisAktif = (isi.events ?? []).map(barisDariBE).filter((e) => adalahStatusAktifDashboard(e.status))
   return {
     events: barisAktif,
-    feedback: feedbackDariBE(mentah),
     isSynthetic: isi.is_synthetic_data ?? true,
   }
 }
@@ -436,7 +451,7 @@ export function opsiKolaborator(ev: BarisEvent[]): { nilai: string; label: strin
 
 export function terapkanFilter(data: DataDashboard, f: Filter): DataDashboard {
   if (f.periode === PERIODE_KUSTOM && validasiRentangTanggal(f.tanggalAwal, f.tanggalAkhir)) {
-    return { events: [], feedback: [], isSynthetic: data.isSynthetic }
+    return { events: [], isSynthetic: data.isSynthetic }
   }
   const awal = (f.tanggalAwal ?? '').trim()
   const akhir = (f.tanggalAkhir ?? '').trim()
@@ -462,8 +477,162 @@ export function terapkanFilter(data: DataDashboard, f: Filter): DataDashboard {
       cocokKolaborator(e.kolaborator) &&
       cocokPeriode(e),
   )
-  const ids = new Set(ev.map((e) => e.id))
-  return { events: ev, feedback: data.feedback.filter((x) => ids.has(x.eventId)), isSynthetic: data.isSynthetic }
+  return { events: ev, isSynthetic: data.isSynthetic }
+}
+
+function akhirBulan(bulanYm: string): string {
+  const [tahun, bulan] = bulanYm.split('-').map(Number)
+  const hariTerakhir = new Date(Date.UTC(tahun, bulan, 0)).getUTCDate()
+  return `${bulanYm}-${String(hariTerakhir).padStart(2, '0')}`
+}
+
+export interface ParamFeedbackBE {
+  sentiment: 'positive' | 'negative'
+  page: number
+  limit: number
+  location_type: 'all' | 'javara_store_kemang' | 'partner_location'
+  start_date?: string
+  end_date?: string
+  theme?: string
+  collaborator?: string
+}
+
+/** Terjemahkan filter Dashboard FE ke parameter query `GET /feedbacks` (selaras `buildDashboardEventWhere` di BE). */
+export function filterKeParamFeedbackBE(
+  f: Filter,
+  sentimen: 'positif' | 'negatif',
+  halaman: number,
+  perHalaman: number,
+): ParamFeedbackBE {
+  const params: ParamFeedbackBE = {
+    sentiment: sentimen === 'positif' ? 'positive' : 'negative',
+    page: Math.max(1, halaman),
+    limit: perHalaman,
+    // Selalu kirim `location_type=all` saat lokasi "Semua" agar BE mengecualikan event draft/cancelled seperti /dashboard/summary.
+    location_type: f.lokasi === 'semua' ? 'all' : lokasiKeBE[f.lokasi],
+  }
+
+  if (f.periode === PERIODE_KUSTOM) {
+    const awal = (f.tanggalAwal ?? '').trim()
+    const akhir = (f.tanggalAkhir ?? '').trim()
+    if (awal) params.start_date = awal
+    if (akhir) params.end_date = akhir
+  } else if (f.periode !== 'semua') {
+    const preset = PERIODE.find((p) => p.nilai === f.periode)
+    if (preset?.bulan && preset.bulan.length > 0) {
+      params.start_date = `${preset.bulan[0]}-01`
+      params.end_date = akhirBulan(preset.bulan[preset.bulan.length - 1])
+    } else if (/^\d{4}-\d{2}$/.test(f.periode)) {
+      params.start_date = `${f.periode}-01`
+      params.end_date = akhirBulan(f.periode)
+    }
+  }
+
+  if (f.tema !== 'semua') params.theme = f.tema
+  if (f.kolaborator !== 'semua') params.collaborator = f.kolaborator
+
+  return params
+}
+
+export interface HasilHalamanFeedback {
+  isi: Feedback[]
+  halaman: number
+  totalHalaman: number
+  total: number
+  dari: number
+  sampai: number
+  ringkasan: {
+    positif: number
+    negatif: number
+  }
+}
+
+/** Ambil satu halaman daftar feedback untuk Panel Feedback (dari server pada mode API, atau slice lokal pada mode dummy). */
+export async function ambilHalamanFeedback(
+  f: Filter,
+  sentimen: 'positif' | 'negatif',
+  halaman: number,
+  perHalaman: number,
+  eventsTerfilter: BarisEvent[],
+  signal?: AbortSignal,
+): Promise<HasilHalamanFeedback> {
+  if (pakaiDummy) {
+    await tunda(150)
+    const ids = new Set(eventsTerfilter.map((e) => e.id))
+    const bulanDari = new Map(eventsTerfilter.map((e) => [e.id, e.bulan]))
+    const judulDari = new Map(eventsTerfilter.map((e) => [e.id, e.judul]))
+    const cocokSemua = feedback.filter((x) => ids.has(x.eventId))
+    const urut = (a: Feedback, b: Feedback) =>
+      (b.dibuatPada ?? '').localeCompare(a.dibuatPada ?? '') ||
+      (bulanDari.get(b.eventId) ?? '').localeCompare(bulanDari.get(a.eventId) ?? '') ||
+      b.confidence - a.confidence
+    const cocokTab = cocokSemua
+      .filter((x) => x.sentimen === sentimen)
+      .sort(urut)
+      .map((x) => ({ ...x, eventJudul: judulDari.get(x.eventId) }))
+    const total = cocokTab.length
+    const totalHalaman = Math.max(1, Math.ceil(total / perHalaman))
+    const hal = Math.min(Math.max(1, halaman), totalHalaman)
+    const awalIdx = (hal - 1) * perHalaman
+    const isi = cocokTab.slice(awalIdx, awalIdx + perHalaman)
+    return {
+      isi,
+      halaman: hal,
+      totalHalaman,
+      total,
+      dari: total === 0 ? 0 : awalIdx + 1,
+      sampai: Math.min(awalIdx + perHalaman, total),
+      ringkasan: {
+        positif: cocokSemua.filter((x) => x.sentimen === 'positif').length,
+        negatif: cocokSemua.filter((x) => x.sentimen === 'negatif').length,
+      },
+    }
+  }
+
+  const { api } = await import('@/lib/api')
+  const params = filterKeParamFeedbackBE(f, sentimen, halaman, perHalaman)
+  const res = await api.get('/feedbacks', { params, signal })
+  const body = buka<HalamanFeedbackBE>(res.data)
+  const isi = feedbackDariBE(body.items ?? [])
+  const meta = body.pagination
+  const total = meta?.total_items ?? isi.length
+  const hal = meta?.page ?? Math.max(1, halaman)
+  const limit = meta?.limit ?? perHalaman
+  const totalHalaman = Math.max(1, meta?.total_pages ?? Math.ceil(total / limit))
+  const awalIdx = (hal - 1) * limit
+  return {
+    isi,
+    halaman: hal,
+    totalHalaman,
+    total,
+    dari: total === 0 ? 0 : awalIdx + 1,
+    sampai: total === 0 ? 0 : Math.min(awalIdx + isi.length, total),
+    ringkasan: {
+      positif: body.summary?.positive ?? 0,
+      negatif: body.summary?.negative ?? 0,
+    },
+  }
+}
+
+export interface RingkasanFeedback {
+  total: number
+  positif: number
+  negatif: number
+  belumKlasifikasi: number
+  terklasifikasi: number
+}
+
+export const jumlahkanFeedback = (ev: BarisEvent[]): RingkasanFeedback => {
+  const r = ev.reduce(
+    (a, e) => ({
+      total: a.total + e.feedbackTotal,
+      positif: a.positif + e.feedbackPositif,
+      negatif: a.negatif + e.feedbackNegatif,
+      belumKlasifikasi: a.belumKlasifikasi + e.feedbackBelumKlasifikasi,
+    }),
+    { total: 0, positif: 0, negatif: 0, belumKlasifikasi: 0 },
+  )
+  return { ...r, terklasifikasi: r.positif + r.negatif }
 }
 
 export interface Ringkasan {
@@ -509,12 +678,14 @@ export function tren(ev: BarisEvent[]) {
   })
 }
 
-export function positifPerEvent(ev: BarisEvent[], fb: Feedback[]) {
+export function positifPerEvent(ev: BarisEvent[]) {
   return ev
-    .map((e) => {
-      const f = fb.filter((x) => x.eventId === e.id)
-      return { id: e.id, judul: e.judul, total: f.length, positif: f.filter((x) => x.sentimen === 'positif').length }
-    })
+    .map((e) => ({
+      id: e.id,
+      judul: e.judul,
+      total: e.feedbackPositif + e.feedbackNegatif,
+      positif: e.feedbackPositif,
+    }))
     .filter((x) => x.total > 0)
 }
 
