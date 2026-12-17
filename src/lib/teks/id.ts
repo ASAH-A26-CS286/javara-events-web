@@ -306,7 +306,7 @@ export const id = {
     sapaan: 'Halo! Saya Asisten Otomatis Javara. Tanyakan jadwal event, cara daftar, atau lokasi Javara Store Kemang.',
     asisten: 'Asisten otomatis',
     sumber: (sumber: string) => `Asisten otomatis · Sumber: ${sumber}`,
-    cepat: ['Cara daftar?', 'Lokasi Kemang', 'Event apa yang akan datang?'],
+    cepat: ['Cara daftar?', 'Lokasi Javara Kemang?', 'Event apa yang akan datang?'],
     galatSibuk: 'Maaf, layanan sedang sibuk. Silakan coba lagi beberapa saat lagi atau hubungi admin lewat Telegram.',
     subjudul: 'Asisten otomatis · Sesi anonim',
     ulangi: 'Ulangi obrolan',

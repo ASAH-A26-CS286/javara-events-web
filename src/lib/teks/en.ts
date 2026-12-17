@@ -307,7 +307,7 @@ export const en: Teks = {
       'Hello! I am the Javara Automated Assistant. Ask me about upcoming events, how to register, or the Javara Store Kemang location.',
     asisten: 'Automated assistant',
     sumber: (sumber) => `Automated assistant · Source: ${sumber}`,
-    cepat: ['How to register?', 'Kemang location', 'Upcoming events?'],
+    cepat: ['How to register?', 'Javara Kemang location?', 'Upcoming events?'],
     galatSibuk: 'Sorry, the service is currently busy. Please try again in a moment or contact our admin via Telegram.',
     subjudul: 'Automated assistant · Anonymous session',
     ulangi: 'Reset conversation',
