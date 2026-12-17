@@ -3,7 +3,7 @@ import type { Lokasi, StatusEventBE, Tema } from '@/lib/types'
 
 export type { Lokasi }
 
-/** Satu baris performa event. Angka hadir diisi dari tanda hadir di WBS 3.3.3. */
+/** Satu baris performa event. Angka hadir diisi dari tanda hadir di halaman Pendaftar. */
 export interface BarisEvent {
   id: string
   judul: string
@@ -18,7 +18,7 @@ export interface BarisEvent {
   hadir: number
 }
 
-/** Hasil klasifikasi sentimen oleh model AI (WBS 5.x). confidence 0-1. */
+/** Hasil klasifikasi sentimen oleh model AI. confidence 0-1. */
 export interface Feedback {
   id: string
   eventId: string
@@ -40,7 +40,7 @@ const tunda = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const K: Lokasi = 'Javara Store Kemang'
 const M: Lokasi = 'Lokasi Mitra'
-// Data synthetic tim (WBS 12.2.3) dengan 5 enum tema v1.2 dan kolaborator (termasuk mandiri). Bukan data transaksi nyata.
+// Data synthetic tim dengan 5 enum tema v1.2 dan kolaborator (termasuk mandiri). Bukan data transaksi nyata.
 const events: BarisEvent[] = [
   {
     id: 'e1',
@@ -358,7 +358,7 @@ export async function ambilDashboard(): Promise<DataDashboard> {
   }
   const { api } = await import('@/lib/api')
   // Baris event diambil dari ringkasan BE; angka rasio tetap dihitung di FE dari baris ini.
-  // Event draft & cancelled dikecualikan dari KPI performa aktif sesuai kesepakatan WBS 4.6.1.
+  // Event draft & cancelled dikecualikan dari KPI performa aktif sesuai kesepakatan endpoint agregasi dashboard.
   const [ringkasan, mentah] = await Promise.all([
     api.get('/dashboard/summary'),
     // /feedbacks berpaginasi; panel feedback & persen positif per event butuh semua butir.
@@ -423,7 +423,7 @@ export function opsiPeriode(ev: BarisEvent[]): { nilai: string; label: string }[
   ]
 }
 
-/** Daftar opsi filter kolaborator (termasuk `none` untuk event mandiri Javara sesuai kesepakatan WBS 4.6.1). */
+/** Daftar opsi filter kolaborator (termasuk `none` untuk event mandiri Javara sesuai kesepakatan endpoint agregasi dashboard). */
 export function opsiKolaborator(ev: BarisEvent[]): { nilai: string; label: string }[] {
   const unik = [...new Set(ev.map((e) => e.kolaborator.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
   const adaMandiri = ev.some((e) => e.kolaborator.trim() === '')
@@ -481,7 +481,7 @@ export const jumlahkan = (ev: BarisEvent[]): Ringkasan =>
 export const rasio = (a: number, b: number) => (b > 0 ? a / b : null)
 export const persen = (r: number | null) => (r === null ? '–' : `${(r * 100).toFixed(1).replace('.', ',')}%`)
 
-/** Definisi metrik (WBS 3.6.2). Dipakai tooltip dan halaman Bantuan admin. */
+/** Definisi metrik. Dipakai tooltip dan halaman Bantuan admin. */
 export const DEFINISI = {
   fill: { nama: 'Fill Rate', rumus: 'Pendaftar ÷ Target', arti: 'Seberapa penuh kuota terisi oleh pendaftar.' },
   attendance: {

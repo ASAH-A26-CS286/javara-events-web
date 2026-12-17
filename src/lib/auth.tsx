@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         let t: string
         if (pakaiDummy) {
           await new Promise((r) => setTimeout(r, 700))
-          // Akun dummy untuk pengembangan; autentikasi asli ada di BE (WBS 4.3.1).
+          // Akun dummy untuk pengembangan; autentikasi asli ada di BE.
           if (email !== 'admin@javara.co.id' || sandi !== 'javara2026')
             throw new GalatLogin('Email atau kata sandi salah.')
           t = 'dummy-token'

@@ -141,7 +141,7 @@ export function AdminLayout() {
 
       {/* Kanvas utama inset membulat ala shadcn sidebar-08 */}
       <div className="flex min-w-0 flex-col md:py-3 md:pr-3">
-        <div className="flex flex-1 flex-col bg-bg-page md:rounded-2xl md:border md:border-border-default/80 md:shadow-[0_1px_3px_rgb(35_28_24/0.04),0_14px_34px_-22px_rgb(107_62_38/0.22)]">
+        <div className="flex min-w-0 flex-1 flex-col bg-bg-page md:rounded-2xl md:border md:border-border-default/80 md:shadow-[0_1px_3px_rgb(35_28_24/0.04),0_14px_34px_-22px_rgb(107_62_38/0.22)]">
           <header className="flex min-h-14 items-center justify-between gap-3 border-b border-border-default/70 px-4 py-2.5 md:px-7">
             <nav aria-label="Posisi halaman" className="flex min-w-0 items-center gap-1.5 text-sm">
               <span className="hidden text-text-secondary sm:inline">Javara Admin</span>

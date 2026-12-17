@@ -3,7 +3,7 @@ import { pesanGalat } from '@/lib/galat'
 
 export type AsyncState<T> = { status: 'loading' } | { status: 'error'; pesan: string } | { status: 'success'; data: T }
 
-// Status loading/sukses/gagal yang seragam untuk semua halaman (WBS 3.1.2).
+// Status loading/sukses/gagal yang seragam untuk semua halaman.
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [state, setState] = useState<AsyncState<T>>({ status: 'loading' })
   const [percobaan, setPercobaan] = useState(0)

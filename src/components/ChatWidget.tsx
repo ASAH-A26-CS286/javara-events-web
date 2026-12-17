@@ -17,17 +17,20 @@ interface Pesan {
 
 const ORIGIN_PRODUKSI = 'https://asah-a26-cs286.web.app'
 const POLA_TAUTAN =
-  /\[([^\]\n]+)\]\(((?:https?:\/\/|\/(?:events?|bantuan|#))[^\s)]+)\)|(https?:\/\/[^\s<>"']+)|(^|[\s(])((?:t\.me\/[A-Za-z0-9_/?=&.-]+|\/(?:events?\/[A-Za-z0-9_-]+(?:\/(?:daftar|sukses))?|bantuan|#faq)))/gi
+  /\[([^\]\n]+)\]\(((?:https?:\/\/|\/(?:events?|bantuan|#))[^\s)]+)\)|(https?:\/\/[^\s<>"']+)|(^|[\s(*_`~])((?:t\.me\/[A-Za-z0-9_/?=&.-]+|\/(?:events?\/[A-Za-z0-9_-]+(?:\/(?:daftar|sukses))?|bantuan|#faq)))/gi
 
 function pisahTandaBacaAkhir(mentah: string): [string, string] {
   let url = mentah
   let sisa = ''
   while (url.length > 0) {
     const akhir = url[url.length - 1]
-    if (/[.,;:!?]/.test(akhir)) {
+    if (/[.,;:!?*_`~]/.test(akhir)) {
       sisa = akhir + sisa
       url = url.slice(0, -1)
     } else if (akhir === ')' && (url.match(/\(/g)?.length ?? 0) < (url.match(/\)/g)?.length ?? 0)) {
+      sisa = akhir + sisa
+      url = url.slice(0, -1)
+    } else if (akhir === ']' && (url.match(/\[/g)?.length ?? 0) < (url.match(/\]/g)?.length ?? 0)) {
       sisa = akhir + sisa
       url = url.slice(0, -1)
     } else {
@@ -122,7 +125,7 @@ function renderTeksPesan(teks: string, dariUser: boolean, onKlikInternal: () => 
   return hasil.length > 0 ? hasil : teks
 }
 
-// Widget chat anonim di halaman daftar dan detail event (WBS 3.2.6). eventId = konteks event yang sedang dibuka.
+// Widget chat anonim di halaman daftar dan detail event. eventId = konteks event yang sedang dibuka.
 // `diAtasBilah`: naikkan tombol pembuka di atas bilah lengket "Daftar Sekarang" pada layar < lg agar tidak saling menumpuk.
 export function ChatWidget({ eventId, diAtasBilah = false }: { eventId?: string; diAtasBilah?: boolean }) {
   const { bahasa } = useBahasa()

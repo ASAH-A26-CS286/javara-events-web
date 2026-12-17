@@ -274,7 +274,7 @@ export default function Login() {
         </div>
 
         <footer className="text-xs text-text-secondary">
-          Javara Event Hub · Portal Penyelenggara · Prototype Capstone A26-CS286
+          Javara Events · Portal Penyelenggara · Prototype Capstone A26-CS286
         </footer>
       </div>
 

@@ -1,6 +1,6 @@
 // Pemetaan antara kontrak API back-end v1.2 (snake_case Inggris, dibungkus { success, data }) dan bentuk data
 // front-end (camelCase Indonesia). Halaman dan komponen hanya mengenal bentuk FE; semua penerjemahan ada di sini.
-// Sumber kontrak: api-contract.md v1.2 + Swagger OpenAPI javara-events-api (PR #18, #20, #21, #22) & kesepakatan WBS 4.6.1.
+// Sumber kontrak: api-contract.md v1.2 + Swagger OpenAPI javara-events-api (PR #18, #20, #21, #22) & kesepakatan endpoint agregasi dashboard.
 import { normalisasiTema, type EventData, type Lokasi, type StatusEventBE } from '@/lib/types'
 import type { Pendaftar } from '@/lib/pendaftar'
 import type { HasilPendaftaran, FormPendaftaran } from '@/lib/registrasi'
@@ -37,15 +37,18 @@ export interface MetaHalamanBE {
 
 /** `limit` terbesar yang diterima BE (`MAX_PAGE_LIMIT`); tanpa `limit`, BE hanya mengirim 20 butir. */
 export const LIMIT_MAKS_BE = 100
-/** Rem pengaman ambil-semua: 50 × 100 = 5.000 butir per daftar. */
-const HALAMAN_MAKS_AMBIL_SEMUA = 50
+/** Rem pengaman ambil-semua: 100 × 100 = 10.000 butir per daftar (cukup untuk 5.318+ ulasan live). */
+const HALAMAN_MAKS_AMBIL_SEMUA = 100
+/** Jumlah permintaan paralel per gelombang agar tidak membebani BE/browser saat halaman banyak. */
+const KONKURENSI_AMBIL_SEMUA = 10
 
 type KlienApi = typeof import('@/lib/api').api
 
 /**
  * Ambil seluruh butir dari endpoint daftar berhalaman. Halaman 1 diambil dulu untuk tahu `total_pages`,
- * lalu sisanya paralel. Butir yang muncul dua kali (data bergeser di antara dua request offset) dibuang
- * berdasarkan `id`. Respons lama berupa array tanpa `pagination` tetap terbaca sebagai satu halaman.
+ * lalu sisanya diambil per gelombang paralel. Butir yang muncul dua kali (data bergeser di antara dua
+ * request offset) dibuang berdasarkan `id`. Respons lama berupa array tanpa `pagination` tetap terbaca
+ * sebagai satu halaman.
  */
 export async function ambilSemuaHalaman<T extends { id?: string }>(
   api: KlienApi,
@@ -62,7 +65,13 @@ export async function ambilSemuaHalaman<T extends { id?: string }>(
   const totalHalaman = Math.min(pertama.totalHalaman, HALAMAN_MAKS_AMBIL_SEMUA)
   if (pertama.totalHalaman > HALAMAN_MAKS_AMBIL_SEMUA)
     console.warn(`${url}: ${pertama.totalHalaman} halaman, hanya ${HALAMAN_MAKS_AMBIL_SEMUA} yang diambil.`)
-  const sisa = await Promise.all(Array.from({ length: Math.max(0, totalHalaman - 1) }, (_, i) => ambil(i + 2)))
+
+  const sisa: Awaited<ReturnType<typeof ambil>>[] = []
+  for (let halaman = 2; halaman <= totalHalaman; halaman += KONKURENSI_AMBIL_SEMUA) {
+    const akhir = Math.min(halaman + KONKURENSI_AMBIL_SEMUA - 1, totalHalaman)
+    const gelombang = await Promise.all(Array.from({ length: akhir - halaman + 1 }, (_, i) => ambil(halaman + i)))
+    sisa.push(...gelombang)
+  }
 
   const terlihat = new Set<string>()
   return [pertama, ...sisa]

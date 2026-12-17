@@ -41,7 +41,7 @@ export async function ambilEvent(id: string): Promise<EventData | null> {
   }
 }
 
-// ---- Admin (WBS 3.3.2) ----
+// ---- Admin ----
 export async function adminDaftarEvents(): Promise<EventData[]> {
   if (pakaiDummy) {
     await tunda(500)

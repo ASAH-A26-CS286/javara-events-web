@@ -41,7 +41,7 @@ export function ChartContainer({
         data-slot="chart"
         data-chart={chartId}
         className={cn(
-          'flex w-full justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-text-secondary [&_.recharts-cartesian-grid_line]:stroke-border-default/60 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border-default [&_.recharts-layer]:outline-none [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-bg-card/70 [&_.recharts-surface]:outline-none',
+          'flex w-full min-w-0 justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-text-secondary [&_.recharts-cartesian-grid_line]:stroke-border-default/60 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border-default [&_.recharts-layer]:outline-none [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-bg-card/70 [&_.recharts-surface]:outline-none',
           className,
         )}
         {...props}

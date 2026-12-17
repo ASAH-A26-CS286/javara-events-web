@@ -5,7 +5,7 @@ export interface DraftPromo {
   draftId: string
   caption: string
   model: string
-  // URL gambar (signed URL berumur pendek di API asli); null = upload gambar gagal, caption tetap tersimpan (WBS 4.5.5)
+  // URL gambar (signed URL berumur pendek di API asli); null = upload gambar gagal, caption tetap tersimpan
   gambar: { r45: string | null; r916: string | null }
   berlakuMenit: number
 }
@@ -181,7 +181,7 @@ export async function generatePromo(e: EventData): Promise<DraftPromo> {
     cekDanCatatBatasGenerateDummy(e.id)
     await tunda(1500)
     const n = hitung++
-    // Simulasi 4.5.5: generate pertama untuk "Workshop Fermentasi Kluwek & Tempe" gagal upload gambar; caption tetap ada.
+    // Simulasi gagal upload gambar: generate pertama untuk "Workshop Fermentasi Kluwek & Tempe" gagal upload gambar; caption tetap ada.
     const gagalGambar = e.id === 'workshop-kluwek-tempe' && !sudahGagal.has(e.id)
     if (gagalGambar) sudahGagal.add(e.id)
     return {
@@ -242,7 +242,7 @@ export async function segarkanTautanGambar(draftId: string, ratio: '4:5' | '9:16
 }
 
 // Unduh gambar sebagai PNG. Data URL (SVG dummy) dirender ke canvas; URL asli diunduh sebagai blob
-// dengan penyegaran otomatis signed URL sekali bila tautan sudah kedaluwarsa (WBS 4.5.4).
+// dengan penyegaran otomatis signed URL sekali bila tautan sudah kedaluwarsa.
 export async function unduhPng(url: string, nama: string, segarkan?: () => Promise<string | null>) {
   let blob: Blob
   if (url.startsWith('data:')) {
