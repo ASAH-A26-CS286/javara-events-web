@@ -179,7 +179,7 @@ function KartuMetrik({
   const progres = rasioNilai === null ? 0 : Math.min(100, Math.round(rasioNilai * 100))
 
   return (
-    <li>
+    <li className="min-w-0">
       <Card className="flex h-full flex-col kartu-sorot bg-white p-4">
         <div className="flex items-center justify-between gap-2">
           <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg', warnaIkon)}>
@@ -227,7 +227,7 @@ function FilterSelect({
 }) {
   const id = useId()
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <label htmlFor={id} className="block text-xs font-medium text-text-secondary">
         {label}
       </label>
@@ -278,7 +278,7 @@ function GrafikLokasi({ events }: { events: BarisEvent[] }) {
             className="h-[250px]"
             aria-label="Grafik perbandingan Target, Pendaftar, dan Hadir per lokasi"
           >
-            <BarChart data={ringkas} margin={{ top: 8, right: 8, left: -12, bottom: 0 }} barGap={6}>
+            <BarChart data={ringkas} margin={{ top: 8, right: 12, left: -8, bottom: 0 }} barGap={6}>
               <CartesianGrid vertical={false} />
               <XAxis dataKey="singkat" tickLine={false} axisLine={false} tickMargin={8} />
               <YAxis tickLine={false} axisLine={false} allowDecimals={false} />
@@ -372,9 +372,17 @@ function GrafikTren({ events }: { events: BarisEvent[] }) {
               className="h-[240px]"
               aria-label="Grafik tren bulanan Fill Rate dan Attendance Rate"
             >
-              <LineChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+              <LineChart data={data} margin={{ top: 8, right: 18, left: -12, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  minTickGap={16}
+                  interval="preserveStartEnd"
+                  padding={{ left: 8, right: 12 }}
+                />
                 <YAxis
                   domain={[0, 100]}
                   ticks={[0, 25, 50, 75, 100]}
@@ -539,10 +547,10 @@ function PanelFeedback({ events, feedback }: { events: BarisEvent[]; feedback: F
                   const warnaBar = nilai >= 75 ? 'bg-success' : nilai >= 50 ? 'bg-warning' : 'bg-error'
                   const warnaTeks = nilai >= 75 ? 'text-success' : nilai >= 50 ? 'text-warning' : 'text-error'
                   return (
-                    <li key={p.id} className="space-y-1.5 text-sm">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="truncate font-medium text-text-primary">{p.judul}</span>
-                        <span className={cn('shrink-0 font-semibold tabular-nums', warnaTeks)}>
+                    <li key={p.id} className="min-w-0 space-y-1.5 text-sm">
+                      <div className="flex min-w-0 items-baseline justify-between gap-2 sm:gap-3">
+                        <span className="min-w-0 flex-1 truncate font-medium text-text-primary">{p.judul}</span>
+                        <span className={cn('shrink-0 font-semibold whitespace-nowrap tabular-nums', warnaTeks)}>
                           {persen(rasio(p.positif, p.total))}{' '}
                           <span className="font-normal text-text-secondary">({p.total})</span>
                         </span>
@@ -919,7 +927,7 @@ function Isi({ data }: { data: DataDashboard }) {
           </ul>
 
           <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr] xl:items-start">
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               <GrafikLokasi events={hasil.events} />
               <GrafikTren events={hasil.events} />
             </div>
