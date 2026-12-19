@@ -134,7 +134,7 @@ Keputusan desain lengkap terdokumentasi di **Dokumen Alasan Desain Javara** dan 
 ## 6. Pengujian & Kualitas Kode
 
 - **Otomatis (CI):** setiap PR dan push ke `main` menjalankan `format:check`, `lint`, `typecheck`, dan `build` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Status terbaru terlihat di badge CI di atas.
-- **Manual:** repo ini belum punya test runner. Kasus uji UI (54 kasus, di lebar 360px dan 1280px, mode dummy dan mode API) ada di [QA-CHECKLIST.md](QA-CHECKLIST.md). Hasil pengujiannya belum dicatat di berkas itu.
+- **Manual:** repo ini belum punya test runner. Uji fungsional manual dicatat tim di tab **Test Cases** [spreadsheet catatan pengujian](https://docs.google.com/spreadsheets/d/1b9MVqahWnrUfnUxIDUeOkimH67SAZI-Z/edit?usp=sharing).
 
 ---
 
@@ -174,7 +174,6 @@ Dokumen pendamping:
 | ---------------------------------- | --------------------------------------------------------------------------- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Lapisan kode, aliran data dummy/API, rute, sistem desain, keputusan penting |
 | [API.md](API.md)                   | Pemetaan bentuk data FE ke kontrak BE v1.2 dan pertanyaan terbuka           |
-| [QA-CHECKLIST.md](QA-CHECKLIST.md) | Daftar kasus uji UI manual                                                  |
 | [ASET.md](ASET.md)                 | Sumber dan status izin logo mitra serta foto pihak ketiga                   |
 
 ---
