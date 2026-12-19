@@ -63,6 +63,7 @@ Halaman ──useAsync(fn)──► lib/events.ts ──┬─ VITE_USE_DUMMY �
 | Chat Tanya Javara   | `POST /chat` (timeout 30 detik)                                            | `lib/chat.ts`       |
 | Generator promosi   | `POST /events/:id/promo`, `POST /promo/:draftId/images` (timeout 60 detik) | `lib/promo.ts`      |
 | Dashboard           | `GET /dashboard/events`, `GET /dashboard/feedback`                         | `lib/dashboard.ts`  |
+| Feedback per event  | `GET /events/:id/feedbacks`                                                | `lib/dashboard.ts`  |
 | Login admin         | `POST /auth/login`                                                         | `lib/auth.tsx`      |
 
 Semua alamat berada di bawah `VITE_API_URL` (contoh `http://localhost:3000/api/v1`). Bentuk request dan response lengkap serta aturan galat ada di [API.md](API.md). Mengganti ke API sungguhan berarti mengatur `VITE_USE_DUMMY=false` lalu mencocokkan bentuk data dengan tipe di tiap file `lib/`.
@@ -85,6 +86,7 @@ BrowserRouter
      └─ /admin              RequireAuth ► AdminLayout (sidebar)
           index             KelolaEvent
           pendaftar · promosi · dashboard · bantuan
+          event/:id/feedback  FeedbackEvent (dari tombol Feedback di Kelola Event)
 ```
 
 - **Autentikasi admin:** `AuthProvider` menyimpan token di `sessionStorage` (kunci `javara_admin_token`), sehingga sesi hilang saat tab ditutup. `RequireAuth` mengalihkan ke `/admin/login` bila token kosong. Mode dummy menerima satu akun tetap (lihat README); autentikasi sungguhan ada di back-end.

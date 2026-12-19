@@ -1,4 +1,12 @@
-import { barisDariBE, buka, feedbackDariBE, lokasiKeBE, type BarisBE, type HalamanFeedbackBE } from '@/lib/kontrak'
+import {
+  barisDariBE,
+  buka,
+  feedbackDariBE,
+  feedbackEventDariBE,
+  lokasiKeBE,
+  type BarisBE,
+  type HalamanFeedbackBE,
+} from '@/lib/kontrak'
 import type { Lokasi, StatusEventBE, Tema } from '@/lib/types'
 
 export type { Lokasi }
@@ -610,6 +618,111 @@ export async function ambilHalamanFeedback(
     ringkasan: {
       positif: body.summary?.positive ?? 0,
       negatif: body.summary?.negative ?? 0,
+    },
+  }
+}
+
+// ---------- Feedback per event (halaman /admin/event/:id/feedback) ----------
+
+/** Feedback satu event. Berbeda dari `Feedback`, yang belum terklasifikasi ikut tampil dengan sentimen `null`. */
+export interface FeedbackEvent {
+  id: string
+  eventId: string
+  sentimen: 'positif' | 'negatif' | null
+  confidence: number | null
+  teks: string
+  sumber: string
+  dibuatPada?: string
+}
+
+export type TabFeedbackEvent = 'semua' | 'positif' | 'negatif' | 'belum'
+
+export interface HasilFeedbackEvent {
+  isi: FeedbackEvent[]
+  halaman: number
+  totalHalaman: number
+  total: number
+  dari: number
+  sampai: number
+  ringkasan: { total: number; positif: number; negatif: number; belumKlasifikasi: number }
+}
+
+// Data dummy admin (`data/dummyEvents.ts`) memakai id slug, sedangkan feedback synthetic dashboard memakai e1..e10.
+const ALIAS_FEEDBACK_DUMMY: Record<string, string> = {
+  'kelas-rempah-nusantara': 'e1',
+  'workshop-kluwek-tempe': 'e7',
+  'jelajah-gula-aren-kopi': 'e4',
+  'festival-jamu-nusantara': 'e5',
+}
+
+const SENTIMEN_KE_BE: Record<Exclude<TabFeedbackEvent, 'semua'>, 'positive' | 'negative' | 'unclassified'> = {
+  positif: 'positive',
+  negatif: 'negative',
+  belum: 'unclassified',
+}
+
+/** Ambil satu halaman feedback milik satu event beserta ringkasan sentimennya (`GET /events/:eventId/feedbacks`). */
+export async function ambilFeedbackEvent(
+  eventId: string,
+  tab: TabFeedbackEvent,
+  halaman: number,
+  perHalaman: number,
+  signal?: AbortSignal,
+): Promise<HasilFeedbackEvent> {
+  if (pakaiDummy) {
+    await tunda(400)
+    const idDummy = ALIAS_FEEDBACK_DUMMY[eventId] ?? eventId
+    const semua: FeedbackEvent[] = feedback
+      .filter((f) => f.eventId === idDummy)
+      .map((f) => ({ ...f, eventId }))
+      .sort((a, b) => (b.confidence ?? 0) - (a.confidence ?? 0))
+    const cocok = semua.filter((f) =>
+      tab === 'semua' ? true : tab === 'belum' ? f.sentimen === null : f.sentimen === tab,
+    )
+    const total = cocok.length
+    const totalHalaman = Math.max(1, Math.ceil(total / perHalaman))
+    const hal = Math.min(Math.max(1, halaman), totalHalaman)
+    const awalIdx = (hal - 1) * perHalaman
+    const positif = semua.filter((f) => f.sentimen === 'positif').length
+    const negatif = semua.filter((f) => f.sentimen === 'negatif').length
+    return {
+      isi: cocok.slice(awalIdx, awalIdx + perHalaman),
+      halaman: hal,
+      totalHalaman,
+      total,
+      dari: total === 0 ? 0 : awalIdx + 1,
+      sampai: Math.min(awalIdx + perHalaman, total),
+      ringkasan: { total: semua.length, positif, negatif, belumKlasifikasi: semua.length - positif - negatif },
+    }
+  }
+
+  const { api } = await import('@/lib/api')
+  const params: Record<string, string | number> = { page: Math.max(1, halaman), limit: perHalaman }
+  if (tab !== 'semua') params.sentiment = SENTIMEN_KE_BE[tab]
+  const res = await api.get(`/events/${encodeURIComponent(eventId)}/feedbacks`, { params, signal })
+  const body = buka<HalamanFeedbackBE>(res.data)
+  const isi = feedbackEventDariBE(body.items ?? [])
+  const meta = body.pagination
+  const total = meta?.total_items ?? isi.length
+  const hal = meta?.page ?? Math.max(1, halaman)
+  const limit = meta?.limit ?? perHalaman
+  const totalHalaman = Math.max(1, meta?.total_pages ?? Math.ceil(total / limit))
+  const awalIdx = (hal - 1) * limit
+  const positif = body.summary?.positive ?? 0
+  const negatif = body.summary?.negative ?? 0
+  const belumKlasifikasi = body.summary?.unclassified ?? 0
+  return {
+    isi,
+    halaman: hal,
+    totalHalaman,
+    total,
+    dari: total === 0 ? 0 : awalIdx + 1,
+    sampai: total === 0 ? 0 : Math.min(awalIdx + isi.length, total),
+    ringkasan: {
+      total: body.summary?.total ?? positif + negatif + belumKlasifikasi,
+      positif,
+      negatif,
+      belumKlasifikasi,
     },
   }
 }

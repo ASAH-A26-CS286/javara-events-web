@@ -19,6 +19,7 @@ const KelolaEvent = lazy(() => import('@/pages/admin/KelolaEvent'))
 const PendaftarPage = lazy(() => import('@/pages/admin/Pendaftar'))
 const Promosi = lazy(() => import('@/pages/admin/Promosi'))
 const Dashboard = lazy(() => import('@/pages/admin/Dashboard'))
+const FeedbackEvent = lazy(() => import('@/pages/admin/FeedbackEvent'))
 const BantuanAdmin = lazy(() => import('@/pages/Bantuan').then((m) => ({ default: m.BantuanAdmin })))
 
 function MuatHalaman() {
@@ -52,6 +53,7 @@ function JudulRute() {
       [/^\/admin\/pendaftar$/, 'Pendaftar & Hadir · Javara Admin'],
       [/^\/admin\/promosi$/, 'Generator Promosi AI · Javara Admin'],
       [/^\/admin\/dashboard$/, 'Dashboard & Feedback · Javara Admin'],
+      [/^\/admin\/event\/[^/]+\/feedback$/, 'Feedback Event · Javara Admin'],
       [/^\/admin\/bantuan$/, 'Bantuan & Panduan · Javara Admin'],
       [/^\/admin$/, 'Kelola Event · Javara Admin'],
     ]
@@ -96,6 +98,7 @@ export default function App() {
                 <Route path="pendaftar" element={<PendaftarPage />} />
                 <Route path="promosi" element={<Promosi />} />
                 <Route path="dashboard" element={<Dashboard />} />
+                <Route path="event/:id/feedback" element={<FeedbackEvent />} />
                 <Route path="bantuan" element={<BantuanAdmin />} />
               </Route>
             </Route>

@@ -17,6 +17,7 @@ Bentuk data di bagian detail di bawah adalah bentuk **di dalam FE**. Saat `VITE_
 | Chat web             | `kirimPesan` (`sesiId` UUID v4)                                                                    | `POST /chat` body `{ message, session_id, event_id? }` (PR #20), timeout 35 detik                                                                                                                                  |
 | Generator promosi AI | `ambilDraftTerbaru`, `generatePromo`, `simpanCaptionPromo`, `ulangiGambar`, `segarkanTautanGambar` | `GET/POST /events/:eventId/promo-drafts(/generate)`, `PATCH /promo-drafts/:draftId`, `GET /promo-drafts/:draftId/download?ratio=4:5\|9:16`, `POST /promo-drafts/:draftId/retry-image`                              |
 | Dashboard & feedback | `ambilDashboard` (`BarisEvent`, `Feedback`)                                                        | `GET /dashboard/summary` (`events[]`: `id`, `total_registrations`, `total_attendances`, `collaborator`, `status`, kecualikan `draft`/`cancelled`) + `GET /feedbacks` (`sentiment`: `"positive"\|"negative"\|null`) |
+| Feedback per event   | `ambilFeedbackEvent` (`FeedbackEvent`)                                                             | `GET /events/:eventId/feedbacks?page&limit&sentiment=positive\|negative\|unclassified` → `{ items, summary, pagination }`; `404 EVENT_NOT_FOUND` bila event tidak ada                                              |
 
 Status event: `published` dan `ongoing` tampil sebagai `aktif` (`ongoing` dipertahankan bila tidak diubah ke `draft`); `draft`, `completed`, dan `cancelled` tampil sebagai `draft` di katalog. Feedback dengan `sentiment: null` (`unclassified`) dibuang agar tidak masuk penyebut `positive_feedback_rate`.
 
@@ -286,6 +287,24 @@ interface Feedback {
 
 Angka pada dashboard prototipe berasal dari data synthetic tim, dan UI menandainya begitu. Bila BE mengirim data nyata, ubah catatan "Data synthetic" di `src/pages/admin/Dashboard.tsx`.
 
+### `GET /events/:eventId/feedbacks`
+
+Butuh token. Dipakai halaman Feedback Event (`/admin/event/:id/feedback`, tombol **Feedback** di Kelola Event) lewat `ambilFeedbackEvent()` di `src/lib/dashboard.ts`. Query: `page`, `limit` (FE memakai 10), dan `sentiment` opsional (`positive`, `negative`, `unclassified`; tanpa `sentiment` = semua). `summary` (`total`, `positive`, `negative`, `unclassified`) selalu dihitung untuk seluruh feedback event itu, tidak terpengaruh `sentiment`.
+
+```ts
+interface FeedbackEvent {
+  id: string
+  eventId: string
+  sentimen: 'positif' | 'negatif' | null // null = belum diklasifikasi, tetap ditampilkan di halaman ini
+  confidence: number | null
+  teks: string
+  sumber: string // "H+1 Telegram"
+  dibuatPada?: string // created_at
+}
+```
+
+Berbeda dari Panel Feedback di Dashboard, feedback dengan `sentiment: null` tidak dibuang; halaman ini menampilkannya di tab "Belum diklasifikasi" (tab hanya muncul bila `summary.unclassified > 0`). Persentase positif tetap memakai penyebut positif + negatif.
+
 ## Ringkasan endpoint
 
 | Metode | Alamat                          | Token | Dipakai di                       |
@@ -305,6 +324,7 @@ Angka pada dashboard prototipe berasal dari data synthetic tim, dan UI menandain
 | POST   | `/promo/:draftId/images`        | Ya    | Generator promosi                |
 | GET    | `/dashboard/events`             | Ya    | Dashboard                        |
 | GET    | `/dashboard/feedback`           | Ya    | Dashboard                        |
+| GET    | `/events/:id/feedbacks`         | Ya    | Feedback Event                   |
 
 Kolom "Token" menunjukkan yang seharusnya, berdasarkan halaman yang memanggilnya. FE mengirim token di semua request bila ada, tetapi hanya halaman admin yang dilindungi, jadi BE perlu menolak sendiri request tanpa token ke endpoint admin.
 

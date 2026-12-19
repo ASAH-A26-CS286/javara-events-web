@@ -91,14 +91,15 @@ Pada mode API, login memanggil `POST /auth/login` dan token disimpan di `session
 
 ### Panel Admin (Bahasa Indonesia)
 
-| Alamat             | Isi                                                                                                                                                                                                                                                                     |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/admin/login`     | Halaman masuk split-screen dengan panel editorial Javara, ikon input, tombol tampilkan/sembunyikan kata sandi, dan pintasan akun demo (khusus mode dummy)                                                                                                               |
-| `/admin`           | Kerangka _Inset Sidebar_ (`sidebar-08`), 4 KPI, filter status + pencarian, tabel berpaginasi (10 per halaman) & kartu mobile, form buat/ubah event di slide-over **Sheet** (dropdown shadcn, panduan proaktif _Set ke Draft_), deep-link aksi                           |
-| `/admin/pendaftar` | Pemilih event dengan pencarian (`?event=<id>`), 4 KPI + live progress kehadiran, filter _Semua / Belum Hadir / Sudah Hadir_, tabel berpaginasi (10 per halaman), check-in ramah HP 360px, dan **ekspor daftar hadir CSV 1-klik**                                        |
-| `/admin/promosi`   | Studio Generator Promosi AI dengan pemilih event berpencarian (`?event=<id>`), alert wajib _"Draft AI: wajib ditinjau"_, poster 4:5 & 9:16 (_micro 3D tilt_ + modal **Lightbox**), sunting caption + progress bar `0/2.200` (caption kosong ditolak), salin & unduh PNG |
-| `/admin/dashboard` | 4 KPI (Fill, Attendance, Achievement, Positive Feedback) + ikon & tooltip definisi, grafik lokasi & tren bulanan (akordeon tabel), filter dinamis, dan panel feedback AI dengan tab **`Negatif` \| `Positif`** (tabel dan feedback berpaginasi, 5 per halaman)          |
-| `/admin/bantuan`   | Strip 5 langkah alur kerja admin (pintasan langsung ke tiap menu) + akordeon panduan operasional dan definisi rumus metrik dashboard                                                                                                                                    |
+| Alamat                      | Isi                                                                                                                                                                                                                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/admin/login`              | Halaman masuk split-screen dengan panel editorial Javara, ikon input, tombol tampilkan/sembunyikan kata sandi, dan pintasan akun demo (khusus mode dummy)                                                                                                               |
+| `/admin`                    | Kerangka _Inset Sidebar_ (`sidebar-08`), 4 KPI, filter status + pencarian, tabel berpaginasi (10 per halaman) & kartu mobile, form buat/ubah event di slide-over **Sheet** (dropdown shadcn, panduan proaktif _Set ke Draft_), deep-link aksi                           |
+| `/admin/pendaftar`          | Pemilih event dengan pencarian (`?event=<id>`), 4 KPI + live progress kehadiran, filter _Semua / Belum Hadir / Sudah Hadir_, tabel berpaginasi (10 per halaman), check-in ramah HP 360px, dan **ekspor daftar hadir CSV 1-klik**                                        |
+| `/admin/promosi`            | Studio Generator Promosi AI dengan pemilih event berpencarian (`?event=<id>`), alert wajib _"Draft AI: wajib ditinjau"_, poster 4:5 & 9:16 (_micro 3D tilt_ + modal **Lightbox**), sunting caption + progress bar `0/2.200` (caption kosong ditolak), salin & unduh PNG |
+| `/admin/dashboard`          | 4 KPI (Fill, Attendance, Achievement, Positive Feedback) + ikon & tooltip definisi, grafik lokasi & tren bulanan (akordeon tabel), filter dinamis, dan panel feedback AI dengan tab **`Negatif` \| `Positif`** (tabel dan feedback berpaginasi, 5 per halaman)          |
+| `/admin/event/:id/feedback` | Feedback satu event (tombol **Feedback** di Kelola Event): 4 KPI (total, % positif, positif, negatif), tab **`Semua` \| `Negatif` \| `Positif`** (+ `Belum diklasifikasi` bila ada), daftar berpaginasi 10 per halaman, label _Hasil klasifikasi model AI_              |
+| `/admin/bantuan`            | Strip 5 langkah alur kerja admin (pintasan langsung ke tiap menu) + akordeon panduan operasional dan definisi rumus metrik dashboard                                                                                                                                    |
 
 ### Endpoint API (Kontrak BE v1.2)
 
@@ -114,6 +115,7 @@ Pemetaan endpoint saat `VITE_USE_DUMMY=false`, semua relatif terhadap `VITE_API_
 | Chat Tanya Javara    | `POST /chat`                                                                                                                                                                               |
 | Generator promosi    | `GET /events/:id/promo-drafts`, `POST /events/:id/promo-drafts/generate`, `PATCH /promo-drafts/:draftId`, `POST /promo-drafts/:draftId/retry-image`, `GET /promo-drafts/:draftId/download` |
 | Dashboard & feedback | `GET /dashboard/summary`, `GET /feedbacks`                                                                                                                                                 |
+| Feedback per event   | `GET /events/:id/feedbacks`                                                                                                                                                                |
 
 ---
 

@@ -6,7 +6,7 @@ import type { Pendaftar } from '@/lib/pendaftar'
 import type { HasilPendaftaran, FormPendaftaran } from '@/lib/registrasi'
 import type { BalasanChat } from '@/lib/chat'
 import type { DraftPromo } from '@/lib/promo'
-import type { BarisEvent, Feedback } from '@/lib/dashboard'
+import type { BarisEvent, Feedback, FeedbackEvent } from '@/lib/dashboard'
 
 // ---------- Bungkus response ----------
 
@@ -382,6 +382,19 @@ function normalisasiSentimen(s: FeedbackBE['sentiment']): 'positif' | 'negatif' 
   if (s === 'positive' || s === 'positif') return 'positif'
   if (s === 'negative' || s === 'negatif') return 'negatif'
   return null
+}
+
+/** Feedback per event untuk halaman Feedback Event: yang belum terklasifikasi tetap ditampilkan (sentimen `null`). */
+export function feedbackEventDariBE(daftar: FeedbackBE[]): FeedbackEvent[] {
+  return daftar.map((f) => ({
+    id: f.id,
+    eventId: f.event_id,
+    sentimen: normalisasiSentimen(f.sentiment),
+    confidence: f.confidence ?? null,
+    teks: f.text,
+    sumber: 'H+1 Telegram',
+    dibuatPada: f.created_at ?? undefined,
+  }))
 }
 
 /** Feedback yang belum terklasifikasi (sentiment null/unclassified) dibuang agar tidak masuk penyebut positive_feedback_rate. */
