@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CheckCircle2,
   MapPin,
+  MessageSquareText,
   Pencil,
   Plus,
   Search,
@@ -588,10 +589,17 @@ export default function KelolaEvent() {
                                 <Pencil className="size-3.5" aria-hidden />
                                 Ubah
                               </Button>
+                              {/* Pendaftar & Feedback ringkas jadi ikon di bawah 2xl agar keempat aksi muat di 1280px */}
                               <Button asChild variant="secondary" className="h-9 rounded-lg px-2.5 text-xs">
-                                <Link to={`/admin/pendaftar?event=${encodeURIComponent(e.id)}`}>
+                                <Link to={`/admin/pendaftar?event=${encodeURIComponent(e.id)}`} title="Pendaftar">
                                   <Users className="size-3.5" aria-hidden />
-                                  Pendaftar
+                                  <span className="sr-only 2xl:not-sr-only">Pendaftar</span>
+                                </Link>
+                              </Button>
+                              <Button asChild variant="secondary" className="h-9 rounded-lg px-2.5 text-xs">
+                                <Link to={`/admin/event/${encodeURIComponent(e.id)}/feedback`} title="Feedback">
+                                  <MessageSquareText className="size-3.5" aria-hidden />
+                                  <span className="sr-only 2xl:not-sr-only">Feedback</span>
                                 </Link>
                               </Button>
                               <Button asChild className="h-9 rounded-lg px-2.5 text-xs">
@@ -643,18 +651,24 @@ export default function KelolaEvent() {
                           indicatorClassName={penuh ? 'bg-highlight' : 'bg-accent'}
                         />
                       </div>
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <Button variant="secondary" onClick={() => pilih(e)} className="h-11 flex-1">
+                      <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
+                        <Button variant="secondary" onClick={() => pilih(e)} className="h-11">
                           <Pencil className="size-4" aria-hidden />
                           Ubah
                         </Button>
-                        <Button asChild variant="secondary" className="h-11 flex-1">
+                        <Button asChild variant="secondary" className="h-11">
                           <Link to={`/admin/pendaftar?event=${encodeURIComponent(e.id)}`}>
                             <Users className="size-4" aria-hidden />
                             Pendaftar
                           </Link>
                         </Button>
-                        <Button asChild className="h-11 w-full sm:w-auto sm:flex-1">
+                        <Button asChild variant="secondary" className="h-11">
+                          <Link to={`/admin/event/${encodeURIComponent(e.id)}/feedback`}>
+                            <MessageSquareText className="size-4" aria-hidden />
+                            Feedback
+                          </Link>
+                        </Button>
+                        <Button asChild className="h-11">
                           <Link to={`/admin/promosi?event=${encodeURIComponent(e.id)}`}>
                             <Sparkles className="size-4" aria-hidden />
                             Promosi AI

@@ -10,15 +10,16 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { HalamanTransisi } from '@/components/Transisi'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 
-const menu = [
-  { to: '/admin', label: 'Kelola Event', ikon: CalendarDays, end: true },
+// `turunan`: awalan rute anak yang ikut menyalakan menu ini (mis. halaman Feedback Event milik Kelola Event).
+const menu: { to: string; label: string; ikon: typeof CalendarDays; end?: boolean; turunan?: string }[] = [
+  { to: '/admin', label: 'Kelola Event', ikon: CalendarDays, end: true, turunan: '/admin/event/' },
   { to: '/admin/pendaftar', label: 'Pendaftar & Hadir', ikon: Users },
   { to: '/admin/promosi', label: 'Generator Promosi', ikon: Sparkles },
   { to: '/admin/dashboard', label: 'Dashboard & Feedback', ikon: BarChart3 },
@@ -32,7 +33,11 @@ export function AdminLayout() {
   const { pathname } = useLocation()
   const indeksAktif = Math.max(
     0,
-    menu.findIndex((m) => (m.end ? pathname === m.to : pathname.startsWith(m.to))),
+    menu.findIndex(
+      (m) =>
+        (m.end ? pathname === m.to : pathname.startsWith(m.to)) ||
+        (m.turunan !== undefined && pathname.startsWith(m.turunan)),
+    ),
   )
   const aktif = menu[indeksAktif]
   const [sorot, setSorot] = useState<number | null>(null)
@@ -84,29 +89,27 @@ export function AdminLayout() {
                 tampilSorot ? 'opacity-100' : 'opacity-0',
               )}
             />
-            {menu.map(({ to, label, ikon: Ikon, end }, indeks) => (
-              <NavLink
+            {menu.map(({ to, label, ikon: Ikon }, indeks) => (
+              <Link
                 key={to}
                 to={to}
-                end={end}
+                aria-current={indeks === indeksAktif ? 'page' : undefined}
                 onMouseEnter={() => setSorot(indeks)}
                 onFocus={() => setSorot(indeks)}
                 onBlur={() => setSorot(null)}
-                className={({ isActive }) =>
-                  cn(
-                    'group/nav relative z-10 flex h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm transition-colors duration-200 ease-lembut',
-                    isActive
-                      ? 'bg-primary font-semibold text-text-on-primary shadow-xs'
-                      : 'text-text-primary/80 hover:bg-bg-page/80 hover:text-text-primary md:hover:bg-transparent',
-                  )
-                }
+                className={cn(
+                  'group/nav relative z-10 flex h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm transition-colors duration-200 ease-lembut',
+                  indeks === indeksAktif
+                    ? 'bg-primary font-semibold text-text-on-primary shadow-xs'
+                    : 'text-text-primary/80 hover:bg-bg-page/80 hover:text-text-primary md:hover:bg-transparent',
+                )}
               >
                 <Ikon
                   className="size-4 shrink-0 transition-transform duration-200 ease-lembut group-hover/nav:scale-105"
                   aria-hidden
                 />
                 <span>{label}</span>
-              </NavLink>
+              </Link>
             ))}
           </nav>
         </div>
@@ -116,9 +119,13 @@ export function AdminLayout() {
           <div className="space-y-1.5 p-3">
             <Link
               to="/"
+              target="_blank"
+              rel="noopener noreferrer"
               className="group flex h-10 items-center justify-between gap-2 rounded-xl px-3 text-xs font-medium text-text-secondary transition-colors duration-200 ease-lembut hover:bg-bg-page/85 hover:text-text-primary"
             >
-              <span>Lihat Situs Peserta</span>
+              <span>
+                Lihat Situs Peserta<span className="sr-only"> (buka di tab baru)</span>
+              </span>
               <ArrowUpRight
                 className="size-3.5 shrink-0 transition-transform duration-200 ease-lembut group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 aria-hidden
@@ -155,9 +162,12 @@ export function AdminLayout() {
               </span>
               <Link
                 to="/"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="group inline-flex h-8 items-center gap-1 rounded-full border border-border-default bg-white px-3 text-xs font-medium whitespace-nowrap text-text-primary transition-colors hover:bg-bg-card/60"
               >
                 Situs Peserta
+                <span className="sr-only">(buka di tab baru)</span>
                 <ArrowUpRight
                   className="size-3.5 transition-transform duration-200 ease-lembut group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   aria-hidden
