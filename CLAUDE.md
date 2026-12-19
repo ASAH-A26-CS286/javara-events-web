@@ -11,7 +11,6 @@ Baca ini sebelum mengubah kode; jangan menduplikasi isinya di sini.
 | `README.md`       | Menjalankan, `.env`, akun admin dummy, daftar halaman                                                                |
 | `ARCHITECTURE.md` | Lapisan kode, aliran data dummy/API, rute, sistem desain, gerak, keputusan penting, cara menambah halaman atau fitur |
 | `API.md`          | Kontrak request/response 15 endpoint, aturan galat, dan pertanyaan terbuka untuk back-end                            |
-| `QA-CHECKLIST.md` | Daftar kasus uji manual UI untuk Zaky                                                                                |
 | `ASET.md`         | Sumber dan status izin logo mitra serta foto pihak ketiga di `public/`                                               |
 
 Bila mengubah bentuk data atau memanggil endpoint baru, ubah `API.md` dan file `src/lib/` yang bersangkutan sekaligus.
@@ -104,7 +103,7 @@ Papan Notion "Pengerjaan Capstone Project" (tab Team Sprint) memuat tugas tiap a
 - Pastikan foto `public/hero-rempah.webp` dan logo di `public/mitra/` boleh dipakai sebelum publikasi dan demo. Sumber dan status izinnya dicatat di `ASET.md`.
 - Foto event dan foto kolaborator asli (poster dan avatar saat ini gradien tema lewat `PosterEvent` dan `warnaTema`).
 - Halaman admin (Kelola Event, Pendaftar, Promosi, Dashboard) belum dilihat langsung di browser setelah skeleton shimmer dipasang; baru lolos build.
-- Daftar kasus uji manual sudah tersedia di `QA-CHECKLIST.md`. Dokumen opsional lain yang belum dibuat: `CONTRIBUTING.md` (menunggu alur kerja tim disepakati), `DEPLOYMENT.md`, `CHANGELOG.md`.
+- Kasus uji manual dicatat di tab Test Cases spreadsheet catatan pengujian tim, bukan di repo. Dokumen opsional yang belum dibuat: `CONTRIBUTING.md` (menunggu alur kerja tim disepakati), `DEPLOYMENT.md`, `CHANGELOG.md`.
 
 ## Lingkungan kerja (Windows)
 
