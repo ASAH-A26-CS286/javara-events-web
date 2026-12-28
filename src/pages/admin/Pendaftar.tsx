@@ -33,7 +33,7 @@ import { adminDaftarEvents } from '@/lib/events'
 import { ambilPendaftar, tandaiHadir, type Pendaftar } from '@/lib/pendaftar'
 import { hpRe } from '@/lib/registrasi'
 import { formatTanggal, inisial } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { awalanBerkasEvent, cn } from '@/lib/utils'
 
 type FilterHadir = 'semua' | 'belum' | 'hadir'
 
@@ -209,7 +209,7 @@ export default function PendaftarPage() {
   function unduhCsv() {
     if (!event || tampil.length === 0) return
     const sufiks = filterHadir === 'semua' ? '' : `-${filterHadir}`
-    eksporCsv(`pendaftar-${event.id}${sufiks}.csv`, tampil)
+    eksporCsv(`${awalanBerkasEvent(event)}-pendaftar${sufiks}.csv`, tampil)
     setTerunduhCsv(true)
     const labelFilter = filterHadir === 'hadir' ? ' (Sudah Hadir)' : filterHadir === 'belum' ? ' (Belum Hadir)' : ''
     setInfoCheckIn({
