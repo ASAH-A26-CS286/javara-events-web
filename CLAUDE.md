@@ -44,7 +44,7 @@ Vite, React 19, TypeScript, React Router v7, Tailwind CSS v4, Axios, Radix Slot,
 ## Navigasi dan akses
 
 - Beranda `/` satu halaman gulir: menu **Event, Tentang, FAQ** adalah anchor (`/#event`, `/#tentang`, `/#faq`). Halaman Bantuan peserta sudah dihapus karena sama dengan FAQ; `/bantuan` dialihkan ke `/#faq`. Jangan membuat halaman bantuan peserta lagi.
-- Panel admin tidak ditaut dari sisi peserta (navbar maupun footer; tautan "Masuk Admin" di footer sudah dihapus). Pintu masuknya hanya membuka `/admin/login` langsung. Akun dummy ada di `README.md`. Halaman admin dilindungi `RequireAuth` (token di sessionStorage), jadi buka `/admin` tanpa login akan kembali ke login.
+- Panel admin tidak ditaut dari sisi peserta (navbar maupun footer; tautan "Masuk Admin" di footer sudah dihapus). Pintu masuknya hanya membuka `/admin/login` langsung. Akun dummy ada di `README.md`. Halaman admin dilindungi `RequireAuth` (token di sessionStorage, atau localStorage bila "Ingat saya" dicentang; lihat `src/lib/sesi.ts`), jadi buka `/admin` tanpa login akan kembali ke login.
 - `/admin/bantuan` (panduan admin dan arti metrik) tetap ada.
 
 ## Aturan desain (UI kit Javara)

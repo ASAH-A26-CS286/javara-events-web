@@ -89,7 +89,7 @@ BrowserRouter
           event/:id/feedback  FeedbackEvent (dari tombol Feedback di Kelola Event)
 ```
 
-- **Autentikasi admin:** `AuthProvider` menyimpan token di `sessionStorage` (kunci `javara_admin_token`), sehingga sesi hilang saat tab ditutup. `RequireAuth` mengalihkan ke `/admin/login` bila token kosong. Mode dummy menerima satu akun tetap (lihat README); autentikasi sungguhan ada di back-end.
+- **Autentikasi admin:** `AuthProvider` menyimpan token lewat `lib/sesi.ts` (kunci `javara_admin_token`): di `sessionStorage` secara bawaan, sehingga sesi hilang saat tab ditutup, atau di `localStorage` bila admin mencentang **Ingat saya**, sehingga sesi bertahan sampai token kedaluwarsa (7 hari) dan dipakai bersama antar tab. `RequireAuth` mengalihkan ke `/admin/login` bila token kosong. Mode dummy menerima satu akun tetap (lihat README); autentikasi sungguhan ada di back-end.
 - **Beranda satu halaman:** menu Event, Tentang, dan FAQ adalah anchor (`/#event`, `/#tentang`, `/#faq`). Halaman Bantuan peserta dihapus karena isinya sama dengan FAQ.
 - **Panel admin** tidak ditaut dari mana pun di sisi peserta (navbar maupun footer); masuk dengan membuka `/admin/login` langsung.
 
@@ -114,15 +114,15 @@ Semua animasi memakai satu kurva `--ease-lembut` dan dimatikan lewat `prefers-re
 
 ## Keputusan penting
 
-| Keputusan                                            | Alasan                                                                                     | Konsekuensi                                                                                                     |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| Dummy dan API di balik `lib/*`                       | FE bisa selesai sebelum BE siap                                                            | Bentuk data dummy harus mengikuti kontrak API                                                                   |
-| Pola `useAsync` seragam                              | Syarat UX: tiap aksi punya loading, sukses, gagal                                          | Halaman baru wajib menangani tiga status                                                                        |
-| Token di sessionStorage                              | Sederhana untuk prototipe, tidak bertahan antar sesi                                       | Bukan pengaman produksi; ganti bila BE memakai cookie httpOnly                                                  |
-| Tema event diturunkan dari judul (`temaEvent`)       | Admin tidak perlu mengisi kolom tema                                                       | Judul baru bisa jatuh ke tema "Pangan"; tambahkan aturan di `types.ts` bila perlu                               |
-| Beranda satu halaman                                 | Pola situs event rujukan, navigasi tanpa pindah halaman                                    | Hash dan tinggi halaman bisa berubah saat data dimuat, jadi `HalamanTransisi` mengoreksi gulir selama 1,5 detik |
-| Animasi masuk halaman memakai `top`, bukan transform | Transform pada pembungkus membuat elemen `fixed` (tombol chat, bilah Daftar) ikut bergeser | Jangan mengganti `halaman-masuk` dengan `translate`                                                             |
-| Poster event gradien buatan sendiri                  | Foto asli belum ada                                                                        | Ganti `PosterEvent` saat foto tersedia                                                                          |
+| Keputusan                                             | Alasan                                                                                     | Konsekuensi                                                                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Dummy dan API di balik `lib/*`                        | FE bisa selesai sebelum BE siap                                                            | Bentuk data dummy harus mengikuti kontrak API                                                                   |
+| Pola `useAsync` seragam                               | Syarat UX: tiap aksi punya loading, sukses, gagal                                          | Halaman baru wajib menangani tiga status                                                                        |
+| Token di sessionStorage, localStorage bila Ingat saya | Sederhana untuk prototipe; sesi panjang hanya bila admin memilihnya                        | Bukan pengaman produksi (terbaca JavaScript); ganti bila BE memakai cookie httpOnly                             |
+| Tema event diturunkan dari judul (`temaEvent`)        | Admin tidak perlu mengisi kolom tema                                                       | Judul baru bisa jatuh ke tema "Pangan"; tambahkan aturan di `types.ts` bila perlu                               |
+| Beranda satu halaman                                  | Pola situs event rujukan, navigasi tanpa pindah halaman                                    | Hash dan tinggi halaman bisa berubah saat data dimuat, jadi `HalamanTransisi` mengoreksi gulir selama 1,5 detik |
+| Animasi masuk halaman memakai `top`, bukan transform  | Transform pada pembungkus membuat elemen `fixed` (tombol chat, bilah Daftar) ikut bergeser | Jangan mengganti `halaman-masuk` dengan `translate`                                                             |
+| Poster event gradien buatan sendiri                   | Foto asli belum ada                                                                        | Ganti `PosterEvent` saat foto tersedia                                                                          |
 
 ## Menambah hal baru
 

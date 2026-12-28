@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { CheckboxField } from '@/components/ui/field'
 import { pesanGalat } from '@/lib/api'
 import { GalatLogin, useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
@@ -49,6 +50,7 @@ export default function Login() {
 
   const [email, setEmail] = useState('')
   const [sandi, setSandi] = useState('')
+  const [ingat, setIngat] = useState(false)
   const [lihatSandi, setLihatSandi] = useState(false)
   const [galat, setGalat] = useState<{ email?: string; sandi?: string }>({})
   const [galatServer, setGalatServer] = useState<string | null>(null)
@@ -87,7 +89,7 @@ export default function Login() {
     if (g.email || g.sandi) return
     setMengirim(true)
     try {
-      await masuk(email.trim(), sandi)
+      await masuk(email.trim(), sandi, ingat)
       navigate(dari, { replace: true })
     } catch (err) {
       setGalatServer(err instanceof GalatLogin ? err.message : pesanGalat(err))
@@ -236,6 +238,14 @@ export default function Login() {
                   {galat.sandi ?? 'Minimal 8 karakter.'}
                 </p>
               </div>
+
+              <CheckboxField
+                label="Ingat saya"
+                bantuan="Tetap masuk selama 7 hari di perangkat ini. Jangan aktifkan di perangkat bersama."
+                checked={ingat}
+                disabled={mengirim}
+                onChange={(e) => setIngat(e.target.checked)}
+              />
             </div>
 
             <Button type="submit" size="lg" className="w-full" loading={mengirim}>

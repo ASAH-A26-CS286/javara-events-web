@@ -41,7 +41,7 @@ import {
   type StatusEventBE,
   type Tema,
 } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { cn, slug } from '@/lib/utils'
 
 interface FormEvent {
   id: string
@@ -86,14 +86,6 @@ const keForm = (e: EventData): FormEvent => ({
   agenda: e.agenda.join('\n'),
   kuota: String(e.kuota),
 })
-
-const slug = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
 
 function validasi(f: FormEvent, terdaftar: number): Galat {
   const g: Galat = {}

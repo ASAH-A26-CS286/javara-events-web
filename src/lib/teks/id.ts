@@ -9,7 +9,7 @@ export const id = {
   meta: {
     /** Locale untuk `toLocaleDateString`. */
     lokal: 'id-ID',
-    judulDokumen: 'Javara Culture — Event & Pengalaman Pangan Nusantara',
+    judulDokumen: 'Javara Culture · Event & Pengalaman Pangan Nusantara',
   },
 
   umum: {

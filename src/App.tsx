@@ -41,11 +41,12 @@ function AlihkanEventJamak({ akhiran = '' }: { akhiran?: string }) {
   return <Navigate to={id ? `/event/${encodeURIComponent(id)}${akhiran}` : '/'} replace />
 }
 
+const JUDUL_BAWAAN = 'Javara Culture · Event'
+
+/** Pasang judul tab tiap pindah rute. Beranda (EventList) dan detail event menimpanya dengan judul sendiri. */
 function JudulRute() {
   const { pathname } = useLocation()
   useEffect(() => {
-    // Beranda (ID/EN) diatur oleh BahasaProvider, dan detail event diatur di EventDetail.tsx.
-    if (pathname === '/' || /^\/event\/[^/]+$/.test(pathname)) return
     const peta: [RegExp, string][] = [
       [/^\/event\/[^/]+\/daftar$/, 'Form Pendaftaran · Javara Culture'],
       [/^\/event\/[^/]+\/sukses$/, 'Pendaftaran Berhasil · Javara Culture'],
@@ -58,7 +59,7 @@ function JudulRute() {
       [/^\/admin$/, 'Kelola Event · Javara Admin'],
     ]
     const cocok = peta.find(([pola]) => pola.test(pathname))
-    document.title = cocok ? cocok[1] : 'Javara Culture · Event'
+    document.title = cocok ? cocok[1] : JUDUL_BAWAAN
   }, [pathname])
   return null
 }

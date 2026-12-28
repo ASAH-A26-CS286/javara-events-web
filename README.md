@@ -77,7 +77,7 @@ Panel admin tidak ditaut dari halaman peserta. Buka `/admin/login` langsung (mis
 - **Mode dummy (lokal):** halaman login menampilkan tombol **isi cepat akun demo**. Akun demo ini hanya ada di data dummy dan **tidak berlaku di situs live**.
 - **Mode API (situs live):** login memakai akun admin yang dibuat oleh seed `javara-events-api`. Kredensialnya tidak ditulis di repo; untuk penilai, akun diberikan lewat form pengumpulan.
 
-Pada mode API, login memanggil `POST /auth/login` dan token disimpan di `sessionStorage` (`javara_admin_token`) lalu dikirim sebagai `Authorization: Bearer`. Jika endpoint admin membalas `401` (token kedaluwarsa), sesi otomatis dihapus dan pengguna diarahkan kembali ke `/admin/login` dengan pemberitahuan sesi berakhir.
+Pada mode API, login memanggil `POST /auth/login` dan token disimpan di `sessionStorage` (`javara_admin_token`) lalu dikirim sebagai `Authorization: Bearer`. Bila **Ingat saya** dicentang, token berlaku 7 hari dan disimpan di `localStorage`, sehingga admin tetap masuk setelah browser ditutup. Jika endpoint admin membalas `401` (token kedaluwarsa), sesi otomatis dihapus dan pengguna diarahkan kembali ke `/admin/login` dengan pemberitahuan sesi berakhir.
 
 ### Halaman Peserta (Bilingual `ID | EN`)
 
