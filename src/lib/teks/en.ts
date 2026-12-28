@@ -4,7 +4,7 @@ import type { Teks } from './id'
 export const en: Teks = {
   meta: {
     lokal: 'en-US',
-    judulDokumen: 'Javara Culture — Indonesian Food Events & Workshops',
+    judulDokumen: 'Javara Culture · Indonesian Food Events & Workshops',
   },
 
   umum: {

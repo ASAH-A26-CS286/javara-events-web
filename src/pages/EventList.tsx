@@ -507,7 +507,7 @@ function Penutup({ bahasa }: { bahasa: Bahasa }) {
 
 export default function EventList() {
   const { bahasa } = useBahasa()
-  const { umum, beranda } = useTeks()
+  const { umum, beranda, meta } = useTeks()
   const t = beranda.event
   const { state, ulangi } = useAsync(ambilEvents, [])
   const [aktif, setAktif] = useState<'Semua' | Tema>('Semua')
@@ -517,6 +517,10 @@ export default function EventList() {
   const kartuRefs = useRef<(HTMLDivElement | null)[]>([])
   // Indeks kartu pertama hasil "Muat lebih banyak"; fokus keyboard dipindah ke sana setelah kartu dirender.
   const fokusKeRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    document.title = meta.judulDokumen
+  }, [meta.judulDokumen])
 
   useEffect(() => {
     const indeks = fokusKeRef.current

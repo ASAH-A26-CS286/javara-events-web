@@ -34,7 +34,6 @@ export default function EventDetail() {
   useEffect(() => {
     if (state.status !== 'success' || !state.data) return
     const ev = terjemahEvent(state.data, bahasa)
-    const judulLama = document.title
     document.title = `${ev.judul} · Javara Culture`
 
     const skema = document.createElement('script')
@@ -69,7 +68,6 @@ export default function EventDetail() {
     document.head.appendChild(skema)
 
     return () => {
-      document.title = judulLama
       skema.remove()
     }
   }, [state, bahasa])
