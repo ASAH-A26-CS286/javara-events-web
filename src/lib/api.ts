@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { EVENT_SESI_HABIS, pesanGalat } from '@/lib/galat'
+import { bacaToken, hapusToken } from '@/lib/sesi'
 
 export { EVENT_SESI_HABIS, pesanGalat }
 
@@ -11,12 +12,8 @@ export const api = axios.create({
 
 // Sisipkan token admin pada setiap permintaan bila ada.
 api.interceptors.request.use((cfg) => {
-  try {
-    const t = sessionStorage.getItem('javara_admin_token')
-    if (t) cfg.headers.Authorization = `Bearer ${t}`
-  } catch {
-    /* abaikan */
-  }
+  const t = bacaToken()
+  if (t) cfg.headers.Authorization = `Bearer ${t}`
   return cfg
 })
 
@@ -26,15 +23,9 @@ api.interceptors.response.use(
   (error) => {
     if (axios.isAxiosError(error) && error.response?.status === 401) {
       const url = error.config?.url ?? ''
-      if (!url.includes('/auth/login')) {
-        try {
-          if (sessionStorage.getItem('javara_admin_token')) {
-            sessionStorage.removeItem('javara_admin_token')
-            window.dispatchEvent(new CustomEvent(EVENT_SESI_HABIS))
-          }
-        } catch {
-          /* abaikan */
-        }
+      if (!url.includes('/auth/login') && bacaToken()) {
+        hapusToken()
+        window.dispatchEvent(new CustomEvent(EVENT_SESI_HABIS))
       }
     }
     return Promise.reject(error)
