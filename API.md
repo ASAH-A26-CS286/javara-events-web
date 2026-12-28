@@ -243,7 +243,7 @@ Buat ulang gambar untuk draf yang sudah ada tanpa membuat ulang caption. Butuh t
 
 Response `200`: `{ "r45": string | null, "r916": string | null }`.
 
-Unduhan PNG dilakukan FE dengan `fetch` ke URL gambar. Bila URL sudah kedaluwarsa, FE menampilkan "Tautan gambar sudah kedaluwarsa". URL gambar harus mengizinkan CORS dari asal FE agar unduhan berhasil.
+Unduhan PNG dilakukan FE dengan `fetch` ke URL gambar, lalu disimpan dengan nama `javara-<judul>-<tanggal>-<feed-4x5|story-9x16>.png` (`namaBerkasPoster` di `src/lib/promo.ts`). Bila URL sudah kedaluwarsa, FE menampilkan "Tautan gambar sudah kedaluwarsa". URL gambar harus mengizinkan CORS dari asal FE agar unduhan berhasil.
 
 ## Dashboard (admin)
 

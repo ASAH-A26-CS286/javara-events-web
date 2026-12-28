@@ -5,6 +5,15 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/** Ubah teks bebas menjadi potongan aman untuk id atau nama berkas, contoh "Kluwek & Tempe" jadi "kluwek-tempe". */
+export const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+
 /** Style jeda bertingkat untuk animasi `data-muncul` elemen ke-`i` dalam daftar (maksimal 6 langkah). */
 export const jeda = (i: number, langkah = 90) => ({ '--jeda': `${Math.min(i, 6) * langkah}ms` }) as React.CSSProperties
 

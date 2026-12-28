@@ -1,5 +1,6 @@
 import { buka, bukaDaftar, draftDariBE, type DraftBE } from '@/lib/kontrak'
 import { formatTanggal, labelKolaborator, type EventData } from '@/lib/types'
+import { slug } from '@/lib/utils'
 
 export interface DraftPromo {
   draftId: string
@@ -239,6 +240,12 @@ export async function segarkanTautanGambar(draftId: string, ratio: '4:5' | '9:16
     (await api.get(`/promo-drafts/${draftId}/download`, { params: { ratio } })).data,
   )
   return d.signed_url ?? d.url ?? null
+}
+
+/** Nama berkas poster yang terbaca, contoh: javara-festival-jamu-nusantara-2026-12-12-feed-4x5.png (id event di BE berupa UUID). */
+export function namaBerkasPoster(e: Pick<EventData, 'judul' | 'tanggal'>, rasio: '4:5' | '9:16'): string {
+  const judul = slug(e.judul).slice(0, 60).replace(/-$/, '') || 'event'
+  return `javara-${judul}-${e.tanggal.slice(0, 10)}-${rasio === '4:5' ? 'feed-4x5' : 'story-9x16'}.png`
 }
 
 // Unduh gambar sebagai PNG. Data URL (SVG dummy) dirender ke canvas; URL asli diunduh sebagai blob

@@ -33,6 +33,7 @@ import { adminDaftarEvents } from '@/lib/events'
 import {
   ambilDraftTerbaru,
   generatePromo,
+  namaBerkasPoster,
   segarkanTautanGambar,
   simpanCaptionPromo,
   ulangiGambar,
@@ -440,13 +441,13 @@ export default function Promosi() {
   }
 
   async function unduh(rasio: RasioPoster, url: string) {
+    if (!event) return
     setGalat(null)
     setMengunduh(rasio)
     try {
-      const nama = `${event?.id ?? 'event'}-${rasio.replace(':', 'x')}.png`
       await unduhPng(
         url,
-        nama,
+        namaBerkasPoster(event, rasio),
         draftAktif
           ? async () => {
               const urlBaru = await segarkanTautanGambar(draftAktif.draftId, rasio)
